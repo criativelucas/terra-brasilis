@@ -1637,3 +1637,42 @@ button.cyc i{font-style:normal;font-size:20px;line-height:1;opacity:.7}
 #card.book>.bresf:last-child{margin-top:auto}
 /* telas baixas: a lista rola por dentro, sem diminuir a letra; título e rodapé ficam fixos */
 @media (max-height:800px){.campg{max-height:calc(100vh - 290px);overflow:auto;padding-right:4px}.bres{max-height:calc(100vh - 260px);overflow:auto;padding-right:4px}.bresf{margin-top:8px;padding-top:8px}}
+/* escolha de líder: identidade com mapa pequeno ao lado, objetivo em destaque, estilo em rótulo/valor, detalhes recolhidos, rodapé separado */
+.pinfo .phead{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px}
+.pinfo .phead .rmap{width:150px;max-height:110px;object-fit:contain;align-self:center}
+.pinfo .pgoal{background:rgba(255,250,230,.55);border-left:4px solid var(--latao);border-radius:6px;padding:8px 12px}
+.pinfo .pgoal b{display:block;font:700 15px/1.3 var(--ui);color:var(--sepia)}
+#card .pinfo .pgoal p{font:600 16px/1.4 var(--ui);color:var(--tinta)}
+.pinfo .kv{display:grid;grid-template-columns:max-content 1fr;column-gap:14px;row-gap:5px;margin:0;font:500 15px/1.4 var(--ui)}
+.pinfo .kv dt{font-weight:700;color:var(--sepia)}
+.pinfo .kv dd{margin:0;color:var(--tinta)}
+.pinfo .pmore summary{cursor:pointer;font:700 14px/1.3 var(--ui);color:var(--sepia);padding:2px 0}
+#card .pinfo .pmore p{font-size:14.5px;margin-top:4px}
+.pinfo .pcfg{display:flex;flex-direction:column;gap:4px;padding-top:6px;border-top:2px dashed rgba(122,74,42,.3)}
+.pinfo .pfoot{padding-top:8px;border-top:2px solid rgba(122,74,42,.3)}
+@media (max-height:820px){.pinfo .phead .rmap{width:120px;max-height:84px}.pinfo .kv{font-size:14.5px;row-gap:3px}#card .pinfo .pgoal p{font-size:15px}}
+/* enciclopédia: sigla sob cada rosto; ficha em três blocos; navegação e fechar no rodapé */
+.encg button{display:flex;flex-direction:column;align-items:center;gap:1px}
+.encg button small{font:700 11.5px/1 var(--ui);letter-spacing:.3px;color:var(--sepia)}
+.encg button.on small{color:var(--tinta)}
+.pg .es{margin-top:12px}
+.pg .es h4{margin:0 0 4px;font:700 15px/1.3 var(--ui);color:var(--sepia);border-bottom:1px solid rgba(122,74,42,.3);padding-bottom:2px}
+#card .pg .es p.bio{font:500 17px/1.55 Alegreya,Georgia,serif;color:var(--tinta)}
+.pg .es .kv{display:grid;grid-template-columns:max-content 1fr;column-gap:14px;row-gap:4px;margin:0;font:500 15px/1.4 var(--ui)}
+.pg .es .kv dt{font-weight:700;color:var(--sepia)}.pg .es .kv dd{margin:0}
+#card .pg .es .quote{font:italic 500 16px/1.5 Alegreya,Georgia,serif;border-left:3px solid var(--latao);padding-left:10px}
+.efoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;border-top:2px solid rgba(122,74,42,.3)}
+#card.book>.efoot:last-child{margin-top:auto}
+/* exército: quatro indicadores numa faixa curta, número grande sobre o rótulo, sem linha pontilhada longa */
+#card.book .kpis.k4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#card.book .kpis.k4 .kpi{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:8px 12px;background:rgba(255,250,230,.45);border:1px solid rgba(122,74,42,.3);border-radius:8px}
+#card.book .kpis.k4 .kpi::after{display:none}
+#card.book .kpis.k4 .kpi b{order:0;font:700 22px/1.1 var(--ui)}
+#card.book .kpis.k4 .kpi span{order:1;font:500 14px/1.3 var(--ui);color:var(--sepia)}
+.pinfo .phead .hero{width:72px;height:72px}
+.pinfo .phead .rmap{width:120px;max-height:90px}
+.pinfo .phead .mini{white-space:nowrap}
+#card .pinfo .phead h3{font-size:21px;line-height:1.15}
+.encg button.on small{color:#fff0d0}
+#card .pinfo .phead .hero{width:76px;height:76px}
+#card .pinfo .phead h3{font-size:19px}.pinfo .phead .rmap{width:100px;max-height:80px}

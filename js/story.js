@@ -36,11 +36,11 @@ onStory=(k,f)=>{if(k=='revolt')talk([[f,`${S[f][1]} não serve mais a ${S[me][4]
 
 // ---------- enciclopédia ----------
 function showEnc(i){i=(i%N+N)%N;const L=LN(i),E=ELITE[S[i][0]]; /* enciclopédia como livro: índice à esquerda, ficha do líder à direita */
-  scr(`<h2>Enciclopédia</h2>${bookTabs('enc')}<div class="pages"><div class="pg"><h3>Índice dos líderes</h3><div class="encg">${S.map((s,j)=>`<button data-s="enc-${j}" class="${j==i?'on':''}" title="${s[4]} · ${s[1]}" data-help="${s[4]} · ${s[1]}">${img(j,s[4])}</button>`).join('')}</div><span class="pn">${2*i+1}</span></div>
-    <div class="pg"><div class="enc"><img class="hero" src="${face[i]}" alt=""><div><h3>${S[i][4]}</h3><p><b>${L.d||'—'}</b> · ${S[i][1]}</p></div></div><p>${L.b||`Líder de ${S[i][1]} nesta campanha.`}</p>
-      <p><b>No jogo:</b> ${S[i][7]}: ${traitTxt(i)}${E?`. Tropa de elite: ${E[0]}`:''}. Terreno de batalha: ${BIO[BOF[i]].nome}.</p>${L.a?`<p class="quote"><i>Fala no jogo:</i> ${L.a}</p>`:''}<span class="pn">${2*i+2}</span></div></div>
-    <div class="pnav"><button data-s="enc-${i-1}" aria-label="Líder anterior">${I('back')}</button><span>${i+1} de ${N}</span><button data-s="enc-${i+1}" aria-label="Próximo líder">${I('fwd')}</button></div>
-    ${me<0?'<button data-s="setup" class="end sec">Voltar à escolha</button>':'<button data-s="close" class="end sec">Fechar o livro</button>'}`);
+  scr(`<h2>Enciclopédia</h2>${bookTabs('enc')}<div class="pages"><div class="pg"><h3>Índice dos líderes</h3><div class="encg">${S.map((s,j)=>`<button data-s="enc-${j}" class="${j==i?'on':''}" title="${s[4]} · ${s[1]}" data-help="${s[4]} · ${s[1]}">${img(j,s[4])}<small>${s[0]}</small></button>`).join('')}</div><span class="pn">${2*i+1}</span></div>
+    <div class="pg"><div class="enc"><img class="hero" src="${face[i]}" alt=""><div><h3>${S[i][4]}</h3><p><b>${L.d||'—'}</b> · ${S[i][1]}</p></div></div><section class="es"><h4>História</h4><p class="bio">${L.b||`Líder de ${S[i][1]} nesta campanha.`}</p></section>
+      <section class="es"><h4>No jogo</h4><dl class="kv"><dt>${S[i][7]}</dt><dd>${traitTxt(i)}</dd>${E?`<dt>Tropa de elite</dt><dd>${E[0]}</dd>`:''}<dt>Terreno</dt><dd>${BIO[BOF[i]].nome}</dd></dl></section>${L.a?`<section class="es"><h4>Fala</h4><p class="quote">${L.a}</p></section>`:''}<span class="pn">${2*i+2}</span></div></div>
+    <div class="efoot"><div class="pnav"><button data-s="enc-${i-1}" aria-label="Líder anterior">${I('back')}</button><span>${i+1} de ${N}</span><button data-s="enc-${i+1}" aria-label="Próximo líder">${I('fwd')}</button></div>
+    ${me<0?'<button data-s="setup" class="end sec">Voltar à escolha</button>':'<button data-s="close" class="end sec">Fechar o livro</button>'}</div>`);
       diary('enc',0)}
 
 // ---------- final por líder ----------

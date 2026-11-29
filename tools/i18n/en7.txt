@@ -10,3 +10,7 @@ Recolher painel => Collapse panel
 Recolhe o painel numa barra pequena e libera o campo => Collapses the panel into a small bar and frees the field
 Mostra objetivo, terreno e detalhes da batalha => Shows objective, terrain and battle details
 Comandos => Commands
+Terreno => Terrain
+Fronteiras e região => Borders and region
+História => History
+Fala => Quote

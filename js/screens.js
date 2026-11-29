@@ -177,14 +177,13 @@ function showSetup(){const SC=SCN[scnI],pl=(SC.play?Object.keys(SC.play).map(Num
   reset(scnI);sel=pickI;const i=pickI,s=S[i],reg=REG.find(r=>r[1].includes(i)),own=owner.filter(o=>o==i).length;
   scr(`<h2>${duoPick?`Jogador ${duoPick}: escolha seu líder`:TKEY=='brasil'?'Escolha seu líder':TH.nome}</h2><p class="c">${SC.d}</p>
     <div class="pick"><div class="pgrid" role="listbox" aria-label="Líderes">${pl.map(j=>`<button data-s="pick-${j}" class="${j==i?'on':''}" role="option" aria-selected="${j==i}" style="--rc:${RCOL[REG.findIndex(r=>r[1].includes(j))]||'#8d8576'}" data-help="${esc(S[j][4]+' · '+S[j][1]+' · começo '+DIFN[difOf(j)].toLowerCase())}">${img(j,S[j][4])}<span>${S[j][0]}</span><i class="dif">${[1,2,3].map(q=>`<u class="${q<=difOf(j)?'on':''}"></u>`).join('')}</i></button>`).join('')}</div>
-    <div class="pinfo"><div class="phead"><img class="hero" src="${face[i]}" alt="${s[4]}"><div><h3>${s[4]}</h3><p>${s[1]}${reg?' · '+reg[0]:''}${own>1?` · começa com ${own} ${TW}`:''}</p><button data-s="enc-${i}" class="mini">Ficha histórica</button></div></div>
-      <img class="rmap" src="${regionMap(i)}" alt="Mapa com ${s[1]} em destaque">
-      <p><b>Objetivo:</b> ${goalTxt(scnI,i)}</p>
-      <p><b>Começo ${DIFN[difOf(i)].toLowerCase()}</b>: ${adj[i].length} vizinho${adj[i].length>1?'s':''} · <b>Carta inicial:</b> ${CARDS[sigCard(i)][0]}</p>
-      <p>${s[7]}: ${traitTxt(i)}<br>Terreno de batalha: ${BIO[BOF[i]].nome}${resOf(i)?' · Recurso: '+RESN[resOf(i)][0]:''}<br>Fronteiras: ${adj[i].map(j=>S[j][0]).join(', ')}${reg?`<br>Região completa rende +${reg[2]} ouro por turno`:''}</p>
-      ${SCN.length>1?`<div class="opt"><span>Cenário</span><button data-s="scn">‹ ${SC.n} (${SC.y}) ›</button></div>`:''}
-      <div class="opt"><span>Dificuldade</span><button data-s="diff">‹ ${OPT.diff[1][CFG.diff]} ›</button></div>
-      <div class="row"><button data-s="go" class="end">${duoPick==1?'Escolher o Jogador 2':'Iniciar'}</button><button data-s="rand">Sortear</button><button data-s="title">Voltar</button></div></div></div>`);
+    <div class="pinfo"><div class="phead"><img class="hero" src="${face[i]}" alt="${s[4]}"><div><h3>${s[4]}</h3><p>${s[1]}${reg?' · '+reg[0]:''}${own>1?` · começa com ${own} ${TW}`:''}</p><button data-s="enc-${i}" class="mini">Ficha histórica</button></div><img class="rmap" src="${regionMap(i)}" alt="Mapa com ${s[1]} em destaque"></div>
+      <div class="pgoal"><b>Objetivo</b><p>${goalTxt(scnI,i)}</p></div>
+      <dl class="kv"><dt>${s[7]}</dt><dd>${traitTxt(i)}</dd><dt>Começo</dt><dd>${DIFN[difOf(i)]} · ${adj[i].length} vizinho${adj[i].length>1?'s':''}</dd><dt>Carta inicial</dt><dd>${CARDS[sigCard(i)][0]}</dd><dt>Terreno</dt><dd>${BIO[BOF[i]].nome}${resOf(i)?' · Recurso: '+RESN[resOf(i)][0]:''}</dd></dl>
+      <details class="pmore"><summary>Fronteiras e região</summary><p>Fronteiras: ${adj[i].map(j=>S[j][0]).join(', ')}${reg?`<br>Região completa rende +${reg[2]} ouro por turno`:''}</p></details>
+      <div class="pcfg">${SCN.length>1?`<div class="opt"><span>Cenário</span><button data-s="scn" class="cyc">${SC.n} (${SC.y})<i aria-hidden="true">›</i></button></div>`:''}
+      <div class="opt"><span>Dificuldade</span><button data-s="diff" class="cyc">${OPT.diff[1][CFG.diff]}<i aria-hidden="true">›</i></button></div></div>
+      <div class="row pfoot"><button data-s="go" class="end">${duoPick==1?'Escolher o Jogador 2':'Iniciar'}</button><button data-s="rand">Sortear</button><button data-s="title" class="sec">Voltar</button></div></div></div>`);
   $('card').classList.add('wide');$('card').querySelector('.pgrid .on')?.scrollIntoView({block:'nearest'});
     ui()}
 const RMAP={};
