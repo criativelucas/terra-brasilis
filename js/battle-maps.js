@@ -48,13 +48,13 @@ function showBrief(){if(!B||B.auto)return;const ps=B.ps,me_=ps?B.was:B.af,en=ps?
     return`<li class="${cl}">${I(cl=='good'?'up':cl=='bad'?'down':'scroll')}<span><b>${r[0]}</b> · ${r[1]}</span></li>`}).join('');
   const wx=B.wx=='rain'?'<li>'+I('warn')+'<span><b>Chuva</b> · tiro com 1 casa a menos de alcance</span></li>':B.wx=='dry'?'<li>'+I('warn')+'<span><b>Seca</b> · infantaria anda 1 casa a menos</span></li>':'';
   const side=(f,us,cls,who)=>`<figure class="${cls}"><img src="${face[f]}" alt=""><b>${S[f][4]}</b><span>${hid&&cls=='them'?'?':us.reduce((a,u)=>a+u.hp,0)}</span><small>${who} · ${hid&&cls=='them'?'?':us.length} unidades</small></figure>`;
-  scr(`<h2>${KIND[B.kind][0]} · ${S[B.to][1]}</h2><div class="brief"><div class="b3d"><canvas id="b3d" width="560" height="560" aria-label="Maquete do campo de batalha"></canvas>
+  scr(`<p class="brief-step">1. Reconheça o campo · 2. Posicione as tropas · 3. Comece a batalha</p><h2>${KIND[B.kind][0]} · ${S[B.to][1]}</h2><div class="brief"><div class="b3d"><canvas id="b3d" width="560" height="560" aria-label="Maquete do campo de batalha"></canvas>
       <div class="b3l"><span class="me">Você</span><span class="them">Inimigo</span>${B.goals||B.pr?'<span class="obj">Objetivo</span>':''}<em>Arraste para girar</em></div></div>
     <div class="binfo"><div class="vsr">${side(me_,mine,'me',ps?'defende':'ataca')}<em>×</em>${side(en,foe,'them',ps?'ataca':'defende')}</div>
-      <div class="box"><b>${I('flag')}Objetivo</b><p>${briefObj()}</p></div>
+      <div class="box brief-objective"><b>${I('flag')}Objetivo</b><p>${briefObj()}</p></div>
       <div class="box"><b>${I('eye')}${B.mapName||B.bio.nome}</b><ul class="fxl">${fx}${wx}<li>${I('scroll')}<span><b>${KIND[B.kind][0]}</b> · ${KIND[B.kind][1]}</span></li></ul><p class="hint">Limite: ${MAXR} rodadas</p></div>
-      <div class="bact"><button data-s="bgo" class="end" data-x>Posicionar tropas${I('play')}</button><button data-s="bauto2">Batalha automática</button>${!ps?'<button data-s="bback">Recuar</button>':''}</div></div></div>`);
-  $('card').classList.add('wide');
+      </div></div><footer class="brief-footer"><p class="hint">Posicionar tropas mantém você no comando. Delegar à IA resolve a batalha automaticamente.</p><div class="bact"><button data-s="bgo" class="end" data-x>Posicionar tropas${I('play')}</button><button data-s="bdelegate" class="sec">Delegar à IA…</button>${!ps?'<button data-s="bback">Recuar</button>':''}</div></footer>`);
+  $('card').classList.add('wide','battle-brief');
   const cvb=$('b3d');let yaw=-.45,drag=null,auto=true;
   cvb.onpointerdown=e=>{drag={x:e.clientX,y:yaw};auto=false;cvb.setPointerCapture(e.pointerId)};
   cvb.onpointermove=e=>{if(drag)yaw=drag.y+(e.clientX-drag.x)*.008};cvb.onpointerup=()=>drag=null;

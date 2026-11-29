@@ -38,6 +38,7 @@ Depois acesse http://localhost:8765.
 | `js/battle-rules.js` | grade tática, unidades, elite, alcance e dano |
 | `js/battle-art.js` | terrenos e sprites das unidades |
 | `js/battle.js` | rodadas, IA de campo, cena de combate |
+| `js/battle-ui.js` | placar, área livre da câmera, preparação e prévia de ataque |
 | `js/hq.js` | quartel-general isométrico |
 | `js/screens.js` | menu, salvamento, telas, tutorial, diplomacia |
 | `js/ui.js` | painel lateral e cliques |
@@ -88,3 +89,9 @@ Cada unidade tem um arquivo em `assets/aseprite/` (inf, cav, ati, art, ld) com c
 3. Rode `python3 tools/animar.py exportar` para gerar as folhas em `assets/units/` e atualizar `assets/sprites.json`.
 
 `python3 tools/animar.py gerar` recria os arquivos a partir dos desenhos de `tools/bonecos.py` e **apaga as edições feitas no Aseprite**.
+
+## Verificar a interface de batalha
+
+`node tools/test-battle-ui.mjs` verifica briefing, preparação, formação, cartas, confirmação de ataque e navegação por Tab em 1440×900, 1280×720, 390×844 e 844×390. Use `EN=1` para inglês e `FOTOS=/caminho` para guardar as capturas. Requer Chrome e Node com WebSocket global, como `tools/test.mjs`.
+
+Na batalha, **P** mostra detalhes, **N** escolhe a próxima unidade, **M** alterna o minimapa e **Tab** percorre os controles. Escolher um alvo abre a prévia; o ataque só acontece ao confirmar. **Esc** cancela a prévia.
