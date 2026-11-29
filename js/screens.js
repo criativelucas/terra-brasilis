@@ -45,7 +45,7 @@ function drawMenu(focus){
   $('menuBox').querySelector(`[data-c="${focus||'close'}"]:not(.xclose)`)?.focus()}
 function menu(open){confirmNew=false;if(open&&$('menu').hidden)sfx.page();$('menu').hidden=!open;if(open)drawMenu()}
 $('menuBtn').addEventListener('click',()=>menu(true));
-document.addEventListener('keydown',e=>{if(e.key!='Escape')return;if($('menu').hidden&&!$('screen').hidden){$('card').querySelector('.xclose')?.click();return} /* janela aberta: Esc fecha, se ela tem X */if(marching&&$('menu').hidden&&$('screen').hidden){marching=false;return ui()}menu($('menu').hidden)});
+document.addEventListener('keydown',e=>{if(e.key!='Escape')return;if(B?.target&&$('menu').hidden&&$('screen').hidden){B.target=null;e.stopImmediatePropagation();return ui()}if($('menu').hidden&&!$('screen').hidden){$('card').querySelector('.xclose')?.click();return} /* janela aberta: Esc fecha, se ela tem X */if(marching&&$('menu').hidden&&$('screen').hidden){marching=false;return ui()}menu($('menu').hidden)});
 $('menu').addEventListener('click',e=>{if(e.target.id=='menu')return menu(false);
   const k=e.target.closest('button')?.dataset.c;if(!k)return;sfx.sel();
   if(k=='close')return menu(false);
@@ -296,6 +296,7 @@ const onScr=e=>{const k=e.target.closest('button')?.dataset.s;if(!k)return;sfx.s
   else if(k.startsWith('enc-'))showEnc(+k.slice(4));
   else if(k.startsWith('pick-')){pickI=+k.slice(5);showSetup()}
   else if(k=='bgo'){scr();ui()}
+  else if(k=='bdelegate'){scr();ui();document.querySelector('[data-a=bauto]')?.click()}
   else if(k=='bauto2'){scr();if(B){B.prep=false;bEnd(true)}}
   else if(k=='bback'){if(B&&!B.ps){const f=B.from,t=B.to;B=null;moved.add(f);note(`Ataque a ${S[t][1]} cancelado: as tropas ficam em ${S[f][1]}`);
     scr();ui()}}
@@ -494,7 +495,7 @@ document.addEventListener('keydown',e=>{ // atalhos: clicam o botão corresponde
     if(k=='enter'&&marching&&adj[sel].includes(hov)){e.preventDefault();if(tryAct(hov))hov=-1;return ui()}}
   if(HQ&&/^[1-6]$/.test(k)){const tk=HQTABS[+k-1][0];if(tk=='cam')return showCampaign();HQ.zoom={room:tk,start:Date.now()-500,dir:1};return showRoom(tk)} // atalhos das salas
   if(k=='q')return HQ?closeHQ():openHQ();
-  const a=B?{e:B.prep?'bstart':'bend',a:'bauto',z:'bcancel',w:'bwait'}[k]:{e:'end',m:'march',r:'rec',f:'fort',z:'undo',n:'next'}[k];
+  const a=B?{e:B.prep?'bstart':'bend',a:'bauto',z:'bcancel',w:'bwait',n:'bnext'}[k]:{e:'end',m:'march',r:'rec',f:'fort',z:'undo',n:'next'}[k];
   if(a)document.querySelector(`#cmd:not([hidden]) [data-a="${a}"]:not(:disabled), aside [data-a="${a}"]:not(:disabled), #hud [data-a="${a}"]:not(.off)`)?.click()});
 
 
@@ -502,7 +503,7 @@ function showKeys(){const K=(k,t)=>`<div class="kr"><span>${k.split(' ').map(q=>
   /* todos os atalhos numa tela, a tecla ? abre e fecha */
   scr(`<h2>Atalhos do teclado</h2><div class="keyg">
     <div class="box"><b>${I('flag')}Mapa</b>${K('E','Fim do turno')}${K('M','Marchar')}${K('R','Recrutar')}${K('F','Fortificar')}${K('N','Próximo estado')}${K('Z','Desfazer')}${K('Q','Quartel-general')}${K('Setas Enter','Escolher estado e confirmar marcha')}</div>
-    <div class="box"><b>${I('swords')}Batalha</b>${K('E','Encerrar rodada')}${K('W','Esperar')}${K('Z','Desfazer movimento')}${K('A','Automático (confirma)')}${K('F','Velocidade do turno inimigo')}${K('Espaço','Pular animações do inimigo')}${K('M','Minimapa')}</div>
+    <div class="box"><b>${I('swords')}Batalha</b>${K('E','Encerrar rodada')}${K('W','Esperar')}${K('Z','Desfazer movimento')}${K('A','Automático (confirma)')}${K('F','Velocidade do turno inimigo')}${K('Espaço','Pular animações do inimigo')}${K('M','Minimapa')}${K('N','Próxima unidade disponível')}${K('P','Terreno e detalhes')}${K('Tab','Navegar pelos controles')}</div>
     <div class="box"><b>${I('eye')}Câmera</b>${K('+ -','Aproximar e afastar')}${K('0','Mapa inteiro')}${K('Setas','Mover na batalha')}<p class="hint">Arraste para mover, roda ou pinça para aproximar, duplo clique centraliza.</p></div>
     <div class="box"><b>${I('menu')}Geral</b>${K('C','Campanha')}${K('X','Exército')}${K('V','Conselho')}${K('Esc','Pausa ou cancelar')}${K('?','Esta tela')}</div></div>
     <button data-s="close" class="end sec">Fechar</button>`);$('card').classList.add('wide')}

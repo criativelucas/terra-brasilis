@@ -1,6 +1,8 @@
 // painel lateral, botões e cliques do mapa
 function ui(){
-  fit();tutBox();document.body.classList.toggle('battle',!!B);document.body.classList.toggle('bcomp',!!B&&!bPan);document.body.classList.toggle('nogame',me<0);
+  const battleFocus=B&&document.activeElement?.dataset.a;
+  document.querySelector('aside > .bfoot')?.remove();
+  fit();tutBox();document.body.classList.toggle('battle',!!B);document.body.classList.toggle('btarget',!!B?.target);document.body.classList.toggle('bdetails',!!B&&bPan);document.body.classList.toggle('nogame',me<0);
   {const mm=$('mapMode'),mv=CFG.mv||'trp';mm.hidden=!!B||!!HQ||me<0||!!over; /* vista do mapa: cada modo mostra só o que importa */
     mm.innerHTML=[['ter','flag','Territórios','Só as siglas: o mapa limpo para ver quem domina o quê'],['trp','swords','Tropas','Siglas, tropas e exércitos'],['eco','coin','Economia','Renda e recurso de cada '+TW1]].map(([k,ic,t,h])=>`<button data-mv="${k}" class="${mv==k?'on':''}" data-help="${h}" aria-pressed="${mv==k}">${I(ic)}<span>${t}</span></button>`).join('')}
   $('hqBar').hidden=!HQ;$('act').innerHTML='';$('act').hidden=true;$('hud').innerHTML='';
@@ -20,7 +22,7 @@ function ui(){
     const bks=[...(B.brk?.values()||[])],gates=bks.filter(b=>b.t=='D'),lads=B.T.flat().filter(t=>t=='L').length,rub=B.T.flat().filter(t=>t=='R').length;
       /* cerco: várias formas de entrar */
     if(B.kind=='cerco'&&!B.ps&&!breached()){obj='abra caminho: arrombe um portão, derrube um trecho da muralha com canhões ou encoste escadas com a infantaria';
-      prog=Math.max(0,...gates.map(g=>1-g.hp/g.max),...bks.map(b=>1-b.hp/b.max));ptxt=`${gates.length} portões · muralha mais fraca ${Math.round(prog*100)}% danificada`}
+      prog=Math.max(0,...gates.map(g=>1-g.hp/g.max),...bks.map(b=>1-b.hp/b.max));ptxt=`${gates.length} portões · muralha mais fraca ${Math.round(Math.max(0,Math.min(1,prog))*100)}% danificada`}
     else if(B.kind=='cerco'&&!B.ps){obj='leve uma unidade até a praça (bandeira)';prog=B.taken?1:.5;ptxt=`${rub} brecha${rub==1?'':'s'} · ${lads} escada${lads==1?'':'s'}`}
     else if(B.kind=='cerco'&&B.ps){obj='segure a cidade: derrube as escadas, use as torres e não deixe tomarem a praça';
       prog=Math.min(1,(B.round-1)/MAXR);ptxt=`Rodada ${Math.min(B.round,MAXR)}/${MAXR} · ${lads} escada${lads==1?'':'s'} · ${rub} brecha${rub==1?'':'s'}`}
@@ -31,21 +33,22 @@ function ui(){
       ptxt=B.obj=='saida'?`Comandante a ${dg} casas da saída · rodada ${Math.min(B.round,MAXR)}/${MAXR}`:`${B.obj=='vilas'?'Vilas':'Ponte'} ${held}/${B.goals.length} com o atacante · rodada ${Math.min(B.round,MAXR)}/${MAXR}`}
     else if(B.ps){obj='resista até a última rodada';prog=Math.min(1,(B.round-1)/MAXR);ptxt=`Rodada ${Math.min(B.round,MAXR)}/${MAXR} · seu comandante ${myld.hp}/${myld.max}`}
     else{obj=`derrube o comandante de ${S[ef][4]}`;prog=1-Math.max(0,eld.hp)/eld.max;ptxt=`Comandante inimigo ${Math.max(0,eld.hp)}/${eld.max} · rodada ${Math.min(B.round,MAXR)}/${MAXR}`}
-    const ctx=B.prep?'<div class="summ prep"><b>Preparação</b><p>Posicione suas tropas nas casas azuis. Clique numa unidade e depois numa casa azul, ou em outra unidade para trocar. O inimigo já está em posição.</p></div>'
+    const ctx=B.prep?'<div class="summ prep"><b>Posicione suas tropas</b><p>Escolha uma unidade e uma casa azul. Se a casa estiver ocupada por um aliado, as duas unidades trocam de posição.</p><div class="row"><button data-a="bformation">Sugerir formação</button><button data-a="bformationreset">Restaurar posições</button></div><small>A formação sugerida mantém o comandante e os atiradores atrás.</small></div>'
       :s?statCard(s)+`<div class="row"><button data-a="bwait" ${s.done||B.busy?'disabled':''} data-help="Encerra a vez desta unidade">Esperar</button><button data-a="bcancel" ${B.busy?'disabled':''} data-help="${s.moved&&B.undo?'Volta a unidade para onde estava':'Solta a unidade'}">${s.moved&&B.undo?'Desfazer movimento':'Soltar'}</button></div>`
       :pk?statCard(pk)+'<p class="hint">Laranja: até onde ele anda. Tracejado: onde ele ataca. Escolha uma unidade sua para ver a prévia do seu ataque.</p>'
       :`<div class="forces"><div><span>Suas tropas</span><b>${total(B.ps)}</b></div><div class="fb"><i style="width:${Math.round(total(B.ps)/Math.max(1,total(0)+total(1))*100)}%"></i></div><div><span>Inimigo</span><b>${B.kind=='emboscada'?'?':total(1-B.ps)}</b></div></div>`;
-    $('panel').innerHTML=`<button data-a="bpanel" class="mini ptog" data-help="${bPan?'Recolhe o painel numa barra pequena e libera o campo':'Mostra objetivo, terreno e detalhes da batalha'} (Tab)">${I(bPan?'down':'up')}${bPan?'Recolher painel':'Painel completo'}</button><h2>${B.ps?'Defesa':'Batalha'} de ${S[B.to][1]}</h2>
-      <div class="objbar"><p><b>Objetivo:</b> ${obj}.</p><div class="prog"><i style="width:${Math.round(prog*100)}%"></i></div><small>${ptxt}</small></div>
+    $('panel').innerHTML=`<button data-a="bpanel" class="mini ptog" aria-expanded="${bPan}" data-help="Mostra detalhes do terreno e regras (P)">${bPan?'Menos detalhes':'Terreno e detalhes'}</button><h2>${B.ps?'Defesa':'Batalha'} de ${S[B.to][1]}</h2>
+      <div class="objbar"><p><b>Objetivo:</b> ${obj}.</p><div class="prog"><i style="width:${Math.round(Math.max(0,Math.min(1,prog))*100)}%"></i></div><small>${ptxt}</small></div>
       <div class="chips"><span data-help="${esc(KIND[B.kind][1])}">${KIND[B.kind][0]}</span><span>${B.bio.nome}</span>${B.obj?`<span data-help="${esc(OBJ[B.obj][B.ps?2:1])}">${I('star')}${OBJ[B.obj][0]}</span>`:''}${[...B.vil.values()].some(v=>v==B.ps)?`<span data-help="Cada vila sua no fim da batalha rende 2 ouro">${I('coin')}Vilas +${vgTot(B.ps)}</span>`:''}${[...B.qt.values()].some(v=>v==B.ps)?'<span data-help="Seu quartel recruta 1 regimento a cada 2 rodadas">Quartel</span>':''}${B.wx=='rain'?'<span data-help="Chuva: tiro com 1 casa a menos de alcance">Chuva</span>':B.wx=='dry'?'<span data-help="Seca: infantaria anda 1 casa a menos">Seca</span>':''}${pwOn(B.ps,B.pw[B.ps]?.k)?`<span>${POW[B.pw[B.ps].k][0]} ativo</span>`:''}${B.rl[B.ps]==B.round?'<span>Brado ativo</span>':''}${B.amb==B.round?'<span>Emboscada</span>':''}${B.chg==B.round?'<span>Carga</span>':''}</div>
       ${B.aim?'<p class="warn">Ataque de fogo: clique numa unidade inimiga.</p>':''}
-      <div class="ctx">${ctx}</div>
-      ${B.prep?'':`<div class="bcmd" role="group" aria-label="Comandos"><button data-a="bnext" ${left&&!B.busy&&!B.prep?'':'disabled'} data-help="Escolhe a próxima unidade que ainda pode agir">Próxima (${left})</button><button data-a="brally" ${B.rl[B.ps]||B.busy?'disabled':''} data-help="Brado do comandante: +40% de dano em todas as suas unidades nesta rodada. Uma vez por batalha.">Brado</button><button data-a="bpow" ${B.pw[B.ps]||B.busy?'disabled':''} data-help="${esc(`Poder de ${S[pf][4]}, uma vez por batalha: ${POW[pkey][1]}`)}">${I('star')}${POW[pkey][0]}</button>
-        <button data-a="ball" class="${B.grp?.size?'on':''}" ${left&&!B.busy&&!B.prep?'':'disabled'} data-help="Junta todas as unidades que ainda podem andar; clique numa casa e elas vão juntas. Shift + clique junta uma a uma (G)">${B.grp?.size?`Grupo (${B.grp.size})`:'Todas (G)'}</button><button data-a="bthreat" class="${B.threatOn?'on':''}" ${B.prep?'disabled':''} data-help="Mostra todas as casas que o inimigo alcança na próxima rodada (T)">Ameaça (T)</button><button data-a="brestore" ${canRestore()&&!B.busy?'':'disabled'} data-help="Volta todas as tropas para onde estavam no começo da rodada. Só antes de qualquer ataque">Recomeçar</button></div>`}
-      <div class="bfoot">${B.prep?`<button data-a="bstart" class="end">Começar batalha${I('play')}</button>`:`<button data-a="bend" class="end${armed?' danger':''}" ${dis}>${armed?`Encerrar mesmo assim? ${left} ainda pode${left>1?'m':''} agir`:'Encerrar rodada'+I('play')}</button>`}
-      <div class="minor"><button data-a="bauto" class="mini ${B.autoArm>Date.now()?'danger':''}" ${dis} data-help="A IA joga por você até o fim da batalha">${B.autoArm>Date.now()?'Confirmar automático?':'Automático'}</button><button data-a="bhelp" class="mini ${bHelp?'on':''}" data-help="Vantagens, terreno e o que cada tipo de batalha muda">? Regras</button><button data-a="pmenu" class="mini" data-help="Pausa, opções e salvamentos (Esc)">${I('menu')}Menu</button></div></div>
+      <div class="battle-units" role="group" aria-label="Suas unidades">${alive(B.ps).map(u=>`<button data-a="bunit" data-u="${B.units.indexOf(u)}" aria-label="${esc(nmOf(u))} · ${u.hp}/${u.max}" aria-pressed="${u===B.selU}" ${B.busy||u.done?'disabled':''}><img src="${icon(u.type,pf,true,false)}" alt=""><span>${u.hp}/${u.max}</span></button>`).join('')}</div><div class="ctx">${ctx}</div>${attackPreview()}<div id="tcard">${terrCard()}</div>
+      ${B.prep?'':`<div class="bcmd" role="group" aria-label="Comandos da batalha"><button data-a="bnext" ${left&&!B.busy&&!B.prep?'':'disabled'} data-help="Escolhe a próxima unidade que ainda pode agir">Próxima unidade · ${left} disponíveis</button><button data-a="brally" ${B.rl[B.ps]||B.busy?'disabled':''} data-help="Brado do comandante: +40% de dano em todas as suas unidades nesta rodada. Uma vez por batalha.">Brado</button><button data-a="bpow" ${B.pw[B.ps]||B.busy?'disabled':''} data-help="${esc(`Poder de ${S[pf][4]}, uma vez por batalha: ${POW[pkey][1]}`)}">${I('star')}${POW[pkey][0]}</button>
+        <button data-a="ball" aria-pressed="${!!B.grp?.size}" class="${B.grp?.size?'on':''}" ${left&&!B.busy&&!B.prep?'':'disabled'} data-help="Junta todas as unidades que ainda podem andar; clique numa casa e elas vão juntas. Shift + clique junta uma a uma (G)">${B.grp?.size?`Grupo (${B.grp.size})`:'Selecionar todas (G)'}</button><button data-a="bthreat" aria-pressed="${!!B.threatOn}" class="${B.threatOn?'on':''}" ${B.prep?'disabled':''} data-help="Mostra todas as casas que o inimigo alcança na próxima rodada (T)">Ver ameaças (T)</button><button data-a="brestore" ${canRestore()&&!B.busy?'':'disabled'} data-help="Volta todas as tropas para onde estavam no começo da rodada. Só antes de qualquer ataque">Desfazer rodada</button></div>`}
+      <div class="battle-tools"><button data-a="boverview" class="mini">Ver campo inteiro</button><button data-a="bmini" class="mini" aria-pressed="${miniOn}">Minimapa (M)</button></div><canvas id="battleMini" width="240" height="136" aria-label="Minimapa da batalha" ${miniOn?'':'hidden'}></canvas>
+      ${B.busy?`<div class="row"><button data-a="bspeed">Velocidade ×${bFast}</button><button data-a="bskip">Pular animações</button></div>`:''}<div class="bfoot">${B.prep?`<button data-a="bstart" class="end">Começar batalha${I('play')}</button>`:`<button data-a="bend" class="end${armed?' danger':''}" ${dis}>${armed?`Encerrar mesmo assim? ${left} ainda pode${left>1?'m':''} agir`:'Encerrar rodada'+I('play')}</button>`}
+      <div class="minor"><button data-a="bauto" class="mini ${B.autoArm>Date.now()?'danger':''}" ${dis} data-help="A IA joga por você até o fim da batalha">${B.autoArm>Date.now()?'Confirmar automático?':'Delegar à IA'}</button><button data-a="bhelp" class="mini ${bHelp?'on':''}" data-help="Vantagens, terreno e o que cada tipo de batalha muda">? Regras</button><button data-a="pmenu" class="mini" data-help="Pausa, opções e salvamentos (Esc)">${I('menu')}Menu</button></div></div>
       ${bHelp?`<div class="helpbox"><p>${KIND[B.kind][1]}</p><div class="tri">${ic('inf')}▶${ic('cav')}▶${ic('ati')}▶${ic('inf')}</div><p class="c">A seta aponta quem leva +50% de dano.</p><p>Mata e vila: +30% de defesa; vila cura 2 por rodada e rende 2 ouro. Morro baixo: +20% de defesa e tiro +1. Serra, água e muralha bloqueiam.</p><p><b>Flanco e retaguarda:</b> +15% e +30% de dano. <b>Moral:</b> quem perde muito foge; perto do comandante, reagrupa. <b>Zona de controle:</b> ao passar do lado de um inimigo, a unidade para. <b>Grupo:</b> Shift + clique junta unidades; G seleciona todas; T mostra até onde o inimigo alcança.</p>${B.rl[1-B.ps]?'<p><i>O inimigo já usou o brado.</i></p>':''}${B.pw[1-B.ps]?`<p><i>O inimigo usou ${POW[B.pw[1-B.ps].k][0]}.</i></p>`:''}</div>`:''}`;
-    $('roster').hidden=true;handUI();help();return}
+    $('roster').hidden=true;document.querySelector('aside').classList.remove('mini');battleHeader();handUI();document.querySelector('aside').appendChild($('panel').querySelector('.bfoot'));help();battleLayout();if(battleFocus)document.querySelector(`aside [data-a="${battleFocus}"]:not(:disabled)`)?.focus({preventScroll:true});return}
   let h='',act='',hud='';
   if(over)h+=`<h2>${over}</h2><button data-a="new">Novo jogo</button>`;
   else if(me<0)h+=`<p>Escolha no mapa ou na galeria o líder da sua partida. Cada ${TW1} tem vantagem própria.</p>`;
@@ -103,12 +106,12 @@ function ui(){
     $('musBtn').classList.toggle('muted',!CFG.mus);achCheck();
   if(over&&!endShown){endShown=true;showEnd()}}
 function handUI(){if(me>=0)hand.forEach(colAdd); // tudo que passa pela mão entra na coleção
- // mão de cartas: abaixo do mapa; cartas de mapa no mapa; na batalha, só as de batalha, em leque sobre o campo
-  const el=$('hand'),st=$('stage');el.hidden=me<0||!!HQ||!!over||(turn<2&&tut>=0); /* no primeiro turno do tutorial, sem cartas */
+ // cartas de mapa no mapa; cartas de batalha em uma bandeja rolável junto aos controles
+  const el=$('hand'),st=document.querySelector('aside');el.hidden=me<0||!!HQ||!!over||(turn<2&&tut>=0); /* no primeiro turno do tutorial, sem cartas */
   if(B&&el.parentNode!==st)st.appendChild(el);else if(!B&&el.parentNode===st)$('help').after(el);el.classList.toggle('fan',!!B);
   if(B){const bc=hand.map((id,k)=>[id,k]).filter(([id])=>CARDS[id][1]=='batalha');el.hidden=el.hidden||!bc.length||B.prep;
     if(el.hidden)return;
-    el.innerHTML='<div class="cards">'+bc.map(([id,k],i)=>{const c=CARDS[id],ok=!B.busy&&cmd>=c[2],r=(i-(bc.length-1)/2),why=ok?'':B.busy?'Aguarde':`Falta ${c[2]-cmd} de comando`;
+    el.innerHTML=`<div class="battle-card-heading"><b>Cartas de batalha</b><span>Comando: ${cmd}</span></div><div class="cards">`+bc.map(([id,k],i)=>{const c=CARDS[id],ok=!B.busy&&cmd>=c[2],r=(i-(bc.length-1)/2),why=ok?'':B.busy?'Aguarde':`Falta ${c[2]-cmd} de comando`;
       return`<button class="card bat r-${rarOf(id)}${B.aim==id?' on':''}" data-card="${k}" ${ok?'':'disabled'} style="--r:${r*7}deg;--y:${Math.abs(r)*8}px" data-help="${esc(c[0]+': '+c[4]+(c[3]=='foe'?' Arraste até a unidade inimiga.':' Arraste até o campo ou clique.'))}">
         <span class="cc">${c[2]}</span><img src="${cardArt(id)}" alt=""><b>${cname(id)}</b>${cardLv(id)>1?`<i class="clv">${RN[cardLv(id)]}</i>`:''}<small>${esc(c[4])}</small>${why?`<em class="why">${why}</em>`:''}</button>`}).join('')+'</div>';
           return}
@@ -142,8 +145,17 @@ const onPanel=e=>{const b=e.target.closest('button');if(!b||cam||aiShow)return;c
   if(a=='mtgt'){const t=sel,src=adj[t].filter(j=>owner[j]==me&&!moved.has(j)&&troops[j]>1).sort((p,q)=>troops[q]-troops[p])[0];
     if(src!=null){sel=src;marching=true;hov=t;tutEv('march')}return ui()}
   if(a=='mdip')return showDip(b.dataset.f!=null?+b.dataset.f:-1);
-  if(a=='bhelp'){bHelp=!bHelp;if(bHelp)bPan=true;return ui()}
-  if(a=='bpanel'){bPan=!bPan;if(B)camClamp(B.cam);return ui()} // barra compacta x painel completo (Tab)
+  if(a=='bhelp'){bHelp=!bHelp;if(bHelp)bPan=true;ui();if(bHelp)$('panel').querySelector('.helpbox')?.scrollIntoView({block:'nearest'});return}
+  if(a=='bformation')return formationAuto();
+  if(a=='bformationreset')return formationReset();
+  if(a=='bconfirm')return confirmBattleAttack();
+  if(a=='btargetcancel'){B.target=null;return ui()}
+  if(a=='boverview'){camTo((GW-1)/2,(GH-1)/2,zMin());return}
+  if(a=='bmini'){miniOn=!miniOn;return ui()}
+  if(a=='bspeed'){bFast=bFast>=4?1:bFast*2;try{localStorage.setItem('tb-fast',bFast)}catch{}return ui()}
+  if(a=='bskip'){B.skip=true;B.clash=null;return}
+  if(B&&['bnext','ball','bcancel','bwait','brestore','bstart','bend','bauto'].includes(a))B.target=null;
+  if(a=='bpanel'){bPan=!bPan;if(B)camClamp(B.cam);return ui()} // detalhes adicionais (P); Tab mantém a navegação nativa
   if(a=='pmenu')return menu(true);
   if(a=='tab'){tab=b.dataset.t;return ui()}
   if(a=='aimx'){aim=null;rKey='';return ui()}
@@ -153,7 +165,7 @@ const onPanel=e=>{const b=e.target.closest('button');if(!b||cam||aiShow)return;c
   if(a=='emp'){sel=-1;marching=false;return ui()}
   if(a=='see'&&sel>=0){mapSee(sel,true,1.8);return}
   if(a=='empopen'||a=='empclose'){empOpen=a=='empopen';return ui()}
-  if(a=='cards'){handOpen=!handOpen;if(handOpen)coach('cards','Cartas custam Comando, que volta todo turno. As de batalha aparecem em leque quando a batalha começa.');
+  if(a=='cards'){handOpen=!handOpen;if(handOpen)coach('cards','Cartas custam Comando, que volta todo turno. As de batalha aparecem no painel quando a batalha começa.');
     return ui()}
   if(a=='pick'){sel=+b.dataset.j;marching=false;mapSee(sel,true);return ui()}
   if(a=='thr'){const j=+b.dataset.j;hov=j;mapSee(j);draw();help(`<b>${S[j][1]}</b> · ${S[owner[j]][4]} · ${troops[j]} tropas`);
@@ -164,7 +176,7 @@ const onPanel=e=>{const b=e.target.closest('button');if(!b||cam||aiShow)return;c
   if(a=='hq'){tutEv('hq');return openHQ()}
   if(a=='room')return enterRoom(b.dataset.r);
   if(a=='hqexit')return closeHQ();
-  if(b.dataset.u){const u=B.units[+b.dataset.u];if(!B.busy&&!u.done)B.selU=u;return ui()}
+  if(b.dataset.u){const u=B.units[+b.dataset.u];if(!B.busy&&!u.done){B.selU=u;B.target=B.peek=null;camFrame(u)}return ui()}
   if(a=='bnext'&&B){const L=alive(B.ps).filter(v=>!v.done);if(L.length){B.selU=L[(L.indexOf(B.selU)+1)%L.length];
     B.peek=null;sfx.sel();camFrame(B.selU)}return ui()}
   if(a=='bend'&&B&&!B.prep&&!B.busy){const n=alive(B.ps).filter(v=>!v.done).length;if(n&&CFG.confirm&&!(B.endArm>Date.now())){B.endArm=Date.now()+3500;
@@ -216,9 +228,9 @@ cv.addEventListener('click',e=>{if(cam||aiShow||dragEat>Date.now())return;if(HQ)
   if(aim){if(cardOk(aim,i)){undoS=[];playCard(aim,i);regionCheck()}else note('Esse '+TW1+' não serve para esta carta');aim=null;rKey='';return ui()}
   if(marching&&adj[sel].includes(i)){if(owner[i]==me)pushU(`marcha para ${S[i][1]}`);else undoS=[];tryAct(i)}else{if(sel!=i)tab='army';sel=i;marching=false;mapSee(i);if(me>=0&&!over){ui();return owner[i]==me?mapCmd(i):otherCmd(i)}}
   ui()});
-cv.addEventListener('mousemove',e=>{const tip=$('tip');if(!owner)return;if(HQ){tip.hidden=true;const hk=hqSpot(e);if(hk&&hk!=HQ.hov)sfx.tick();HQ.hov=hk;cv.style.cursor=hk?'pointer':'';return}if(B){const hh=hudAt(e);cv.style.cursor=hh?'pointer':'';const c=hh?[-1,-1]:bCell(e),k=c.join();if(k!=B.hovK){B.hovK=k;B.hov=c;const tc=$('tcard');if(tc)tc.innerHTML=terrCard();help(cellHelp());
-      const t=B.T[c[1]]?.[c[0]];if(t&&!B.busy&&!B.clash){const n=DEFS[t]||0,blk='mwWD'.includes(t)||(t=='T'&&B.ps!=1);tip.innerHTML=`<span><b>${TN[t].split(':')[0]}</b> <span class="stars">${'★'.repeat(n)}${'☆'.repeat(3-n)}</span><br><small>${blk?'intransponível':COSTS[t]?'custa 2 passos':'custa 1 passo'}${n?` · +${n==3?30:20}% defesa`:''}</small></span>`;tip.hidden=false}else tip.hidden=true}
-    if(!tip.hidden){const r=$('stage').getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;tip.style.left=Math.min(mx+18,r.width-tip.offsetWidth-10)+'px';tip.style.top=Math.max(4,my+20)+'px'}return}const i=pick(e);
+cv.addEventListener('mousemove',e=>{const tip=$('tip');if(!owner)return;if(HQ){tip.hidden=true;const hk=hqSpot(e);if(hk&&hk!=HQ.hov)sfx.tick();HQ.hov=hk;cv.style.cursor=hk?'pointer':'';return}if(B){const hh=hudAt(e);cv.style.cursor=hh?'pointer':'';const c=hh?[-1,-1]:bCell(e),k=c.join();if(k!=B.hovK){B.hovK=k;B.hov=c;const tc=$('tcard');if(tc)tc.innerHTML=terrCard();help();
+      const t=B.T[c[1]]?.[c[0]];if(t&&!B.busy&&!B.clash){tip.innerHTML=`<span><b>${TN[t].split(':')[0]}</b><br><small>${terrainSummary(c)}</small></span>`;tip.hidden=false}else tip.hidden=true}
+    if(!tip.hidden){const r=$('stage').getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;tip.style.left=Math.min(mx+18,r.width-tip.offsetWidth-10)+'px';tip.style.top=Math.max(4,Math.min(my+20,r.height-tip.offsetHeight-8))+'px'}return}const i=pick(e);
   if(i!=hov){hov=i;draw();
     if(i>=0){let oddT='';
       if(marching&&adj[sel].includes(i)&&owner[i]!=me){const n=+($('n')?.value||troops[sel]-1),a=n*(1+trait(sel,'atk')),d=troops[i]*(1+defOf(i))+1;
@@ -279,9 +291,9 @@ function tileThumb(t,[cx,cy]){B.th=B.th||{};if(B.th[t])return B.th[t];const[c,g]
   return B.th[t]=c.toDataURL()}
 function terrCard(){if(!B)return'';const c=B.hov&&B.T[B.hov[1]]?.[B.hov[0]]?B.hov:B.selU?[B.selU.x,B.selU.y]:null;
   if(!c)return'';
-  const t=B.T[c[1]][c[0]],n=DEFS[t]||0,blk='mwWD'.includes(t)||(t=='T'&&B.ps!=1),nome=TN[t].split(':')[0];
-  return`<div class="terr"><img src="${tileThumb(t,c)}" alt=""><div><b>${nome}</b><span class="stars" data-help="Defesa do terreno">${'★'.repeat(n)}${'☆'.repeat(3-n)}</span>
-    <small>${blk?'Intransponível':COSTS[t]?'Custa 2 passos':'Custa 1 passo'}${n?` · +${n==3?30:20}% defesa`:''}${t=='h'?' · tiro +1':''}${t=='v'?' · cura 2 por rodada':''}${t=='b'?' · pode ser queimada':''}${t=='P'?' · o atacante vence se ficar nela':''}</small></div></div>`}
+  const t=B.T[c[1]][c[0]],nome=TN[t].split(':')[0];
+  return`<div class="terr"><img src="${tileThumb(t,c)}" alt=""><div><b>${nome}</b><small>${terrainSummary(c)}</small></div></div>`}
+
 function cellHelp(){const[hx,hy]=B.hov||[];const t=B.T[hy]?.[hx];if(!t)return'';const u=B.units.find(v=>v.hp>0&&v.x==hx&&v.y==hy&&seen(v)),s=B.selU;
   let h=`<b>${TN[t].split(':')[0]}</b>${TN[t].includes(':')?':'+TN[t].split(':').slice(1).join(':'):''}`;
   if(u)h+=` · ${u.side==B.ps?'sua':'inimiga'}: ${nmOf(u)} ${u.hp}/${u.max}`;
@@ -294,7 +306,7 @@ const helpEl=$('helpT');
 function helpDefault(){if(HQ)return'Clique numa sala do quartel.';
   if(B?.bad&&B.bad.until+2200>Date.now())return'<b>Não dá:</b> '+B.bad.why;
   if(B?.prep)return'Preparação: clique numa unidade sua e depois numa casa azul, ou em outra unidade para trocar. Depois, Começar batalha.';
-  if(B){const s=B.selU;return B.busy?'Aguarde: o inimigo está agindo.':B.aim?'Clique numa unidade inimiga para o ataque de fogo. Esc cancela.':s?(s.moved?'Clique num alvo vermelho, ou na própria unidade para o menu.':'Mova para uma casa hachurada ou ataque um alvo vermelho. Clique de novo na unidade para o menu.'):'Escolha uma unidade sua. Clique num inimigo para ver até onde ele vai.'}
+  if(B){const s=B.selU;return B.prep?'Posicione suas tropas nas casas azuis e comece quando estiver pronto.':B.busy?'Aguarde: o inimigo está agindo.':B.target?'Confira a prévia no painel e confirme o ataque.':B.aim?'Clique numa unidade inimiga para o ataque de fogo. Esc cancela.':s?(s.moved?'Escolha um alvo vermelho para conferir e confirmar o ataque.':'Mova para uma casa hachurada ou ataque um alvo vermelho. Clique de novo na unidade para o menu.'):'Escolha uma unidade sua. Clique num inimigo para ver até onde ele vai.'}
   if(me<0)return'Escolha um líder na tela de seleção.';if(over)return'Partida encerrada.';
   if(aim)return`Carta ${CARDS[aim][0]}: clique num ${TW1} destacado. Esc cancela.`;
   if(marching)return'Clique num vizinho para marchar. O número em cada rota é a chance de vitória. Esc cancela.';
@@ -347,7 +359,7 @@ function fit(){const mapOn=!B&&!HQ,ph=innerWidth<=900,bd=document.body;bd.classL
   const w=Math.round(Math.min(3200,innerWidth*RS)),h=Math.round(Math.min(3400,innerHeight*RS));
   if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h;x.imageSmoothingEnabled=false;mapRefit();rKey='';
     if(B)camClamp(B.cam)}
-  VX=0;VY=0;VW=cv.width;VH=cv.height;cv.style.width=cv.style.height='100%'}
+  VX=0;VY=0;VW=cv.width;VH=cv.height;cv.style.width=cv.style.height='100%';if(B)battleLayout()}
 addEventListener('resize',fit);
 function otherCmd(i){const f=owner[i],nb=adj[i].some(j=>owner[j]==me),[px0,py0]=proj(...px(i));
   openCmd([['Diplomacia','mdip',`data-f="${f}"`,!nb,nb?`Pactos, alianças e tributos com ${S[f][4]}`:'Só dá para negociar com quem faz fronteira com você'],
@@ -395,16 +407,16 @@ addEventListener('pointerup',ptrEnd);addEventListener('pointercancel',ptrEnd);
 cv.addEventListener('wheel',e=>{if(!B)return;e.preventDefault();const[px,py]=bPt(e); /* roda do mouse: zoom; trackpad: desliza (pinça no trackpad também dá zoom) */
   if(e.ctrlKey)camZoom(Math.exp(-e.deltaY*.01),px,py);else if(Math.abs(e.deltaY)>=50&&!e.deltaX)camZoom(e.deltaY<0?1.15:1/1.15,px,py);
   else{const c=B.cam;c.tx+=e.deltaX/c.z;c.ty+=e.deltaY/c.z;camClamp(c)}},{passive:false});
-document.addEventListener('keydown',e=>{if(!B||!$('screen').hidden||!$('menu').hidden||!cmdEl.hidden||e.ctrlKey||e.metaKey||talkCur)return;const k=e.key.toLowerCase(),c=B.cam,
+document.addEventListener('keydown',e=>{if(!B||e.target.closest?.('input,select,textarea')||!$('screen').hidden||!$('menu').hidden||!cmdEl.hidden||e.ctrlKey||e.metaKey||talkCur)return;const k=e.key.toLowerCase(),c=B.cam,
   dv={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]}[k];
-  if(k=='tab'){e.preventDefault();return document.querySelector('aside [data-a=bpanel]')?.click()}
+  if(k=='p'){e.preventDefault();return document.querySelector('aside [data-a=bpanel]')?.click()}
   if(dv){e.preventDefault();c.tx+=dv[0]*CS*3;c.ty+=dv[1]*CS*3;camClamp(c)}
   else if(k=='+'||k=='=')camZoom(1.2);else if(k=='-')camZoom(1/1.2);
-  else if(k=='f'){bFast=bFast>=4?1:bFast*2;try{localStorage.setItem('tb-fast',bFast)}catch{};note(`Velocidade do turno inimigo: ×${bFast}`)}
-  else if(k==' '&&B.busy){e.preventDefault();B.skip=true;B.clash=null}else if(k=='m')miniOn=!miniOn
+  else if(k=='f'){bFast=bFast>=4?1:bFast*2;try{localStorage.setItem('tb-fast',bFast)}catch{};note(`Velocidade do turno inimigo: ×${bFast}`);ui()}
+  else if(k==' '&&B.busy){e.preventDefault();B.skip=true;B.clash=null}else if(k=='m'){miniOn=!miniOn;ui()}
   else if(k=='t'){B.threatOn=!B.threatOn;ui()}else if(k=='g'&&!B.busy&&!B.prep)$('panel').querySelector('[data-a=ball]')?.click()});
 // cartas de batalha: arrastar até o alvo
-$('hand').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-card]');if(!B||!b||b.disabled||B.busy)return;
+$('hand').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-card]');if(e.pointerType=='touch')return;if(!B||!b||b.disabled||B.busy)return;
   const id=hand[+b.dataset.card],sx=e.clientX,sy=e.clientY;let gh=null;
   const mv=ev=>{if(!gh&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<12)return;
     if(!gh){gh=b.cloneNode(true);gh.className='card bat ghost';document.body.appendChild(gh);B.cardDrag={id}}

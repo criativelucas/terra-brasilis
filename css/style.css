@@ -1569,20 +1569,6 @@ body.full.battle aside{gap:8px}
 body.battle aside .ctx .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 body.battle aside .ctx .row button{min-width:0;white-space:nowrap}
 @media (min-width:1200px) and (max-height:760px){body.full.battle aside{gap:6px;padding-block:10px}body.full.battle aside h2{padding-bottom:5px}body.battle aside .stat{padding:6px 8px}}
-/* batalha: barra compacta no canto (acima do minimapa) e o campo livre; Tab abre o painel completo */
-body.battle aside .ptog{align-self:flex-end;min-height:30px;padding:3px 10px;font-size:13px;gap:5px}
-body.battle:not(.bcomp) aside .ptog{margin:0 0 -6px}
-@media (min-width:901px){
-  body.full.battle.bcomp aside{top:auto;bottom:136px;width:340px;max-height:calc(100vh - 240px);padding:10px;gap:8px}
-  body.bcomp aside h2,body.bcomp aside .objbar,body.bcomp aside .chips,body.bcomp aside .forces,body.bcomp aside .hint,body.bcomp aside .helpbox,body.bcomp aside .summ.prep{display:none}
-  body.bcomp aside .ctx:empty,body.bcomp aside .ctx:not(:has(.stat,.row,.warn)){display:none}
-  body.bcomp aside .ptog{align-self:stretch;justify-content:center}
-  body.bcomp aside .stat{padding:6px}body.bcomp aside .stat .sp{width:56px;height:52px}
-  body.bcomp aside .bfoot{position:static;margin:0;padding:8px 0 0;background:none;box-shadow:none}
-  body.bcomp aside .bfoot>.end{min-height:40px;font-size:16px}
-  body.bcomp aside .bcmd button{font-size:12.5px}
-  body.full.battle.bcomp #toasts{right:16px}
-}
 /* =====================================================================================
    REVISÃO VISUAL: cada letra com uma função, ação principal distinta, rodapés na base
    ===================================================================================== */
@@ -1676,3 +1662,126 @@ button.cyc i{font-style:normal;font-size:20px;line-height:1;opacity:.7}
 .encg button.on small{color:#fff0d0}
 #card .pinfo .phead .hero{width:76px;height:76px}
 #card .pinfo .phead h3{font-size:19px}.pinfo .phead .rmap{width:100px;max-height:80px}
+
+/* Batalha: placar em HTML, campo reservado e controles fora da área jogável. */
+body.full.battle header{display:none}
+#battleHeader{position:fixed;z-index:8;inset:8px 8px auto;display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,1.5fr) minmax(180px,1fr);gap:12px;align-items:stretch;color:#f6e3b8;font:500 16px/1.25 var(--ui)}
+#battleHeader>div{border:2px solid #896132;border-radius:6px;background:linear-gradient(180deg,#48301f,#2d2019);padding:10px 14px;box-shadow:0 3px 8px #0005}
+#battleHeader .battle-side{display:flex;align-items:center;gap:10px;border-top:4px solid #76aaff}
+#battleHeader .battle-side.foe{border-top-color:#ee7766;flex-direction:row-reverse;text-align:right}
+.battle-side img{width:48px;height:48px;image-rendering:pixelated;flex:none;border:1px solid #b08b4d}
+.battle-side div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.battle-side b{font:700 18px/1.15 var(--ui)}.battle-side small,.battle-side span{font-size:14px}
+#battleHeader .battle-phase{text-align:center;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.battle-phase>b{font:700 20px/1.15 var(--ui);color:#ffe09a}.battle-phase small{font-size:14px;line-height:1.25}
+body.full.battle aside,body.full.battle aside.mini{left:auto;right:8px;top:var(--battle-top,118px);bottom:8px;width:348px;max-width:none;height:auto;max-height:none;padding:12px;gap:10px;display:flex;flex-direction:column;overflow:hidden;zoom:1;border:2px solid #896132;border-radius:6px;box-sizing:border-box}
+body.battle aside #panel{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 4px 4px 0;gap:10px}
+body.battle aside #log,body.battle aside #tut{display:none}
+body.battle aside h2{font-size:18px;margin:0;padding:0;border:0}
+body.battle aside .ptog{order:10;align-self:stretch;margin:0!important;font:700 14px var(--ui)}
+body.battle:not(.bdetails) aside .chips,body.battle:not(.bdetails) #tcard{display:none}
+body.battle aside .objbar{padding:8px 10px;background:#fff5d980;border-left:3px solid #a66e22}
+body.battle aside .objbar p{font:500 15px/1.35 var(--ui);margin:0 0 5px}
+body.battle aside .objbar small{font:500 13px/1.3 var(--ui)}
+body.battle aside .bcmd{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body.battle aside .bcmd button{font:700 15px/1.2 var(--ui);white-space:normal;padding:8px;min-height:40px}
+body.battle aside .bcmd [data-a=bnext]{grid-column:1/-1}
+body.battle aside .bcmd [data-a=brestore]{grid-column:1/-1;min-height:34px;background:#f0e2bc;box-shadow:none}
+body.battle aside button[aria-pressed=true]{outline:2px solid #3268a8;outline-offset:-4px;background:#e2edee;color:#23415c}
+body.battle aside .bfoot{position:static;flex:none;margin:0;padding:10px 0 0;border-top:1px solid #997443;background:none;box-shadow:none;gap:8px}
+body.battle aside .bfoot .minor button{font:700 14px/1.2 var(--ui);min-height:36px;padding:6px;white-space:normal}
+body.battle aside .bfoot>.end{min-height:44px;font:700 18px/1.2 var(--ui)}
+body.battle aside .summ.prep{border:1px solid #ac9b77;border-radius:6px;padding:10px}
+body.battle aside .summ.prep b{font:700 18px/1.25 var(--ui)}
+body.battle aside .summ.prep .row{margin:10px 0;gap:8px}
+body.battle aside .summ.prep .row button{white-space:normal;min-height:44px;font-size:15px}
+body.battle aside .summ.prep small{font:500 13px/1.3 var(--ui);display:block}
+.battle-tools{display:flex;gap:8px}.battle-tools button{flex:1;min-width:0;font-size:14px}
+#battleMini{display:block;width:180px;max-width:100%;height:102px;flex:none;align-self:center;border:2px solid #5c4932;border-radius:3px;cursor:crosshair;image-rendering:pixelated}
+#battleMini[hidden]{display:none}
+.attack-preview{border:2px solid #aa663a;border-radius:6px;padding:10px;background:#fff0d4;font:500 15px/1.3 var(--ui)}
+.attack-preview p{margin:6px 0}.attack-preview small{display:block;font-size:13px;margin-bottom:10px}.attack-preview .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.attack-preview button{font-size:15px;white-space:normal;min-height:44px}
+body.full.battle #hand.fan{position:static!important;flex:none;width:100%;max-width:100%;height:auto;max-height:none!important;transform:none!important;left:auto;bottom:auto;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;overflow:hidden;gap:4px}
+.battle-card-heading{display:flex;justify-content:space-between;font:500 14px/1.2 var(--ui);gap:8px}
+body.battle #hand.fan .cards{gap:8px;padding:4px 3px 6px;overflow-x:auto;overflow-y:hidden;align-items:stretch;scroll-snap-type:x proximity}
+body.battle #hand.fan .card{flex:0 0 130px;min-height:128px;max-height:none;margin:0;padding:8px;transform:none!important;box-shadow:0 2px 0 #65441f;touch-action:pan-x;scroll-snap-align:start;display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto 1fr;gap:4px;border-width:2px}
+body.battle #hand.fan .card .cc{position:static;width:26px;height:26px;grid-column:1;grid-row:1;font:700 16px var(--ui);border-width:1px}
+body.battle #hand.fan .card img{width:30px;height:30px;padding:0;grid-column:1;grid-row:2}
+body.battle #hand.fan .card b{grid-column:2;grid-row:1/3;align-self:center;font:700 15px/1.1 var(--ui);text-align:left}
+body.battle #hand.fan .card small{display:block;grid-column:1/-1;font:500 13px/1.2 var(--ui)}
+body.battle #hand.fan .card .why{position:static;grid-column:1/-1;font-size:12px}
+body.full.battle #help{left:8px;right:auto;top:auto;bottom:8px;width:var(--battle-field-width,60vw);min-width:0;max-width:none;transform:none;box-sizing:border-box;min-height:32px;padding:5px 10px;font:500 14px/1.2 var(--ui);border-width:1px;zoom:1}
+body.full.battle #help>b{display:none}
+body.full.battle #toasts{top:var(--battle-top,118px);right:370px;max-width:calc(100vw - 390px)}
+.brief-step{font:700 14px/1.3 var(--ui);color:var(--sepia);margin:0}
+.brief-objective{border-left:4px solid #a66e22!important;background:#fff5d980}
+.binfo .bact{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:12px;border-top:1px solid #ad9470}
+.binfo .bact .end{grid-column:1/-1;min-height:46px}.binfo .hint{font-size:14px;line-height:1.35}
+@media(max-width:900px){
+  #battleHeader{inset:6px 6px auto;grid-template-columns:1fr 1fr;gap:5px;font-size:14px}
+  #battleHeader>div{padding:6px 8px}.battle-side img{width:32px;height:32px}
+  #battleHeader .battle-side{gap:6px}.battle-side b{font-size:15px}.battle-side small,.battle-side span{font-size:12px}
+  #battleHeader .battle-phase{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:auto 1fr;gap:3px 8px;text-align:left}
+  .battle-phase>b{font-size:16px}.battle-phase>span{text-align:right;font-size:13px}.battle-phase small{grid-column:1/-1;font-size:13px}
+  body.full.battle aside,body.full.battle aside.mini{left:6px;right:6px;top:auto;bottom:6px;width:auto;max-width:none;height:46dvh;max-height:calc(100dvh - var(--battle-top,150px) - 150px);padding:10px;gap:6px}
+  body.battle aside .bfoot{padding-top:6px;gap:6px}.battle-card-heading{font-size:13px}
+  body.battle #hand.fan .card{flex-basis:150px;min-height:62px;grid-template-columns:24px 1fr;grid-template-rows:auto;padding:6px}
+  body.battle #hand.fan .card img{display:none}body.battle #hand.fan .card b{grid-row:1;font-size:14px}
+  body.battle #hand.fan .card small{font-size:12px;grid-column:1/-1}
+  body.battle aside .bfoot .minor button{min-height:32px;font-size:13px}
+  body.full.battle #help{display:none}body.full.battle #toasts{right:8px;max-width:calc(100vw - 16px)}
+  #battleMini{width:150px;height:85px}.binfo{max-height:none}.binfo>.box:has(.fxl){flex:none}
+  .brief-step{font-size:13px}.binfo .bact{position:sticky;bottom:0;background:var(--papel-img);padding:10px 0}
+}
+@media(max-height:540px) and (max-width:900px) and (orientation:landscape){
+  #battleHeader .battle-side img{display:none}.battle-side span{display:none}
+  body.full.battle aside,body.full.battle aside.mini{left:auto;width:310px;top:var(--battle-top,118px);height:auto;max-height:none}
+  body.battle #hand.fan .card small{display:none}
+}
+
+body.battle aside button{ text-shadow:none }
+body.battle aside button[aria-pressed=true]{text-shadow:none}
+body.full.battle #coach{left:8px;right:auto;top:var(--battle-top,118px);bottom:auto;transform:none;width:min(460px,var(--battle-field-width));max-width:calc(100vw - 16px);box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:6px 12px;zoom:1}
+body.battle #coach b{grid-column:1;font:700 15px var(--ui);text-shadow:none}
+body.battle #coach p{grid-column:1/-1;grid-row:2;font:500 14px/1.35 var(--ui)}
+body.battle #coach button{grid-column:2;grid-row:1;min-height:32px;font-size:14px}
+body.battle .battle-units{display:flex;gap:6px;overflow:auto;padding:3px}
+body.battle .battle-units button{flex:0 0 44px;padding:3px;display:flex;flex-direction:column;gap:0;font:700 13px var(--ui)}
+body.battle .battle-units img{width:32px;height:30px;image-rendering:pixelated}
+
+/* O resumo permanece no placar; no celular, os comandos vêm primeiro. */
+@media(max-width:900px){
+  body.battle aside h2{display:none}
+  body.battle:not(.bdetails) aside .objbar,body.battle:not(.bdetails) .battle-units,body.battle aside .ctx:has(.forces){display:none}
+}
+body.battle.btarget aside .ctx,body.battle.btarget .battle-units,body.battle.btarget .bcmd,body.battle.btarget #hand.fan,body.battle.btarget .bfoot>[data-a=bend]{display:none!important}
+body.battle.btarget .attack-preview{order:-1}
+
+/* Briefing: objetivo antes da maquete no celular e rodapé fora da região rolável. */
+#card.battle-brief{height:min(700px,calc(100dvh - 40px));max-height:calc(100dvh - 40px);overflow:hidden;padding:20px;gap:12px;box-sizing:border-box}
+#card.battle-brief>.brief-step{flex:none;padding-right:52px;font-size:14px}
+#card.battle-brief>h2{flex:none;align-self:stretch;text-align:left;margin:0;max-width:none;min-width:0;padding:0;border:0;border-image:none;color:var(--tinta);-webkit-text-fill-color:var(--tinta);text-shadow:none;font:700 24px/1.2 var(--tit);letter-spacing:0}
+.battle-brief .brief{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 10px;align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.battle-brief .binfo{max-height:none;min-height:0}.battle-brief .binfo>.box:has(.fxl){flex:none;overflow:visible}
+.battle-brief .b3d{max-width:320px;margin:12px auto}.battle-brief .b3l{flex-wrap:wrap;gap:6px}
+.brief-footer{flex:none;border-top:1px solid #ad9470;padding-top:10px}
+#card .brief-footer .hint{font:500 14px/1.3 var(--ui);margin:0 0 10px}
+.brief-footer .bact{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.brief-footer .bact .end{grid-column:auto;min-height:46px}
+@media(max-width:900px){
+  #card.battle-brief{padding:14px;gap:10px}#card.battle-brief>h2{font-size:20px;line-height:1.25}
+  #card.battle-brief>.brief-step{font-size:12px;padding-right:48px}
+  .battle-brief .brief{grid-template-columns:1fr;padding:4px}.battle-brief .binfo{order:-1}
+  .battle-brief .binfo .vsr img{width:40px;height:40px}.battle-brief .binfo .vsr figure{padding:6px}
+  .battle-brief .b3d{max-width:220px}.brief-footer .bact{grid-template-columns:1fr 1fr}
+  .brief-footer .bact .end{grid-column:1/-1}.brief-footer .bact button{font-size:15px}
+  #card .brief-footer .hint{font-size:13px;margin-bottom:6px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #card.battle-brief{height:calc(100dvh - 24px);max-height:calc(100dvh - 24px);gap:6px}
+  #card.battle-brief>.brief-step{display:none}.brief-footer .bact{grid-template-columns:2fr 1fr 1fr}.brief-footer .bact .end{grid-column:auto}
+}
+.battle-brief .brief{grid-auto-rows:max-content}
+.battle-brief .binfo{min-height:min-content}
+body.battle aside #panel>*{flex-shrink:0}
