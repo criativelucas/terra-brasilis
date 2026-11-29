@@ -32,14 +32,16 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 if('serviceWorker' in navigator&&location.protocol!='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 const MTABS={jogo:['Jogo',['tac','speed','diff','confirm']],som:['Som',[]],tela:['Tela',['tf','clash','shake','q','calm']],acess:['Acessibilidade',['uiz','big','cb']]};
 function drawMenu(focus){
-  const opt=k=>`<div class="opt"><span>${OPT[k][0]}</span>${OPT[k][1].length==2&&/ligad|^Sim$|^Não$/i.test(OPT[k][1].join(' '))?`<button data-c="${k}" class="tog ${/^(Ligad|Sim)/.test(OPT[k][1][CFG[k]])?'on':''}" role="switch" aria-checked="${/^(Ligad|Sim)/.test(OPT[k][1][CFG[k]])}"><i></i>${OPT[k][1][CFG[k]]}</button>`:`<button data-c="${k}">‹ ${OPT[k][1][CFG[k]??0]} ›</button>`}</div>`; // opções de liga/desliga viram interruptor
+  const opt=k=>`<div class="opt"><span>${OPT[k][0]}</span>${OPT[k][1].length==2&&/ligad|^Sim$|^Não$/i.test(OPT[k][1].join(' '))?`<button data-c="${k}" class="tog ${/^(Ligad|Sim)/.test(OPT[k][1][CFG[k]])?'on':''}" role="switch" aria-checked="${/^(Ligad|Sim)/.test(OPT[k][1][CFG[k]])}"><i></i>${OPT[k][1][CFG[k]]}</button>`:`<button data-c="${k}" class="cyc">${OPT[k][1][CFG[k]??0]}<i aria-hidden="true">›</i></button>`}</div>`; // opções de liga/desliga viram interruptor
   $('menuBox').innerHTML=`<button class="xclose" data-c="close" aria-label="Fechar (Esc)" data-help="Fechar (Esc)">${I('close')}</button><h2>Pausa</h2><div class="tabs" role="tablist">${Object.entries(MTABS).map(([k,[n]])=>`<button role="tab" aria-selected="${menuTab==k}" data-c="tab-${k}" class="${menuTab==k?'on':''}">${n}</button>`).join('')}</div><div class="mtab">`+
     (menuTab=='som'?`<label class="opt" for="mus"><span>Música</span><input type="range" id="mus" min="0" max="1" step="0.1" value="${CFG.mus}"></label>
       <label class="opt" for="vol"><span>Efeitos sonoros</span><input type="range" id="vol" min="0" max="1" step="0.1" value="${CFG.vol}"></label>`:'')+
     MTABS[menuTab][1].map(opt).join('')+
     (menuTab=='acess'?`<button data-c="keys">${I('menu')}Todos os atalhos do teclado (?)</button><p class="keys"><b>Teclado</b><br><kbd>E</kbd> fim do turno · <kbd>M</kbd> marchar · <kbd>R</kbd> recrutar · <kbd>F</kbd> fortificar · <kbd>Q</kbd> quartel · <kbd>Z</kbd> desfazer · <kbd>N</kbd> próximo · <kbd>Esc</kbd> pausa ou cancelar · setas e <kbd>Enter</kbd> no mapa e nos menus de comando</p>`:'')+
-    (menuTab=='jogo'?`<button data-c="lang">${I('scroll')}${CFG.lang=='en'?'Idioma: Português':'Language: English'}</button>${instEv?'<button data-c="inst">'+I('down')+'Instalar no computador</button>':''}${me>=0?'<button data-c="saves">Salvamentos</button>':''}<button data-c="enc">Enciclopédia</button><button data-c="title">Salvar e sair ao título</button><button data-c="new" class="danger">${confirmNew?'Confirmar: apagar partida':'Nova partida'}</button>`:'')+
-    `</div><button data-c="close" class="end">Continuar</button>`;
+    (menuTab=='jogo'?`<div class="mgrp">${me>=0?'<button data-c="saves">Salvamentos</button>':''}<button data-c="enc">Enciclopédia</button><button data-c="title">Salvar e sair ao título</button></div>
+      <div class="mutil"><button data-c="lang" class="mini">${I('scroll')}${CFG.lang=='en'?'Idioma: Português':'Language: English'}</button>${instEv?'<button data-c="inst" class="mini">'+I('down')+'Instalar no computador</button>':''}</div>
+      <div class="mdz"><button data-c="new" class="danger">${confirmNew?'Confirmar: apagar partida':'Nova partida'}</button></div>`:'')+
+    `</div><div class="mfoot"><button data-c="close" class="end">Continuar</button></div>`;
   $('menuBox').querySelector(`[data-c="${focus||'close'}"]:not(.xclose)`)?.focus()}
 function menu(open){confirmNew=false;if(open&&$('menu').hidden)sfx.page();$('menu').hidden=!open;if(open)drawMenu()}
 $('menuBtn').addEventListener('click',()=>menu(true));
@@ -73,13 +75,13 @@ function showSaves(back){const can=me>=0&&!B&&!raids.length&&!over;
     '<div class="slots">'+[1,2,3].map(k=>{const d=slotOf(k);return`<div class="slot">${d?.thumb?`<img class="th" src="${d.thumb}" alt="">`:`<div class="th">${d?'Sem imagem':'Vazio'}</div>`}<div class="si"><b>Espaço ${k}${d?': '+esc(d.nome):''}</b>
       ${d?`<p>${img(d.me)}<span>${S[d.me][4]}<br>Turno ${d.turn} · ${d.owner.filter(o=>o==d.me).length}/${N} ${TW}<br><small>${new Date(d.quando).toLocaleString('pt-BR')}</small></span></p>`:''}
       <div class="row">${can?`<button data-s="sv-${k}">Salvar aqui</button>`:''}${d?`<button data-s="ld-${k}">Carregar</button>`:''}</div></div></div>`}).join('')+'</div>'+
-    `<button data-s="${back}" class="end">Voltar</button>`);$('card').classList.add('wide')}
+    `<button data-s="${back}" class="end sec">Voltar</button>`);$('card').classList.add('wide')}
 // visão geral do império: todos os seus territórios numa lista; clicar leva até ele
 function showArmy(){const own=owner.map((o,i)=>o==me?i:-1).filter(i=>i>=0).sort((a,b)=>danger(b)-danger(a)||troops[b]-troops[a]),can=own.filter(i=>!moved.has(i)&&troops[i]>1).length,dg=own.filter(danger).length;
   scr(`<h2>Exército</h2><div class="kpis k4"><div class="kpi"><b>${own.length}</b><span>${TW}</span></div><div class="kpi"><b>${own.reduce((a,i)=>a+troops[i],0)}</b><span>tropas</span></div><div class="kpi"><b>${can}</b><span>podem marchar</span></div><div class="kpi ${dg?'hot':''}"><b>${dg}</b><span>em perigo</span></div></div>
     <div class="sgrid">${own.map(i=>{const st=danger(i)?['no','Em perigo']:moved.has(i)?['','Já marchou']:troops[i]>1?['ok','Pode marchar']:['','Guarnição mínima'];
       return`<button class="scard ${danger(i)?'hot':''}" data-s="go-${i}" data-help="Vai até ${esc(S[i][1])} no mapa">${img(i,S[i][4])}<span class="tb"><b>${S[i][1]}</b><small>${S[i][4]}</small><span class="tst">${fort[i]?`<span>Forte ${fort[i]}</span>`:''}${port[i]?'<span>Porto</span>':''}${resOf(i)?`<span>${RESN[resOf(i)][0]}</span>`:''}</span></span><span class="sn"><b>${troops[i]}</b><small>tropas</small></span><em class="st ${st[0]}">${st[1]}</em></button>`}).join('')}</div>
-    <button data-s="close" class="end">Voltar ao mapa</button>`);diary('army',1)}
+    <button data-s="close" class="end sec">Voltar ao mapa</button>`);diary('army',1)}
 // conselho (como o "Seek Advice" de Samurai Warriors Empires): a cada turno, até 3 generais propõem uma ação; você segue uma
 let council=null;
 function makeCouncil(){const own=owner.map((o,i)=>o==me?i:-1).filter(i=>i>=0).sort((a,b)=>hash(a,turn)%97-hash(b,turn)%97).slice(0,3),
@@ -97,16 +99,16 @@ function followCouncil(k){const c=councilNow(),o=c.list[k];if(c.done||gold[me]<o
     sfx.win()}
 function showCouncil(){const c=councilNow(),postOf=i=>Object.keys(posts).find(k=>posts[k]==i);
   scr(`<h2>Conselho · turno ${turn}</h2><p class="c">${c.done?'Você já seguiu um conselho neste turno.':'Seus generais trazem propostas. Siga uma por turno.'}</p><div class="cgrid">`+
-    c.list.map((o,k)=>{const G=gs(o.i),po=postOf(o.i);return`<div class="gcard ccard ${c.done?'dim':''}">${img(o.i,S[o.i][4])}<div class="tb"><b>${S[o.i][4]}</b><small>${po?'Cargo: '+POSTS[po][0]+' · ':''}proposta pela ${o.attr}</small>
-      <div class="attrs">${[['Liderança',G[0]],['Astúcia',G[1]],['Política',G[2]]].map(([n,v])=>`<div class="at ${n.toLowerCase().startsWith(o.attr.slice(0,3))?'hi':''}"><span>${n}</span><i><u style="width:${v}%"></u></i><em>${v}</em></div>`).join('')}</div>
-      <div class="prop"><b>${o.nome}</b><small>${o.txt}</small></div>${c.done?'<span class="st">Conselho já seguido</span>':gold[me]<o.custo?`<span class="st no">Faltam ${o.custo-gold[me]} ouro<small>custa ${o.custo}</small></span>`:`<button data-s="cs-${k}" class="buy wide">Seguir<small>${o.custo?o.custo+' ouro':'grátis'}</small></button>`}</div></div>`}).join('')+
-    `</div><div class="opt"><span>Delegar ao conselho</span><button data-s="deleg">‹ ${CFG.deleg?'Sim: escolhe sozinho':'Não'} ›</button></div><button data-s="close" class="end">Voltar ao mapa</button>`);
+    c.list.map((o,k)=>{const G=gs(o.i),po=postOf(o.i);return`<div class="gcard ccard ${c.done?'dim':''}"><div class="cid">${img(o.i,S[o.i][4])}<div><b>${S[o.i][4]}</b><small>${po?'Cargo: '+POSTS[po][0]+' · ':''}proposta pela ${o.attr}</small></div></div>
+      <div class="prop"><b>${o.nome}</b><small>${o.txt}</small></div><div class="attrs">${[['Liderança',G[0]],['Astúcia',G[1]],['Política',G[2]]].map(([n,v])=>`<div class="at ${n.toLowerCase().startsWith(o.attr.slice(0,3))?'hi':''}"><span>${n}</span><i><u style="width:${v}%"></u></i><em>${v}</em></div>`).join('')}</div>
+      ${c.done?'<span class="st">Conselho já seguido</span>':gold[me]<o.custo?`<span class="st no">Faltam ${o.custo-gold[me]} ouro<small>custa ${o.custo}</small></span>`:`<button data-s="cs-${k}" class="buy wide">Seguir<small>${o.custo?o.custo+' ouro':'grátis'}</small></button>`}</div>`}).join('')+
+    `</div><div class="opt"><span>Delegar ao conselho</span><button data-s="deleg" class="cyc">${CFG.deleg?'Sim: escolhe sozinho':'Não'}<i aria-hidden="true">›</i></button></div><button data-s="close" class="end sec">Voltar ao mapa</button>`);
       diary('cou',1)}
 function showLog(pg=0){const nw=Math.max(0,logs.length-logSeen);logSeen=logs.length;const PP=Math.max(4,Math.min(12,Math.floor((Math.min(720,innerHeight-40)-250)/54))), /* entradas por página: cabem no livro de altura fixa */ns=Math.max(1,Math.ceil(logs.length/PP/2)),sp=Math.max(0,Math.min(pg,ns-1));
   /* crônica como livro: duas páginas por vez; o que é novo vem marcado */
   const page=q=>`<div class="pg"><div class="tline">${logs.slice(q*PP,q*PP+PP).map((l,k)=>{const n=q*PP+k;return`<p class="${n<nw?'nw':''}"><i></i><span>${esc(l)}</span>${n<nw?'<em>novo</em>':''}</p>`}).join('')||(q?'':'<p class="hint">Nada aconteceu ainda.</p>')}</div><span class="pn">${q+1}</span></div>`;
   scr(`<h2>Crônica</h2>${bookTabs('log')}<div class="pages">${page(sp*2)}${page(sp*2+1)}</div>${ns>1?`<div class="pnav">${sp>0?`<button data-s="logp-${sp-1}" aria-label="Páginas anteriores">${I('back')}</button>`:''}${Array.from({length:ns},(_,k)=>`<button data-s="logp-${k}" class="${k==sp?'on':''}">${k+1}</button>`).join('')}${sp<ns-1?`<button data-s="logp-${sp+1}" aria-label="Próximas páginas">${I('fwd')}</button>`:''}</div>`:''}
-    <button data-s="close" class="end">Fechar o livro</button>`);diary('log',0)}
+    <button data-s="close" class="end sec">Fechar o livro</button>`);diary('log',0)}
 const bookTabs=()=>''; // os marcadores do diário ficam na lateral do livro (diary)
 function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));undoS=[];summ=null;if(!d||d.owner.length!=N)return false;
   reset(d.scn||0);({owner,troops,gold,me,turn,logs,fort,stats}=d);duo=d.duo||null;daily=d.daily||null;
@@ -163,8 +165,8 @@ function showTitle(){const sv=savedInfo(),camp=TKEY!='brasil',db=dBest(dayKey())
 function showCamps(){ // cada campanha abre num mapa próprio, só da região daquela guerra
   scr(`<h2>Campanhas históricas</h2><p class="c">Cada guerra tem mapa próprio, líderes da época e um objetivo para cada lado.</p><div class="campg">`+
     Object.entries(THEATERS).filter(([k])=>k!='brasil').map(([k,t])=>{const sv=saveOf(k),sc=t.SCN[0],sides=Object.keys(sc.play).map(c=>t.S.find(s=>s[0]==c)[4]).join(' ou ');
-      return`<div class="ucard" style="flex-direction:column;align-items:stretch"><b>${t.nome} · ${t.ano}</b><p>${sc.d}</p>
-        <div class="chips"><span>${t.S.length} ${t.word}</span><span>Jogue com ${sides}</span>${sv?`<span>Partida salva: turno ${sv.turn}</span>`:''}</div>
+      return`<div class="ucard cpc"><b>${t.nome}</b><small class="yr">${t.ano}</small><p>${sc.d}</p>
+        <p class="meta">${t.S.length} ${t.word} · Jogue com ${sides}${sv?` · Partida salva: turno ${sv.turn}`:''}</p>
         <button data-s="th-${k}" class="${k==TKEY?'':'end'}">${k==TKEY?'Campanha aberta':'Abrir campanha'}</button></div>`}).join('')+
     `</div><button data-s="title">Voltar</button>`);$('card').classList.add('wide')}
 $('armyBtn').addEventListener('click',()=>{if(me>=0&&!B&&!HQ)showArmy()});
@@ -201,7 +203,7 @@ function showHelp(){scr(`<h2>Como jogar</h2>
   <p><b>Atalhos:</b> <kbd>E</kbd> fim do turno ou da rodada · <kbd>M</kbd> marchar · <kbd>R</kbd> recrutar · <kbd>F</kbd> fortificar · <kbd>N</kbd> próximo ${TW1} que pode agir · <kbd>Z</kbd> desfazer · <kbd>X</kbd> exército · <kbd>C</kbd> campanha · <kbd>Q</kbd> quartel · <kbd>W</kbd> esperar · <kbd>A</kbd> automático · <kbd>Setas</kbd> e <kbd>Enter</kbd> escolhem no mapa · <kbd>Esc</kbd> cancela a marcha ou abre o menu</p>
   <p>O jogo salva sozinho a cada ação, neste navegador.</p>
   ${me>=0?'<button data-s="tut">Rever tutorial</button>':''}
-  <button data-s="${me<0?'title':'close'}" class="end">Voltar</button>`)}
+  <button data-s="${me<0?'title':'close'}" class="end sec">Voltar</button>`)}
 function showCampaign(){coach('camp','Cada medalha sobe de bronze a ouro; a glória soma os níveis. As conquistas valem entre partidas.');
   /* campanha: metas como medalhas, glória somada, potências */
   const mine=owner.filter(o=>o==me).length,pw=[...new Set(owner)].map(f=>[f,owner.filter(o=>o==f).length,owner.reduce((a,o,i)=>a+(o==f?troops[i]:0),0)]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]),
@@ -218,7 +220,7 @@ function showCampaign(){coach('camp','Cada medalha sobe de bronze a ouro; a gló
         <div class="pb"><i style="width:${Math.min(100,v/Math.max(1,mx)*100)}%"></i></div><small>${v}/${mx} · ${rw}</small></div>`).join('')}</div>
       </div><div class="crh"><h3>Como o mapa mudou</h3>${histHTML()}
       <h3>Potências</h3><div class="pows">${pw.slice(0,6).map(([f,n,t],k)=>`<div class="${f==me?'me':''}"><em>${k+1}º</em>${img(f)}<span><b>${f==me?'Você':S[f][4]}</b><small>${n} ${n==1?TW1:TW} · ${t} tropas</small></span></div>`).join('')}</div>
-      </div></div><div class="row c"><button data-s="close" class="end">Voltar ao mapa</button><button data-s="help">Como jogar</button></div></div></div>`);
+      </div></div><div class="row c"><button data-s="close" class="end sec">Voltar ao mapa</button><button data-s="help">Como jogar</button></div></div></div>`);
         diary('camp',1);histDraw()}
 function endStats(){const H=[...hist,owner],chg=S.map((_,i)=>{let c=0;for(let k=1;k<H.length;k++)if(H[k][i]!=H[k-1][i])c++;return c}),dis=chg.indexOf(Math.max(...chg)),hero=Object.entries(stats.heroes||{}).sort((a,b)=>b[1]-a[1])[0];
   /* números da campanha */
@@ -433,7 +435,7 @@ function showCards(sel){const g=colGot(),ids=Object.keys(CARDS),cur=CARDS[sel]?s
   const mini=k=>`<button data-s="cardv-${k}" class="cmini r-${rarOf(k)}${g[k]?'':' lock'}${k==cur?' on':''}" data-help="${g[k]?esc(CARDS[k][0]):'Carta ainda não encontrada'}">${g[k]?`<img src="${cardArt(k)}" alt="">`:'<span>?</span>'}</button>`;
   scr(`<h2>Cartas</h2>${bookTabs('cards')}<div class="pages"><div class="pg"><h3>Coleção: ${n} de ${ids.length}</h3>${['l','r','c'].map(r=>`<p class="hint">${RARN[r]}s</p><div class="cgridc">${cardsOf(r).map(mini).join('')}</div>`).join('')}<span class="pn">1</span></div>
     <div class="pg"><div class="cview">${got?cardHTML(cur,'big'):`<div class="card big lockc r-${rarOf(cur)}"><b>?</b><small>Ainda não encontrada</small></div>`}</div><h3>Como conseguir</h3><ul class="srcl">${srcOf(cur).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>${me>=0&&got?`<p class="hint">Na sua mão: ${hand.filter(h=>h==cur).length}</p>`:''}<span class="pn">2</span></div></div>
-    ${me<0?'<button data-s="title" class="end">Voltar ao título</button>':'<button data-s="close" class="end">Fechar o livro</button>'}`);
+    ${me<0?'<button data-s="title" class="end sec">Voltar ao título</button>':'<button data-s="close" class="end sec">Fechar o livro</button>'}`);
       diary('cards',0)}
 // ---------- rivais tomam iniciativa: mensageiros propõem, exigem ou vendem ----------
 function rivalOffer(){if(me<0||over||B)return false;lastRival=turn;sfx.msg();coach('rival','Rivais mandam mensageiros: pactos, alianças, tributos e cartas à venda. Recusar um belicoso o deixa hostil.');
@@ -462,7 +464,7 @@ function leaderMoments(){if(me<0||over)return false;const n=nOwn(me),foes=new Se
 // mural de conquistas: o que você já ganhou neste navegador
 function showAchs(){const g=achGot(),n=ACH.filter(a=>g[a[0]]).length;
   scr(`<h2>Conquistas</h2><p class="c">${n} de ${ACH.length} conquistadas neste navegador</p><div class="achs">${ACH.map(([id,nm,d])=>`<div class="ach${g[id]?' on':''}" data-help="${esc(d+(g[id]?' · conquistada em '+g[id]:''))}"><span class="sq">${I(g[id]?'crown':'shield')}</span><b>${nm}</b><small>${d}</small>${g[id]?'<i class="stamp">CONQUISTA</i>':''}</div>`).join('')}</div>
-    <button data-s="${me<0?'title':'close'}" class="end">Voltar</button>`);diary('achs',1)}
+    <button data-s="${me<0?'title':'close'}" class="end sec">Voltar</button>`);diary('achs',1)}
 // ---------- diário de campanha: um só livro de couro com marcadores na lateral ----------
 const DIARY=[['camp','flag','Campanha',()=>showCampaign()],['army','swords','Exército',()=>showArmy()],['cou','house','Conselho',()=>showCouncil()],['dip','shield','Diplomacia',()=>showDip(window.dipF??-1)],
   ['log','quill','Crônica',()=>showLog()],['enc','book','Enciclopédia',()=>showEnc(me>=0?me:0)],['cards','star','Cartas',()=>showCards()],['achs','crown','Conquistas',()=>showAchs()]];
@@ -504,7 +506,7 @@ function showKeys(){const K=(k,t)=>`<div class="kr"><span>${k.split(' ').map(q=>
     <div class="box"><b>${I('swords')}Batalha</b>${K('E','Encerrar rodada')}${K('W','Esperar')}${K('Z','Desfazer movimento')}${K('A','Automático (confirma)')}${K('F','Velocidade do turno inimigo')}${K('Espaço','Pular animações do inimigo')}${K('M','Minimapa')}</div>
     <div class="box"><b>${I('eye')}Câmera</b>${K('+ -','Aproximar e afastar')}${K('0','Mapa inteiro')}${K('Setas','Mover na batalha')}<p class="hint">Arraste para mover, roda ou pinça para aproximar, duplo clique centraliza.</p></div>
     <div class="box"><b>${I('menu')}Geral</b>${K('C','Campanha')}${K('X','Exército')}${K('V','Conselho')}${K('Esc','Pausa ou cancelar')}${K('?','Esta tela')}</div></div>
-    <button data-s="close" class="end">Fechar</button>`);$('card').classList.add('wide')}
+    <button data-s="close" class="end sec">Fechar</button>`);$('card').classList.add('wide')}
 
 // ---------- balanço: território de cada potência turno a turno, e o mapa em qualquer turno ----------
 function ownMap(arr){const[c,g]=mk(W,H),im=g.createImageData(W,H); /* mapa de domínio de um turno: sua cor forte, rivais apagados */

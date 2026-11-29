@@ -56,7 +56,7 @@ const zMin=()=>Math.min(1,VW/(GW*CS),VH/(GH*CS)); // afastado ao máximo: o camp
 function camClamp(c){const z=c.tz=Math.max(zMin(),Math.min(1.6,c.tz)),w=VW/z,h=VH/z,WW=GW*CS,WH=GH*CS;
   const[L,T,R,Bt]=typeof bSafe=='function'?bSafe():[VX,VY,VX+VW,VY+VH]; // campo menor que a tela: centraliza na área que os painéis não cobrem
   c.tx=w>=WW?WW/2-((L+R)/2-VX)/z:Math.max(0,Math.min(WW-w,c.tx));c.ty=h>=WH?WH/2-((T+Bt)/2-VY)/z:Math.max(0,Math.min(WH-h,c.ty))}
-const bSafe=()=>VX?[VX,VY,VX+VW,VY+VH]:phoneUI()?[0,118,VW,VH-(innerHeight*.42+12)*RS]:[16,118,VW-(compactUI()?340:420),VH-30]; // tela cheia: área que o placar e a ficha não cobrem
+const bSafe=()=>VX?[VX,VY,VX+VW,VY+VH]:phoneUI()?[0,118,VW,VH-(innerHeight*.42+12)*RS]:[16,118,VW-(bPan?(compactUI()?340:420):16),VH-30]; // tela cheia: área que o placar e a ficha não cobrem
 function camTo(gx,gy,z){const c=B.cam,[L,T,R,Bt]=bSafe();if(z)c.tz=z;c.tz=Math.max(zMin(),Math.min(1.6,c.tz));
   c.tx=(gx+.5)*CS-((L+R)/2-VX)/c.tz;c.ty=(gy+.5)*CS-((T+Bt)/2-VY)/c.tz;camClamp(c)}
 function camZoom(f,px=VX+VW/2,py=VY+VH/2){const c=B.cam,wx=(px-VX)/c.tz+c.tx,wy=(py-VY)/c.tz+c.ty;c.tz*=f;

@@ -1,6 +1,6 @@
 // painel lateral, botões e cliques do mapa
 function ui(){
-  fit();tutBox();document.body.classList.toggle('battle',!!B);document.body.classList.toggle('nogame',me<0);
+  fit();tutBox();document.body.classList.toggle('battle',!!B);document.body.classList.toggle('bcomp',!!B&&!bPan);document.body.classList.toggle('nogame',me<0);
   {const mm=$('mapMode'),mv=CFG.mv||'trp';mm.hidden=!!B||!!HQ||me<0||!!over; /* vista do mapa: cada modo mostra só o que importa */
     mm.innerHTML=[['ter','flag','Territórios','Só as siglas: o mapa limpo para ver quem domina o quê'],['trp','swords','Tropas','Siglas, tropas e exércitos'],['eco','coin','Economia','Renda e recurso de cada '+TW1]].map(([k,ic,t,h])=>`<button data-mv="${k}" class="${mv==k?'on':''}" data-help="${h}" aria-pressed="${mv==k}">${I(ic)}<span>${t}</span></button>`).join('')}
   $('hqBar').hidden=!HQ;$('act').innerHTML='';$('act').hidden=true;$('hud').innerHTML='';
@@ -11,7 +11,7 @@ function ui(){
       <span data-help="Níveis de treino somados">${I('up')}<b>${tl}/12</b><small>treino</small></span><span>${I(turn%4==3?'moon':'sun')}<b>Turno ${turn}</b><small>${calMid(turn)}</small></span></div><button data-a="hqexit" class="end">Voltar ao mapa${I('play')}</button>`;
     $('panel').innerHTML=`<h2>Quartel-General</h2><div class="chips"><span>${I('coin')}Ouro ${gold[me]} (+${income(me)})</span><span>Turno ${turn}</span></div>
       <p>Clique numa sala da maquete ou escolha abaixo.</p>`+ROOMS.map(R=>`<button data-a="room" data-r="${R.k}">${R.n}: ${R.s}</button>`).join('')+
-      '<button data-a="room" data-r="dip">Chancelaria: Diplomacia</button><button data-a="room" data-r="cam">Torre de Vigia: Campanha</button><button data-a="hqexit" class="end">Voltar ao mapa</button>';
+      '<button data-a="room" data-r="dip">Chancelaria: Diplomacia</button><button data-a="room" data-r="cam">Torre de Vigia: Campanha</button><button data-a="hqexit" class="end sec">Voltar ao mapa</button>';
     $('log').innerHTML=logs.map(l=>`<div>› ${l}</div>`).join('');return save()}
   if(B){const s=B.selU,pk=B.peek&&B.peek.hp>0?B.peek:null,dis=B.busy?'disabled':'',pf=B.ps?B.was:B.af,pkey=S[pf][5],ef=B.ps?B.af:B.was,
       ic=t=>`<img src="${icon(t,pf,true,false)}" alt="${UT[t][0]}" title="${UT[t][0]}">`,eld=B.units.find(u=>u.side!=B.ps&&u.ld),myld=B.units.find(u=>u.side==B.ps&&u.ld),
@@ -35,7 +35,7 @@ function ui(){
       :s?statCard(s)+`<div class="row"><button data-a="bwait" ${s.done||B.busy?'disabled':''} data-help="Encerra a vez desta unidade">Esperar</button><button data-a="bcancel" ${B.busy?'disabled':''} data-help="${s.moved&&B.undo?'Volta a unidade para onde estava':'Solta a unidade'}">${s.moved&&B.undo?'Desfazer movimento':'Soltar'}</button></div>`
       :pk?statCard(pk)+'<p class="hint">Laranja: até onde ele anda. Tracejado: onde ele ataca. Escolha uma unidade sua para ver a prévia do seu ataque.</p>'
       :`<div class="forces"><div><span>Suas tropas</span><b>${total(B.ps)}</b></div><div class="fb"><i style="width:${Math.round(total(B.ps)/Math.max(1,total(0)+total(1))*100)}%"></i></div><div><span>Inimigo</span><b>${B.kind=='emboscada'?'?':total(1-B.ps)}</b></div></div>`;
-    $('panel').innerHTML=`<h2>${B.ps?'Defesa':'Batalha'} de ${S[B.to][1]}</h2>
+    $('panel').innerHTML=`<button data-a="bpanel" class="mini ptog" data-help="${bPan?'Recolhe o painel numa barra pequena e libera o campo':'Mostra objetivo, terreno e detalhes da batalha'} (Tab)">${I(bPan?'down':'up')}${bPan?'Recolher painel':'Painel completo'}</button><h2>${B.ps?'Defesa':'Batalha'} de ${S[B.to][1]}</h2>
       <div class="objbar"><p><b>Objetivo:</b> ${obj}.</p><div class="prog"><i style="width:${Math.round(prog*100)}%"></i></div><small>${ptxt}</small></div>
       <div class="chips"><span data-help="${esc(KIND[B.kind][1])}">${KIND[B.kind][0]}</span><span>${B.bio.nome}</span>${B.obj?`<span data-help="${esc(OBJ[B.obj][B.ps?2:1])}">${I('star')}${OBJ[B.obj][0]}</span>`:''}${[...B.vil.values()].some(v=>v==B.ps)?`<span data-help="Cada vila sua no fim da batalha rende 2 ouro">${I('coin')}Vilas +${vgTot(B.ps)}</span>`:''}${[...B.qt.values()].some(v=>v==B.ps)?'<span data-help="Seu quartel recruta 1 regimento a cada 2 rodadas">Quartel</span>':''}${B.wx=='rain'?'<span data-help="Chuva: tiro com 1 casa a menos de alcance">Chuva</span>':B.wx=='dry'?'<span data-help="Seca: infantaria anda 1 casa a menos">Seca</span>':''}${pwOn(B.ps,B.pw[B.ps]?.k)?`<span>${POW[B.pw[B.ps].k][0]} ativo</span>`:''}${B.rl[B.ps]==B.round?'<span>Brado ativo</span>':''}${B.amb==B.round?'<span>Emboscada</span>':''}${B.chg==B.round?'<span>Carga</span>':''}</div>
       ${B.aim?'<p class="warn">Ataque de fogo: clique numa unidade inimiga.</p>':''}
@@ -129,7 +129,7 @@ let betArm=null; /* atacar quem tem pacto pede um segundo clique */
 function tryAct(i){if(owner[i]!=me&&pact[owner[i]]>turn&&!(betArm&&betArm.i==i&&betArm.until>Date.now())){betArm={i,until:Date.now()+4000};
   beep(180,.12,'square');note(`${S[owner[i]][4]} tem pacto com você: atacar é traição. Clique de novo para confirmar.`);
   return false}betArm=null;act(i);return true}
-let empOpen=false,logSeen=0,aim=null,tab='army',undoS=[],summ=null,endArm=0,handOpen=false,bHelp=false; // tab: aba do painel; undoS: pilha para desfazer; summ: resumo do turno; endArm: confirmação do fim do turno
+let empOpen=false,logSeen=0,aim=null,tab='army',undoS=[],summ=null,endArm=0,handOpen=false,bHelp=false,bPan=false; // tab: aba do painel; undoS: pilha para desfazer; summ: resumo do turno; endArm: confirmação do fim do turno
 const pushU=(lbl='última ação')=>{undoS.push(JSON.stringify({troops,g:gold[me],fort,port,moved:[...moved],sel,lbl}));
   if(undoS.length>12)undoS.shift()};
 function undo(){const d=JSON.parse(undoS.pop());troops=d.troops;gold[me]=d.g;fort=d.fort;port=d.port;
@@ -142,7 +142,8 @@ const onPanel=e=>{const b=e.target.closest('button');if(!b||cam||aiShow)return;c
   if(a=='mtgt'){const t=sel,src=adj[t].filter(j=>owner[j]==me&&!moved.has(j)&&troops[j]>1).sort((p,q)=>troops[q]-troops[p])[0];
     if(src!=null){sel=src;marching=true;hov=t;tutEv('march')}return ui()}
   if(a=='mdip')return showDip(b.dataset.f!=null?+b.dataset.f:-1);
-  if(a=='bhelp'){bHelp=!bHelp;return ui()}
+  if(a=='bhelp'){bHelp=!bHelp;if(bHelp)bPan=true;return ui()}
+  if(a=='bpanel'){bPan=!bPan;if(B)camClamp(B.cam);return ui()} // barra compacta x painel completo (Tab)
   if(a=='pmenu')return menu(true);
   if(a=='tab'){tab=b.dataset.t;return ui()}
   if(a=='aimx'){aim=null;rKey='';return ui()}
@@ -335,7 +336,7 @@ function showMarket(){coach('mkt','Três ou mais estados com o mesmo recurso dã
   Object.entries(RESN).map(([k,[n]])=>{const mine=owner.filter((o,i)=>o==me&&resOf(i)==k).length,tot=S.filter((_,i)=>resOf(i)==k).length,tr=price[k]-(priceOld[k]??price[k]);if(!tot)return'';
     return`<div class="mcard ${mine>=3?'mono':mine?'own':''}"><span class="di">${I('r_'+k)}</span><b>${n}</b><span class="pr ${tr>.005?'up':tr<-.005?'dn':''}">${price[k].toFixed(2)}<i>${tr>.005?'▲':tr<-.005?'▼':'·'}</i></span>
       <div class="pb"><i style="width:${mine/tot*100}%"></i></div><small>${mine}/${tot} seus${mine>=3?' · monopólio':mine?` · faltam ${Math.max(0,3-mine)} para monopólio`:''}</small></div>`}).join('')+
-  '</div><button data-s="close" class="end">Fechar</button>');$('card').classList.add('wide')}
+  '</div><button data-s="close" class="end sec">Fechar</button>');$('card').classList.add('wide')}
 $('bar').addEventListener('click',e=>{if(e.target.closest('[data-a=market]')){sfx.sel();showMarket()}});
 
 // ---------- tela que cabe na janela: o mapa cresce até o espaço livre ----------
@@ -356,7 +357,7 @@ function showDip(f){coach('dip','Pacto evita ataques; aliança também manda ref
   /* diplomacia: você e o rival frente a frente, relação no meio, abas de relações, tratados e tributo */
   const fs=[...new Set(owner.filter((o,j)=>o!=me&&adj[j].some(k=>owner[k]==me)))];if(f<0||!fs.includes(f))f=fs[0]??-1;
     window.dipF=f;const tab=window.dipTab||'rel';
-  if(f<0)return scr('<h2>Diplomacia</h2><p class="c">Nenhum rival faz fronteira com você.</p><button data-s="close" class="end">Fechar</button>');
+  if(f<0)return scr('<h2>Diplomacia</h2><p class="c">Nenhum rival faz fronteira com você.</p><button data-s="close" class="end sec">Fechar</button>');
   const tot=o=>owner.reduce((a,q,i)=>a+(q==o?troops[i]:0),0),rv=ally[f]>turn?95:pact[f]>turn?72:angry[f]>turn?12:betray>turn?20:45,
     st=ally[f]>turn?`Aliados até o turno ${ally[f]}`:pact[f]>turn?`Pacto até o turno ${pact[f]}`:angry[f]>turn?'Hostil: recusou um tributo':betray>turn?'Desconfia de você: traiu um pacto':'Vizinhos sem acordo',
     fig=(o,side)=>`<figure class="ldr ${side}"><img src="${face[o]}" alt=""><figcaption><b>${S[o][4]}</b><small>${o==me?S[o][7]:`<i data-help="${esc(tempOf(o)[1])}">${tempOf(o)[0]}</i>`}</small><span>${nOwn(o)} ${nOwn(o)==1?TW1:TW} · ${tot(o)} tropas · +${income(o)} ouro</span></figcaption></figure>`,
@@ -377,7 +378,7 @@ function showDip(f){coach('dip','Pacto evita ataques; aliança também manda ref
       <div class="tabs">${[['rel','Relações'],['tra','Tratados'],['tri','Tributo']].map(([t,n])=>`<button data-s="dipt-${t}" class="${tab==t?'on':''}">${n}</button>`).join('')}</div>
       <div class="dbody">${body}</div></div>${fig(f,'them')}</div>
     ${fs.length>1?`<div class="row c"><button data-s="dipf-${fs[(k-1+fs.length)%fs.length]}" class="mini">${I('back')}${S[fs[(k-1+fs.length)%fs.length]][4]}</button><span class="hint">${k+1} de ${fs.length} vizinhos</span><button data-s="dipf-${fs[(k+1)%fs.length]}" class="mini">${S[fs[(k+1)%fs.length]][4]}${I('fwd')}</button></div>`:''}
-    <button data-s="close" class="end">Voltar ao mapa</button>`);diary('dip',1)}
+    <button data-s="close" class="end sec">Voltar ao mapa</button>`);diary('dip',1)}
 
 // ---------- batalha: arrastar a câmera, zoom pela roda ou com dois dedos, setas do teclado ----------
 let drag=null,dragEat=0,pinch=null,cardEat=0;const ptrs=new Map;
@@ -396,6 +397,7 @@ cv.addEventListener('wheel',e=>{if(!B)return;e.preventDefault();const[px,py]=bPt
   else{const c=B.cam;c.tx+=e.deltaX/c.z;c.ty+=e.deltaY/c.z;camClamp(c)}},{passive:false});
 document.addEventListener('keydown',e=>{if(!B||!$('screen').hidden||!$('menu').hidden||!cmdEl.hidden||e.ctrlKey||e.metaKey||talkCur)return;const k=e.key.toLowerCase(),c=B.cam,
   dv={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]}[k];
+  if(k=='tab'){e.preventDefault();return document.querySelector('aside [data-a=bpanel]')?.click()}
   if(dv){e.preventDefault();c.tx+=dv[0]*CS*3;c.ty+=dv[1]*CS*3;camClamp(c)}
   else if(k=='+'||k=='=')camZoom(1.2);else if(k=='-')camZoom(1/1.2);
   else if(k=='f'){bFast=bFast>=4?1:bFast*2;try{localStorage.setItem('tb-fast',bFast)}catch{};note(`Velocidade do turno inimigo: ×${bFast}`)}
