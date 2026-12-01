@@ -90,7 +90,7 @@ function renderHQ(){
     mg.putImageData(im,0,0);g.setTransform(2,1,0,2,p[0],p[1]);g.imageSmoothingEnabled=false;g.drawImage(mc,1,1,20,19);
       g.setTransform(1,0,0,1,0,0)}
   const posted=i=>Object.values(posts).includes(i);[...own].sort((p,q)=>posted(q)-posted(p)).slice(0,3).forEach((i,k)=>{wp(0,6.75+k*1.5,16,33,1.45,posted(i)?'#ffd23f':'#7a6a50');wp(0,6.85+k*1.5,17,32,1.25,gd);wp(0,6.95+k*1.5,18,31,1.05,'#3a2413');const p=iso(7+k*1.5,0,30.5); // retratos dos generais
-    g.setTransform(2,1,0,2,p[0],p[1]);g.drawImage(fcv[i],0,0,12,17);g.setTransform(1,0,0,1,0,0)});
+    g.setTransform(2,1,0,2,p[0],p[1]);smoothDraw(g,fcv[i],0,0,12,17);g.setTransform(1,0,0,1,0,0)});
   bx(-.7,-1.9,36,13.4,1.9,4,TEAL);bx(-1.9,-.7,36,1.9,13.4,4,TEAL); // telhado azul, telha a telha
   for(let t=-.5;t<12.7;t+=.5){wp(0,t,36,40,.08,'#1f7385');wp(1,t,36,40,.08,'#16596a');ln(iso(t,-1.9,40),iso(t,0,40),'rgba(0,0,0,.2)');
     ln(iso(-1.9,t,40),iso(0,t,40),'rgba(0,0,0,.2)')}

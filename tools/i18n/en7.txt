@@ -14,3 +14,4 @@ Terreno => Terrain
 Fronteiras e região => Borders and region
 História => History
 Fala => Quote
+VIDA => HP

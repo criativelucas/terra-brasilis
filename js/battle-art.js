@@ -156,7 +156,8 @@ const rgb2hsl=(r,g,b)=>{r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(
   return[(M==r?(g-b)/d+(g<b?6:0):M==g?(b-r)/d+2:(r-g)/d+4)/6,d/(1-Math.abs(2*l-1)),l]};
 const hsl2rgb=(h,s,l)=>{const a=s*Math.min(l,1-l),f=n=>{const k=(n+h*12)%12;return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))};
   return[f(0),f(8),f(4)]};
-const SPR=new Map,CUSTOM={units:{}}; // CUSTOM: folhas de sprite carregadas de assets/sprites.json (js/assets.js)
+const SPR=new Map,CUSTOM={units:{}},BUST=[],smoothDraw=(g,im,...a)=>{const o=g.imageSmoothingEnabled;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(im,...a);g.imageSmoothingEnabled=o}; // BUST: bustos desenhados; smoothDraw: retrato grande reduzido sem serrilhado
+ // CUSTOM: folhas de sprite carregadas de assets/sprites.json (js/assets.js)
 function sprite(u,f,mine,fr){
   const key=[u.type,f,mine,u.ld,u.sk,fr].join();if(SPR.has(key))return SPR.get(key);
   const cu=CUSTOM.units[u.ld?'ld':u.type]||CUSTOM.units[u.type];
