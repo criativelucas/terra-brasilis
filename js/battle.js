@@ -187,14 +187,14 @@ function hit(a,t,back){noSnap(); // aplica o dano na hora; a cena de combate é 
 // ---------- cena de combate: painel largo com cenário do lugar, os dois regimentos frente a frente, retratos e placar ----------
 const CLASH=2400;
 const hx2=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixc=(a,b,t)=>{const A=hx2(a),Bc=hx2(b);return`rgb(${A.map((v,i)=>Math.round(v+(Bc[i]-v)*t)).join(',')})`};
-const BGI={},BGL=new Set(['ama','ser','cer','sud','sul','mata','pampa','cidade','pantanal','costa','serra']), /* cenários pintados que existem em assets/bg */
+const BGI={},BGL=new Set(['ama','ser','cer','sud','sul','mata','pampa','cidade','pantanal','costa','serra','rio','ama2','ser2','cer2','sud2','sul2','mata2','pampa2']), /* cenários pintados que existem em assets/bg */
   bgImg=k=>{if(!k||!BGL.has(k))return null;let im=BGI[k];if(!im){im=BGI[k]=new Image();im.src=`assets/bg/${k}.png`}return im.complete&&im.naturalWidth?im:null},
   bgKey=u=>{const t=u&&B.T[u.y]?.[u.x],bk=BOF[B.to],has=k=>BGL.has(k); /* o cenário de cada golpe sai do chão onde está o defensor */
     if(B.kind=='cerco'||fxOn('cidade')||(t&&'WDTLRPK'.includes(t)))return'cidade';
     if(t=='v'||t=='Q')return has('vila')?'vila':bk;
     if(t&&'wba'.includes(t))return(fxOn('litoral')||fxOn('baia')||fxOn('ilhas'))&&has('costa')?'costa':(fxOn('pantanal')||fxOn('lagoas'))&&has('pantanal')?'pantanal':has('rio')?'rio':bk;
     if(t=='m')return B.bio.mesa?bk:has('serra')?'serra':bk;
-    if(t=='f'&&has(bk+'2'))return bk+'2';
+    if(has(bk+'2')&&(t=='f'||hash(u.x,u.y)%3==0))return bk+'2'; // mata usa a segunda pintura do bioma; no aberto, uma casa em três também
     return bk};
 function clashBG(u){ /* cenário da cena de combate: a pintura do lugar, com noite e chuva por cima; sem ela, o desenhado em código (céu em faixas, serras, mata e clareira) */
   const bk=bgKey(u),im=bgImg(bk),key=[B.to,B.kind,B.night?1:0,B.wx||'',bk,im?1:0].join();B.cbgs=B.cbgs||{};if(B.cbgs[key])return B.cbgs[key];
