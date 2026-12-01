@@ -187,14 +187,21 @@ function hit(a,t,back){noSnap(); // aplica o dano na hora; a cena de combate é 
 // ---------- cena de combate: painel largo com cenário do lugar, os dois regimentos frente a frente, retratos e placar ----------
 const CLASH=2400;
 const hx2=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixc=(a,b,t)=>{const A=hx2(a),Bc=hx2(b);return`rgb(${A.map((v,i)=>Math.round(v+(Bc[i]-v)*t)).join(',')})`};
-const BGI={},bgKey=()=>B.kind=='cerco'||fxOn('cidade')?'cidade':BOF[B.to], /* cenário pintado por bioma (assets/bg); a cidade em cerco tem o seu */
-  bgImg=k=>{if(!k)return null;let im=BGI[k];if(!im){im=BGI[k]=new Image();im.src=`assets/bg/${k}.png`}return im.complete&&im.naturalWidth?im:null};
-function clashBG(){ /* cenário da cena de combate: a pintura do bioma, com noite e chuva por cima; sem ela, o desenhado em código (céu em faixas, serras, mata e clareira) */
-  const im=bgImg(bgKey()),key=[B.to,B.kind,B.night?1:0,B.wx||'',im?1:0].join();if(B.cbg&&B.cbg.k==key)return B.cbg.c;
+const BGI={},BGL=new Set(['ama','ser','cer','sud','sul','mata','pampa','cidade','pantanal','costa','serra']), /* cenários pintados que existem em assets/bg */
+  bgImg=k=>{if(!k||!BGL.has(k))return null;let im=BGI[k];if(!im){im=BGI[k]=new Image();im.src=`assets/bg/${k}.png`}return im.complete&&im.naturalWidth?im:null},
+  bgKey=u=>{const t=u&&B.T[u.y]?.[u.x],bk=BOF[B.to],has=k=>BGL.has(k); /* o cenário de cada golpe sai do chão onde está o defensor */
+    if(B.kind=='cerco'||fxOn('cidade')||(t&&'WDTLRPK'.includes(t)))return'cidade';
+    if(t=='v'||t=='Q')return has('vila')?'vila':bk;
+    if(t&&'wba'.includes(t))return(fxOn('litoral')||fxOn('baia')||fxOn('ilhas'))&&has('costa')?'costa':(fxOn('pantanal')||fxOn('lagoas'))&&has('pantanal')?'pantanal':has('rio')?'rio':bk;
+    if(t=='m')return B.bio.mesa?bk:has('serra')?'serra':bk;
+    if(t=='f'&&has(bk+'2'))return bk+'2';
+    return bk};
+function clashBG(u){ /* cenário da cena de combate: a pintura do lugar, com noite e chuva por cima; sem ela, o desenhado em código (céu em faixas, serras, mata e clareira) */
+  const bk=bgKey(u),im=bgImg(bk),key=[B.to,B.kind,B.night?1:0,B.wx||'',bk,im?1:0].join();B.cbgs=B.cbgs||{};if(B.cbgs[key])return B.cbgs[key];
   if(im){const[c,g]=mk(im.width,im.height);g.drawImage(im,0,0);
     if(B.night){g.fillStyle='rgba(8,14,46,.52)';g.fillRect(0,0,c.width,c.height);g.fillStyle='rgba(255,230,170,.06)';g.fillRect(0,c.height*.55,c.width,c.height*.45)}
     else if(B.wx=='rain'){g.fillStyle='rgba(60,72,88,.38)';g.fillRect(0,0,c.width,c.height)}
-    B.cbg={k:key,c};return c}
+    return B.cbgs[key]=c}
   const W=480,H=210,[c,g]=mk(W,H),bio=B.bio,sd=strSeed(B.mapName||bio.nome)%997,hz=Math.round(H*.5),stone=B.kind=='cerco'||fxOn('cidade'),
     sk=B.night?['#0b1430','#3a4a7a']:B.wx=='rain'?['#5d6c7c','#b4bfc9']:['#3f7cc4','#f1e2bd'],R=(a,b,w,h,col)=>{g.fillStyle=col;g.fillRect(a,b,w,h)};
   const N=9;for(let k=0;k<N;k++){const y0=Math.round(hz*k/N),y1=Math.round(hz*(k+1)/N);R(0,y0,W,y1-y0+1,mixc(sk[0],sk[1],k/(N-1))); // céu: faixas com pontilhado na emenda
@@ -230,7 +237,7 @@ function clashBG(){ /* cenário da cena de combate: a pintura do bioma, com noit
   R(0,hz+4,W,1,'rgba(0,0,0,.18)');
   for(let k=0;k<14;k++){const a=k/13;g.fillStyle=`rgba(8,10,20,${.22*(1-a)})`;g.fillRect(k*2,0,2,H);g.fillRect(W-k*2-2,0,2,H)} // escurece as bordas
   if(B.night)R(0,0,W,H,'rgba(10,20,60,.32)');else if(B.wx!='rain')R(0,0,W,hz,'rgba(255,200,120,.06)');
-  B.cbg={k:key,c};return c}
+  return B.cbgs[key]=c}
 function drawClash(now){ // faixa de cinema: cenário, os dois regimentos, bustos nos cantos e o placar embaixo. Tempos: ataque .10–.34, revide .56–.80
   const c=B.clash,p=(now-c.start)/c.dur,cw=cv.width,ch=cv.height;
   const L_=c.a.side==0?c.a:c.t,R_=L_==c.a?c.t:c.a; /* quem é do lado 0 fica à esquerda, como no mapa */
@@ -240,7 +247,7 @@ function drawClash(now){ // faixa de cinema: cenário, os dois regimentos, busto
   x.save();x.fillStyle=`rgba(6,6,12,${.72*al})`;x.fillRect(0,0,cw,ch);
   const cy=ch*.5,ix=0,iw=pw,ih=ph,iy=cy-ph/2,vh=ph*op;
   x.beginPath();x.rect(0,cy-vh/2,cw,vh);x.clip();x.translate(shk,0);
-  x.imageSmoothingEnabled=false;{const bg=clashBG(),k=Math.max(iw/bg.width,ih/bg.height),bw=bg.width*k,bh=bg.height*k;x.drawImage(bg,ix+(iw-bw)/2,iy+(ih-bh)*(bg.width>400?1:.5),bw,bh)} // pintura alinhada pela base: o chão fica à vista, o céu é que corta
+  x.imageSmoothingEnabled=false;{const bg=clashBG(c.t),k=Math.max(iw/bg.width,ih/bg.height),bw=bg.width*k,bh=bg.height*k;x.drawImage(bg,ix+(iw-bw)/2,iy+(ih-bh)*(bg.width>400?1:.5),bw,bh)} // pintura alinhada pela base: o chão fica à vista, o céu é que corta
   if(B.wx=='rain'&&!CFG.calm){x.fillStyle='rgba(200,215,235,.45)';for(let k=0;k<110;k++){const rx=ix+((hash(k,3)%1000)/1000*iw+now*.9)%iw,ry=iy+((hash(5,k)%1000)/1000*ih+now*1.4)%ih;x.fillRect(rx,ry,2*U,12*U)}}
   const hb=ih*.25,hy=iy+ih-hb; // altura e topo da faixa do placar
   // os dois regimentos na clareira
@@ -456,10 +463,11 @@ function bClick(e){
   ui()}
 function drawUnit(u,now){
   let vx=u.x,vy=u.y,hop=0,face=u.side?-1:1;const an=u.anim;
-  if(an){const t=(now-an.start)/(an.step||STEP),i=Math.floor(t);if(i>=an.pts.length-1)u.anim=null;
-    else{const[a,b]=an.pts[i],[c,d]=an.pts[i+1],fr=t-i;vx=a+(c-a)*fr;vy=b+(d-b)*fr;hop=Math.sin(fr*Math.PI)*9;
-      if(c!=a)face=c>a?1:-1}}
-  const f=u.side?B.was:B.af,mine=u.side==B.ps,k=u.lunge&&u.lunge.until>now?10:0,
+  if(an){const L=an.pts.length-1,g=L>0?(now-an.start)/((an.step||STEP)*L):1; /* caminho inteiro com saída e chegada suaves; balanço leve a cada passo */
+    if(g>=1)u.anim=null;
+    else{const pos=L*(g*.5+.5*g*g*(3-2*g)),i=Math.min(L-1,Math.floor(pos)),[a,b]=an.pts[i],[c,d]=an.pts[i+1],fr=pos-i;vx=a+(c-a)*fr;vy=b+(d-b)*fr;
+      hop=Math.abs(Math.sin(pos*Math.PI*2))*2.5;if(c!=a)face=c>a?1:-1}}
+  const f=u.side?B.was:B.af,mine=u.side==B.ps,k=u.lunge&&u.lunge.until>now?Math.sin(Math.PI*(1-(u.lunge.until-now)/180))*12:0, /* avanço do golpe: vai e volta em curva */
     px_=OX+vx*CS+(k&&u.lunge.dx*k),py=OY+vy*CS+(k&&u.lunge.dy*k),
     st=u.hp<=0?['queda',now-u.dead+200]:u.atkT&&now-u.atkT<animLen(u,'golpe')?['golpe',now-u.atkT]:u.anim?['andar',now-u.anim.start]:u.hurtT&&now-u.hurtT<animLen(u,'dano')?['dano',now-u.hurtT]:['parado',u.done?0:now+u.ph*1000], // animação pela etiqueta
     sp=sprite(u,f,mine,animFr(u,st[0],st[1],k?4:u.anim?2+Math.floor(now/110)%2:u.done?0:Math.floor(now/420+u.ph)%2));
@@ -520,6 +528,8 @@ function drawBattle(){
     x.fillRect(OX+gx*CS+6+(h+wt)%30,OY+gy*CS+12+h%8,12,3);x.fillRect(OX+gx*CS+6+(h*7+wt*2)%30,OY+gy*CS+34+h%10,9,3)}
   {const U=CS/18;B.forest.forEach(([gx,gy,h])=>{const X=OX+gx*CS+(CFG.q?Math.round(Math.sin(now/650+gx*.9+gy*1.7)*1.4):0),Y=OY+gy*CS, // árvores balançando
     q=(a,bb,w,hh,col)=>{x.fillStyle=col;x.fillRect(Math.round(X+a*U),Math.round(Y+bb*U),Math.ceil(w*U),Math.ceil(hh*U))};
+    const tk=B.bio.tree;if(objOk(tk)){const n=GOBJ[tk].rs.length,s=tk=='jungle'||tk=='pine'?.72:tk=='cactus'?.8:.82; /* mata desenhada: duas árvores por casa, a de trás primeiro */
+      objDraw(x,tk,h%n,X+CS*.32,Y+CS*.62,s,h&8);objDraw(x,tk,(h>>4)%n,X+CS*.7,Y+CS*.98,s,h&16);return}
     [[1,0],[9,2],[4,8]].forEach(([a,bb],k)=>tree(q,B.bio.tree,a+(h>>k)%2,bb,h>>k))})}
   B.vil.forEach((o,k)=>{if(o<0)return;const[gx,gy]=k.split(',').map(Number),X=OX+gx*CS+34,Y=OY+gy*CS+2; // bandeirinha de quem tomou a vila
     x.fillStyle='#3a2413';x.fillRect(X,Y,2,16);x.fillStyle=`hsl(${hue(o?B.was:B.af)},75%,50%)`;x.fillRect(X+2,Y+Math.round(Math.sin(now/220+gx)),10,7)});

@@ -84,16 +84,25 @@ function tree(q,st,a,b,h){ // q aceita meia unidade: dá para desenhar detalhes 
   q(a+1.5,b+1,3,2,l);q(a+1,b+2,1,1,l);q(a+5,b+3,1.5,1,l);q(a+2,b+.5,1.5,.5,'rgba(255,255,255,.3)'); // luz de noroeste
   q(a+6,b+4,1.5,1.5,'rgba(0,0,0,.18)');q(a+1,b+5,2,1,'rgba(0,0,0,.15)'); // sombra interna
   for(let k=0;k<4;k++){const v=hash(h+k,a*3+b|0);q(a+1+v%5,b+1+(v>>4)%4,.5,.5,k%2?l:d)}} // folhas soltas
+// arte desenhada do campo: texturas de chão por bioma (assets/tex) e objetos recortados (assets/obj: árvores, pedras, casas)
+const GTEX={},GOBJ={},imgOk=im=>im&&im.complete&&im.naturalWidth>0;Object.entries(BIO).forEach(([k,v])=>v.key=k);
+Object.keys(BIO).forEach(k=>{const im=new Image();im.src=`assets/tex/${k}.png`;GTEX[k]=im});
+fetch('assets/obj/obj.json').then(r=>r.ok?r.json():null).then(m=>{if(m)for(const[k,rs]of Object.entries(m)){const im=new Image();im.src=`assets/obj/${k}.png`;GOBJ[k]={im,rs}}}).catch(()=>{});
+const objOk=k=>GOBJ[k]&&imgOk(GOBJ[k].im),texPat=(g,k)=>{g.__pat=g.__pat||{};return g.__pat[k]||(g.__pat[k]=g.createPattern(GTEX[k],'repeat'))};
+function objDraw(g,k,i,cx,by,s=1,flip=false){const o=GOBJ[k],[sx,sy,w,h]=o.rs[i%o.rs.length],W=Math.round(w*s),Hh=Math.round(h*s); /* objeto com a base em (cx,by) */
+  g.save();g.imageSmoothingEnabled=false;g.translate(Math.round(cx),Math.round(by));if(flip)g.scale(-1,1);g.drawImage(o.im,sx,sy,w,h,-Math.round(W/2),-Hh,W,Hh);g.restore()}
 function tile(g,T,c,y,b){
   const t=T[y][c],h=hash(c,y),X=c*CS,Y=y*CS,U=CS/18,q=(a,bb,w,hh,col)=>{g.fillStyle=col;g.fillRect(Math.round(X+a*U),Math.round(Y+bb*U),Math.max(1,Math.round(w*U)),Math.max(1,Math.round(hh*U)))};
   const at=(dx,dy)=>T[y+dy]?.[c+dx],road=v=>v=='r'||v=='b',wet=v=>v=='w'||v=='b'||v=='a';
   // grama: xadrez suave, luz no alto da casa, tufos em 3 tons, pedrinhas e flores
-  q(0,0,18,18,b.g[(c+y)%2]);q(0,0,18,2,'rgba(255,255,255,.05)');q(0,16,18,2,'rgba(0,0,0,.05)');
+  const tex=imgOk(GTEX[b.key]);
+  if(tex){g.fillStyle=texPat(g,b.key);g.fillRect(X,Y,CS,CS);if((c+y)%2)q(0,0,18,18,'rgba(255,255,255,.035)')} // chão pintado; a casa alternada só um tom acima
+  else{q(0,0,18,18,b.g[(c+y)%2]);q(0,0,18,2,'rgba(255,255,255,.05)');q(0,16,18,2,'rgba(0,0,0,.05)');
   for(let k=0;k<7;k++){const v=hash(c*7+k,y*13+k),tx=v%16,ty=(v>>>4)%16;q(tx,ty+1,1,.5,b.gd);q(tx+.5,ty,.5,1,b.gl);
     q(tx+1,ty+.5,.5,.5,b.gd)}
   if(h%5==0){const px_=2+h%12,py=3+(h>>5)%11;q(px_,py,1.5,1,'#8d877b');q(px_,py,1,.5,'#c9c4b8')}
   if(h%4==0){const fx_=3+h%11,fy=4+(h>>5)%10;q(fx_,fy,1,1,'#fff');q(fx_+.25,fy+.25,.5,.5,'#ffd23f');q(fx_+4,fy+3,1,1,'#ff8fa3');
-    q(fx_+4.25,fy+3.25,.5,.5,'#fff')}
+    q(fx_+4.25,fy+3.25,.5,.5,'#fff')}}
   if(t=='r'){const d='#c79a5e',e='#a97f47',hz=c==0||c==GW-1||road(at(-1,0))||road(at(1,0)); // estrada de terra com borda, sulcos e cascalho
     q(3,3,12,12,e);q(3.5,3.5,11,11,d);
     if(c==0||road(at(-1,0))){q(0,4,3.5,10,e);q(0,4.5,3.5,9,d)}if(c==GW-1||road(at(1,0))){q(14.5,4,3.5,10,e);
@@ -108,6 +117,10 @@ function tile(g,T,c,y,b){
     if(dry(at(0,-1))){q(0,0,18,1,sand);q(0,1,18,.5,foam)}if(dry(at(0,1))){q(0,17,18,1,sand);q(0,16.5,18,.5,foam)}
     if(dry(at(-1,0))){q(0,0,1,18,sand);q(1,0,.5,18,foam)}if(dry(at(1,0))){q(17,0,1,18,sand);q(16.5,0,.5,18,foam)}}
   if(t=='a'){q(0,0,18,18,'rgba(170,225,255,.35)');[[3,4],[9,8],[13,3],[5,12],[12,13]].forEach(([a,c2])=>{q(a,c2,2.5,2,'#8d877b');q(a,c2,2.5,.5,'#c9c4b8')})} // vau: raso, com pedras
+  if(objOk('rock')&&'mh'.includes(t)){const i=t=='h'?4:b.mesa&&h%2?3:h%5==0?2:h%2,o=GOBJ.rock.rs[i];q(2,15,15,2,'rgba(0,0,0,.2)');
+    objDraw(g,'rock',i,X+CS/2,Y+CS-1,Math.min(1,(t=='h'?CS*.92:CS*1.12)/o[2]),h%3==0);return}
+  if(objOk('vila')&&(t=='v'||t=='Q')){const i=t=='Q'?4:h%6==0?3:h%3,o=GOBJ.vila.rs[i];q(2,15,15,2,'rgba(0,0,0,.2)');
+    objDraw(g,'vila',i,X+CS/2,Y+CS-2,Math.min(1,CS*.98/o[2]),t=='v'&&h%2==0);return}
   if(t=='h'){q(2,13,15,2,'rgba(0,0,0,.18)');q(2,8,14,6,b.gd);q(4,5,10,4,b.gd);q(3,8,12,5,b.gl);q(5,5.5,8,3,b.gl);
     q(6,5.5,4,1,'rgba(255,255,255,.35)');q(11,8,3,5,'rgba(0,0,0,.12)')} // morro baixo
   if(t=='W'||t=='D'||t=='T'||t=='L'){const top=t=='T'?0:3; /* muralha com volume: topo claro com ameias, face de pedra, sombra à direita */

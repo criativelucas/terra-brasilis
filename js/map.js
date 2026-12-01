@@ -33,11 +33,16 @@ let mfx=null;const RIM={}; // ícones de recurso para o modo economia
 onMarch=(a,b)=>{const m=mfx={a,b,start:Date.now()};sfx.move();setTimeout(()=>{if(mfx===m)mfx=null},700)};
 function zoomTo(from,to,then){const c=cam={from,to,start:Date.now(),dur:1100};sfx.move();
   setTimeout(()=>{if(cam===c){cam=null;then()}},c.dur)} // o fim vem por timer: rAF pausa em aba de fundo e travaria o jogo
+let TLC=null; // camada de terreno: cada estado pintado com a textura do seu bioma, feita uma vez
+function terrLayer(){if(TLC)return TLC;if(typeof GTEX!='object'||!Object.keys(GTEX).every(k=>imgOk(GTEX[k])))return null;
+  const[c,g]=mk(SW,SH),pat={};Object.keys(GTEX).forEach(k=>pat[k]=g.createPattern(GTEX[k],'repeat'));
+  for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++){const s=cell[cy*W+cx];if(s<0)continue;g.fillStyle=pat[BOF[s]]||pat.sud;g.fillRect(cx*C,cy*C,C,C)}
+  return TLC=c}
 function render(){ // terreno em cache: só redesenha quando algo do mapa muda
   const hot0=fx&&Date.now()<fx.until?fx.s:-1,el=intro?Date.now()-intro:1e9,stepI=el<1500?el/60|0:-1,
-    key=[owner.join(),hov,sel,blink,marching,aim,CFG.cb,CFG.calm,me,hot0>=0?(Date.now()/90|0)%2:'',stepI].join('|');
+    key=[owner.join(),hov,sel,blink,marching,aim,CFG.cb,CFG.calm,me,hot0>=0?(Date.now()/90|0)%2:'',stepI,terrLayer()?1:0].join('|'); // a textura chegou: redesenha
   if(key==rKey)return;rKey=key;if(stepI<0)intro=null;
-  fg.clearRect(0,0,SW,SH);
+  fg.clearRect(0,0,SW,SH);const TL=stepI<0?terrLayer():null;if(TL)fg.drawImage(TL,0,0); // terreno por baixo; a cor do dono vai por cima, translúcida
   const tgt=marching?adj[sel]:aim?S.map((_,j)=>j).filter(j=>cardOk(aim,j)):[],hot=fx&&Date.now()<fx.until?fx.s:-1;
   for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++){
     const s=cell[cy*W+cx];if(s<0||revealAt[s]>el)continue;
@@ -49,7 +54,7 @@ function render(){ // terreno em cache: só redesenha quando algo do mapa muda
     if(foc&&s!=sel)l-=12;else if(s==sel)l+=5;
     if((blink||CFG.calm)&&tgt.includes(s))l+=9;
     fg.fillStyle=s==hot?((Date.now()/90|0)%2?'#fff':'#b3312a'):`hsl(${hue(f)},${f==me?72:40}%,${l}%)`;
-      d(0,0,10,10);
+      fg.globalAlpha=TL&&s!=hot?(f==me?.62:.55):1;d(0,0,10,10);fg.globalAlpha=1;
     if(CFG.cb){const pt=f%6;fg.fillStyle='rgba(0,0,0,.32)'; // modo daltônico: textura por facção além da cor
       if(pt==1&&(cx+cy)%3==0)d(0,4,10,2);else if(pt==2&&cx%2==0&&cy%2==0)d(3,3,4,4);else if(pt==3&&cx%2==0)d(4,0,2,10);
       else if(pt==4&&(cx-cy+99)%3==0){d(0,0,3,3);d(3,3,3,3);d(6,6,3,3)}else if(pt==5&&(cx+cy)%2==0){d(4,1,2,8);
@@ -95,6 +100,10 @@ function draw(){
   const sea=x.createLinearGradient(0,0,0,cv.height);sea.addColorStop(0,'#0f4aa0');sea.addColorStop(.55,'#1b82d0');
     sea.addColorStop(1,'#34b6dc');
   x.fillStyle=sea;x.fillRect(0,0,cv.width,cv.height);
+  {if(!draw.wv){const[c,g]=mk(96,48),R=(a,b,w,h,col)=>{g.fillStyle=col;g.fillRect(a,b,w,h)}; /* ondas em pixel: cristas claras e vales escuros, que correm devagar */
+    for(let k=0;k<14;k++){const a=hash(k,3)%92,b=hash(5,k)%44,dk=k%3==0;R(a,b+1,2,1,dk?'#0d3c86':'#7cc6f0');R(a+2,b,3,1,dk?'#0d3c86':'#b8e6fa');R(a+5,b+1,2,1,dk?'#0d3c86':'#7cc6f0')}
+    draw.wv=x.createPattern(c,'repeat')}
+    x.save();x.globalAlpha=.42;x.translate(-(tick*.5)%96,-(tick*.12)%48);x.fillStyle=draw.wv;x.fillRect(0,0,cv.width+96,cv.height+48);x.restore()}
   const camOn=cam;
   if(camOn){const p=Math.min(1,(now-cam.start)/cam.dur),e=1-Math.pow(1-Math.min(1,p*1.8),3),[tx,ty]=proj(...px(cam.to));
     x.save();x.translate(cw/2,ch/2);x.scale(1+.8*e,1+.8*e);x.translate(-(cw/2+(tx-cw/2)*e),-(ch/2+(ty-ch/2)*e))}
