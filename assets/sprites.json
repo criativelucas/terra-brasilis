@@ -76,7 +76,17 @@
   "Visconde de Pirajá": "assets/faces/sa-SFC.png",
   "Senhor de Santo Amaro": "assets/faces/sa-SAM.png",
   "Vaqueiro da Feira": "assets/faces/sa-FEI.png",
-  "Capitão de Nazaré": "assets/faces/sa-NAZ.png"
+  "Capitão de Nazaré": "assets/faces/sa-NAZ.png",
+  "Manoel Calafate": "assets/faces/ma-LAD.png",
+  "Gonçalves Martins": "assets/faces/ma-PAL.png",
+  "Ahuna": "assets/faces/ma-VIT.png",
+  "Luís Sanim": "assets/faces/ma-CPG.png",
+  "Comandante da Cavalaria": "assets/faces/ma-AGM.png",
+  "Guarnição do Barbalho": "assets/faces/ma-BBL.png",
+  "Elesbão do Carmo": "assets/faces/ma-CLC.png",
+  "Pacífico Licutan": "assets/faces/ma-ITG.png",
+  "Pescador do Rio Vermelho": "assets/faces/ma-RVE.png",
+  "Quilombola do Cabula": "assets/faces/ma-CBR.png"
  },
  "units": {
   "inf": {
