@@ -187,8 +187,14 @@ function hit(a,t,back){noSnap(); // aplica o dano na hora; a cena de combate é 
 // ---------- cena de combate: painel largo com cenário do lugar, os dois regimentos frente a frente, retratos e placar ----------
 const CLASH=2400;
 const hx2=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixc=(a,b,t)=>{const A=hx2(a),Bc=hx2(b);return`rgb(${A.map((v,i)=>Math.round(v+(Bc[i]-v)*t)).join(',')})`};
-function clashBG(){ /* cenário em pixel, feito uma vez por batalha: céu em faixas pontilhadas, três camadas de serra, mata em silhueta e árvores do bioma, clareira no chão */
-  const key=[B.to,B.kind,B.night?1:0,B.wx||''].join();if(B.cbg&&B.cbg.k==key)return B.cbg.c;
+const BGI={},bgKey=()=>B.kind=='cerco'||fxOn('cidade')?'cidade':BOF[B.to], /* cenário pintado por bioma (assets/bg); a cidade em cerco tem o seu */
+  bgImg=k=>{if(!k)return null;let im=BGI[k];if(!im){im=BGI[k]=new Image();im.src=`assets/bg/${k}.png`}return im.complete&&im.naturalWidth?im:null};
+function clashBG(){ /* cenário da cena de combate: a pintura do bioma, com noite e chuva por cima; sem ela, o desenhado em código (céu em faixas, serras, mata e clareira) */
+  const im=bgImg(bgKey()),key=[B.to,B.kind,B.night?1:0,B.wx||'',im?1:0].join();if(B.cbg&&B.cbg.k==key)return B.cbg.c;
+  if(im){const[c,g]=mk(im.width,im.height);g.drawImage(im,0,0);
+    if(B.night){g.fillStyle='rgba(8,14,46,.52)';g.fillRect(0,0,c.width,c.height);g.fillStyle='rgba(255,230,170,.06)';g.fillRect(0,c.height*.55,c.width,c.height*.45)}
+    else if(B.wx=='rain'){g.fillStyle='rgba(60,72,88,.38)';g.fillRect(0,0,c.width,c.height)}
+    B.cbg={k:key,c};return c}
   const W=480,H=210,[c,g]=mk(W,H),bio=B.bio,sd=strSeed(B.mapName||bio.nome)%997,hz=Math.round(H*.5),stone=B.kind=='cerco'||fxOn('cidade'),
     sk=B.night?['#0b1430','#3a4a7a']:B.wx=='rain'?['#5d6c7c','#b4bfc9']:['#3f7cc4','#f1e2bd'],R=(a,b,w,h,col)=>{g.fillStyle=col;g.fillRect(a,b,w,h)};
   const N=9;for(let k=0;k<N;k++){const y0=Math.round(hz*k/N),y1=Math.round(hz*(k+1)/N);R(0,y0,W,y1-y0+1,mixc(sk[0],sk[1],k/(N-1))); // céu: faixas com pontilhado na emenda
@@ -234,7 +240,7 @@ function drawClash(now){ // faixa de cinema: cenário, os dois regimentos, busto
   x.save();x.fillStyle=`rgba(6,6,12,${.72*al})`;x.fillRect(0,0,cw,ch);
   const cy=ch*.5,ix=0,iw=pw,ih=ph,iy=cy-ph/2,vh=ph*op;
   x.beginPath();x.rect(0,cy-vh/2,cw,vh);x.clip();x.translate(shk,0);
-  x.imageSmoothingEnabled=false;{const bg=clashBG(),k=Math.max(iw/bg.width,ih/bg.height),bw=bg.width*k,bh=bg.height*k;x.drawImage(bg,ix+(iw-bw)/2,iy+(ih-bh)/2,bw,bh)}
+  x.imageSmoothingEnabled=false;{const bg=clashBG(),k=Math.max(iw/bg.width,ih/bg.height),bw=bg.width*k,bh=bg.height*k;x.drawImage(bg,ix+(iw-bw)/2,iy+(ih-bh)*(bg.width>400?1:.5),bw,bh)} // pintura alinhada pela base: o chão fica à vista, o céu é que corta
   if(B.wx=='rain'&&!CFG.calm){x.fillStyle='rgba(200,215,235,.45)';for(let k=0;k<110;k++){const rx=ix+((hash(k,3)%1000)/1000*iw+now*.9)%iw,ry=iy+((hash(5,k)%1000)/1000*ih+now*1.4)%ih;x.fillRect(rx,ry,2*U,12*U)}}
   const hb=ih*.25,hy=iy+ih-hb; // altura e topo da faixa do placar
   // os dois regimentos na clareira

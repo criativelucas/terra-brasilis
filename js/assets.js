@@ -11,3 +11,5 @@ fetch('assets/sprites.json').then(r=>r.ok?r.json():null).then(m=>{if(!m)return;
       CUSTOM.face=CUSTOM.face||new Set;CUSTOM.face.add(i);face[i]=FACE.blink[i]=FACE.smile[i]=FACE.angry[i]=c.toDataURL()}),
     ...Object.entries(m.units||{}).map(async([t,o])=>{const im=await load(o.src||o);if(im)CUSTOM.units[t]={im,frames:o.frames||2,tags:o.tags,dur:o.dur}})
   ]).then(()=>{SPR.clear();ICON.clear();if(HQ)renderHQ();ui()})}).catch(()=>{});
+
+setTimeout(()=>Object.keys(BIO).concat('cidade').forEach(bgImg),3000); // cenários de combate carregam enquanto se joga no mapa
