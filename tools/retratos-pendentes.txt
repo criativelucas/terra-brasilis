@@ -1,0 +1,15 @@
+Retratos ainda gerados por código: Revolta dos Malês (10). Gerar com o mesmo texto-base dos outros 75 e passar por tools/retrato.py.
+
+Texto-base (trocar SUJEITO e EXPRESSÃO):
+Pixel art character bust portrait for a 16-bit tactical RPG, anime-inspired JRPG style, hand-placed pixels, clean dark outlines, soft cel shading, limited palette of about 32 colors, crisp visible square pixels like a 96x96 sprite scaled up with nearest neighbor. Head and shoulders only, three-quarter view facing right, EXPRESSÃO. Subject: SUJEITO. Solid flat pure magenta #FF00FF background, no gradient, no shadow on background, no border, no text, no frame.
+
+ma-LAD | Manoel Calafate | calm resolute expression | Manoel Calafate, a freed West African Muslim elder in Salvador, Bahia in 1835, dark skin, short black beard, white turban, white cotton robe with a red neckerchief
+ma-PAL | Gonçalves Martins | cold stern expression | Francisco Gonçalves Martins, police chief of Salvador in 1835, fair-skinned man with short black hair and a black mustache, black frock coat with a white collar
+ma-VIT | Ahuna | serene wise expression | Ahuna, a respected Yoruba Muslim teacher in Salvador, Bahia in 1835, dark-skinned older man with a short gray and black beard, white turban, white robe
+ma-CPG | Luís Sanim | organized determined expression | Luís Sanim, a West African Muslim teacher who organized his community in Salvador in 1835, dark-skinned man with a black mustache, red cloth headband, white robe with a red neckerchief
+ma-AGM | Comandante da Cavalaria | stern disciplined expression | a Brazilian imperial cavalry commander in Salvador in 1835, fair-skinned man with short black hair and a black mustache, black shako, navy blue cavalry coat with gold epaulettes
+ma-BBL | Guarnição do Barbalho | watchful expression | an imperial fort soldier in Salvador in 1835, tan-skinned man with short black hair and a black mustache, navy blue kepi, navy blue uniform with gold epaulettes
+ma-CLC | Elesbão do Carmo | shrewd confident expression | Elesbão do Carmo called Dandará, a Hausa merchant and Muslim leader in Salvador in 1835, dark skin, short black hair, white turban, white robe with a red neckerchief
+ma-ITG | Pacífico Licutan | calm wise expression | Pacífico Licutan, a venerated elderly Muslim teacher in Salvador in 1835, dark skin, short gray beard, white turban, white robe
+ma-RVE | Pescador do Rio Vermelho | weathered friendly expression | a fisherman of Rio Vermelho in Salvador in the 1830s, Afro-Brazilian man with brown skin, short black hair, straw hat, white fisherman shirt
+ma-CBR | Quilombola do Cabula | strong determined expression | a quilombo fighter from the forests around Salvador in the 1830s, Afro-Brazilian young man with dark skin and curly black hair, brown cloth vest
