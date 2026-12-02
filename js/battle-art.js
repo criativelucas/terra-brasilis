@@ -125,6 +125,7 @@ function tile(g,T,c,y,b){
     if(!U&&!Lf&&dry(at(-1,-1)))q(0,0,1.5,1.5,sand);if(!U&&!Rt&&dry(at(1,-1)))q(16.5,0,1.5,1.5,sand); // cantos de dentro
     if(!D&&!Lf&&dry(at(-1,1)))q(0,16.5,1.5,1.5,sand);if(!D&&!Rt&&dry(at(1,1)))q(16.5,16.5,1.5,1.5,sand)}
   if(t=='a'){q(0,0,18,18,'rgba(170,225,255,.35)');[[3,4],[9,8],[13,3],[5,12],[12,13]].forEach(([a,c2])=>{q(a,c2,2.5,2,'#8d877b');q(a,c2,2.5,.5,'#c9c4b8')})} // vau: raso, com pedras
+  if('mhvQ'.includes(t))return; // vista isométrica: serra, morro, vila e quartel ficam em pé, desenhados por cima do chão
   if(objOk('rock')&&'mh'.includes(t)){const mesa=b.key=='cer'||b.key=='ser',mato=b.key=='ama'||b.key=='mata', /* mesa só no cerrado e sertão; na mata, morro com mato */
     i=t=='h'?(mato?5:4):mato?(h%3?4:5):mesa&&h%2?3:h%5==0?2:h%2,o=GOBJ.rock.rs[i];q(2,15,15,2,'rgba(0,0,0,.2)');
     objDraw(g,'rock',i,X+CS/2,Y+CS-1,Math.min(1,(t=='h'?CS*.92:CS*1.12)/o[2]),h%3==0);return}

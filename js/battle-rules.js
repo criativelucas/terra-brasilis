@@ -50,18 +50,24 @@ const seen=u=>!sight()||u.side==B.ps||B.units.some(v=>v.side==B.ps&&v.hp>0&&dist
 // ---------- câmera: o campo é maior que a janela; arrasta, aproxima e segue as ações ----------
 const bPt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
 const inView=(px,py)=>px>=VX&&py>=VY&&px<VX+VW&&py<VY+VH;
-const toScreen=(wx,wy)=>{const c=B.cam;return[VX+(wx-c.x)*c.z,VY+(wy-c.y)*c.z]};
-const bCell=e=>{const[px,py]=bPt(e),c=B.cam;if(!inView(px,py))return[-1,-1];return[Math.floor(((px-VX)/c.z+c.x)/CS),Math.floor(((py-VY)/c.z+c.y)/CS)]};
-const zMin=()=>Math.min(1,VW/(GW*CS),VH/(GH*CS)); // afastado ao máximo: o campo inteiro cabe
-function camClamp(c){const z=c.tz=Math.max(zMin(),Math.min(1.6,c.tz)),w=VW/z,h=VH/z,WW=GW*CS,WH=GH*CS;
+/* vista isométrica: o mundo (casas de CS px) vira losangos; a câmera anda nesse espaço projetado */
+const IA=.75,IB=.375,ITOP=70,isoW=()=>(GW+GH)*CS*IA,isoH=()=>(GW+GH)*CS*IB+ITOP+56,
+  isoP=(wx,wy)=>[(wx-wy)*IA+GH*CS*IA,(wx+wy)*IB+ITOP],unP=(vx,vy)=>{const a=(vx-GH*CS*IA)/IA,b=(vy-ITOP)/IB;return[(a+b)/2,(b-a)/2]},
+  ELEV={h:10,m:18,W:24,D:24,L:24,T:34,K:12,R:6},cellH=(gx,gy)=>ELEV[B.T[gy]?.[gx]]||0;
+const toScreen=(wx,wy)=>{const c=B.cam,[vx,vy]=isoP(wx,wy);return[VX+(vx-c.x)*c.z,VY+(vy-c.y)*c.z]};
+const bCell=e=>{const[px,py]=bPt(e),c=B.cam;if(!inView(px,py))return[-1,-1];const vx=(px-VX)/c.z+c.x,vy=(py-VY)/c.z+c.y,[wx,wy]=unP(vx,vy),gx=Math.floor(wx/CS),gy=Math.floor(wy/CS);
+  for(const[dx,dy]of[[1,1],[1,0],[0,1]]){const cx=gx+dx,cy=gy+dy,h=cellH(cx,cy);if(!h)continue;const[a,b]=unP(vx,vy+h);if(Math.floor(a/CS)==cx&&Math.floor(b/CS)==cy)return[cx,cy]} // casa alta na frente cobre a de trás
+  return[gx,gy]};
+const zMin=()=>Math.min(1,VW/isoW(),VH/isoH()); // afastado ao máximo: o campo inteiro cabe
+function camClamp(c){const z=c.tz=Math.max(zMin(),Math.min(1.6,c.tz)),w=VW/z,h=VH/z,WW=isoW(),WH=isoH();
   const[L,T,R,Bt]=typeof bSafe=='function'?bSafe():[VX,VY,VX+VW,VY+VH]; // campo menor que a tela: centraliza na área que os painéis não cobrem
   c.tx=w>=WW?WW/2-((L+R)/2-VX)/z:Math.max(0,Math.min(WW-w,c.tx));c.ty=h>=WH?WH/2-((T+Bt)/2-VY)/z:Math.max(0,Math.min(WH-h,c.ty))}
-const bSafe=()=>VX?[VX,VY,VX+VW,VY+VH]:phoneUI()?[0,118,VW,VH-(innerHeight*.42+12)*RS]:[!bPan&&B?.ps==0?372:16,118,VW-(bPan?(compactUI()?340:420):B?.ps==0?16:372),VH-30]; // tela cheia: área que o placar e a ficha não cobrem
+const bSafe=()=>VX?[VX,VY,VX+VW,VY+VH]:phoneUI()?[0,118,VW,VH-(innerHeight*.42+12)*RS]:(bPan?[16,118,VW-(compactUI()?340:420),VH-30]:[B?.selU||B?.peek||B?.prep?320:16,170,VW-16,VH-150]); // tela cheia: área que o placar e a ficha não cobrem
 function camTo(gx,gy,z){const c=B.cam,[L,T,R,Bt]=bSafe();if(z)c.tz=z;c.tz=Math.max(zMin(),Math.min(1.6,c.tz));
-  c.tx=(gx+.5)*CS-((L+R)/2-VX)/c.tz;c.ty=(gy+.5)*CS-((T+Bt)/2-VY)/c.tz;camClamp(c)}
+  const[vx,vy]=isoP((gx+.5)*CS,(gy+.5)*CS);c.tx=vx-((L+R)/2-VX)/c.tz;c.ty=vy-((T+Bt)/2-VY)/c.tz;camClamp(c)}
 function camZoom(f,px=VX+VW/2,py=VY+VH/2){const c=B.cam,wx=(px-VX)/c.tz+c.tx,wy=(py-VY)/c.tz+c.ty;c.tz*=f;
   camClamp(c);c.tx=wx-(px-VX)/c.tz;c.ty=wy-(py-VY)/c.tz;camClamp(c)}
-function camFrame(...us){const c=B.cam,[L,T,R,Bt]=bSafe(),M=CS*1.4*c.tz,sc=u=>[VX+((u.x+.5)*CS-c.tx)*c.tz,VY+((u.y+.5)*CS-c.ty)*c.tz];
+function camFrame(...us){const c=B.cam,[L,T,R,Bt]=bSafe(),M=CS*1.4*c.tz,sc=u=>{const[vx,vy]=isoP((u.x+.5)*CS,(u.y+.5)*CS);return[VX+(vx-c.tx)*c.tz,VY+(vy-c.ty)*c.tz]};
   /* só move se alguma casa sair da área livre; devolve true se moveu */
   if(us.every(u=>{const[px,py]=sc(u);return px>L+M&&px<R-M&&py>T+M&&py<Bt-M}))return false;
   camTo(us.reduce((s,u)=>s+u.x,0)/us.length,us.reduce((s,u)=>s+u.y,0)/us.length);return true}

@@ -17,16 +17,15 @@ function parch(g,X,Y,w,h,r=12){g.save();g.shadowColor='rgba(0,0,0,.45)';g.shadow
   g.strokeStyle='rgba(150,90,30,.35)';g.lineWidth=5;rr(g,X+3,Y+3,w-6,h-6,r);g.stroke();g.restore();
   g.setLineDash([5,4]);g.strokeStyle='rgba(122,74,42,.45)';g.lineWidth=1.5;rr(g,X+9.5,Y+9.5,w-19,h-19,Math.max(0,r-4));
     g.stroke();g.setLineDash([])}
-function lac(g,X,Y,w,h,r=10){g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=8;g.shadowOffsetY=4;
-  g.fillStyle='#2a160d';rr(g,X,Y,w,h,r);g.fill();g.restore();
-  r=Math.min(r,9);g.save();rr(g,X+3,Y+3,w-6,h-6,r);g.clip();const gr=g.createLinearGradient(0,Y,0,Y+h);
-    gr.addColorStop(0,'#81492a');gr.addColorStop(1,'#5e331d');g.fillStyle=gr;g.fillRect(X,Y,w,h);
-  g.fillStyle='rgba(40,18,8,.2)';for(let yy=Y+10;yy<Y+h-4;yy+=7)g.fillRect(X,yy,w,1);g.fillStyle='rgba(255,200,140,.25)';
-    g.fillRect(X,Y+3,w,2);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(X,Y+h-7,w,4);g.restore();
-  rivets(g,X,Y,w,h)}
+function lac(g,X,Y,w,h,r=10){r=Math.min(r,6);g.save();g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=12;g.shadowOffsetY=4; /* placa azul-marinho com filete dourado e losangos nos cantos */
+  g.fillStyle='#161c2e';rr(g,X,Y,w,h,r);g.fill();g.restore();
+  g.save();rr(g,X+2,Y+2,w-4,h-4,Math.max(2,r-2));g.clip();const gr=g.createLinearGradient(0,Y,0,Y+h);gr.addColorStop(0,'#3b4868');gr.addColorStop(1,'#222a42');g.fillStyle=gr;g.fillRect(X,Y,w,h);
+    g.fillStyle='rgba(255,255,255,.08)';g.fillRect(X,Y+2,w,2);g.restore();
+  g.strokeStyle='#c9a96b';g.lineWidth=1.25;g.strokeRect(X+5.5,Y+5.5,w-11,h-11);
+  for(const[cx,cy]of[[X+5.5,Y+5.5],[X+w-5.5,Y+5.5],[X+5.5,Y+h-5.5],[X+w-5.5,Y+h-5.5]]){g.fillStyle='#e6cf94';g.beginPath();g.moveTo(cx,cy-4);g.lineTo(cx+4,cy);g.lineTo(cx,cy+4);g.lineTo(cx-4,cy);g.fill()}}
 function scriptT(g,t,X,Y,n,al='center',mw){g.font=`${TFW()} ${Math.round(n*(CFG.tf==2?.95:.88))}px ${TFN()},"Lilita One","Alegreya Sans",sans-serif`;
-  g.textAlign=al;g.lineJoin='round';g.lineWidth=Math.max(3,n/5);g.strokeStyle='#2a160d';
-  g.strokeText(t,X,Y+Math.max(2,n/12),mw);g.strokeText(t,X,Y,mw);g.fillStyle='#ffe9a8';g.fillText(t,X,Y,mw)}
+  g.textAlign=al;g.lineJoin='round';g.lineWidth=Math.max(3,n/5);g.strokeStyle='#121727';
+  g.strokeText(t,X,Y+Math.max(2,n/12),mw);g.strokeText(t,X,Y,mw);g.fillStyle='#f6e7bd';g.fillText(t,X,Y,mw)}
 document.fonts?.load('20px "Lilita One"');document.fonts?.load('700 20px Cinzel');document.fonts?.load('700 20px Almendra');
 CFG.q=2;CFG.big=0;CFG.cb=0;CFG.tf=0;CFG.confirm=1;CFG.calm=matchMedia('(prefers-reduced-motion: reduce)').matches?1:0; // q: qualidade dos efeitos; calm: efeitos fortes reduzidos
 try{Object.assign(CFG,JSON.parse(localStorage.getItem('tb-cfg')||'{}'))}catch{}
