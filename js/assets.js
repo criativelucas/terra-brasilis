@@ -1,5 +1,6 @@
 // folhas de sprite opcionais: se existir assets/sprites.json, troca retratos e unidades pela arte dele (formato no README)
-fetch('assets/sprites.json').then(r=>r.ok?r.json():null).then(m=>{if(!m)return;
+const HEROP={},heroOf=i=>S[i]&&(HEROP[S[i][4]]||HEROP[S[i][0]])||null; // meio-corpo do líder em pixel art (assets/hero), a arte grande dos menus
+fetch('assets/sprites.json').then(r=>r.ok?r.json():null).then(m=>{if(!m)return;Object.entries(m.portraits||{}).forEach(([k,src])=>HEROP[k]=src.replace('assets/faces/','assets/hero/'));
   const load=src=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src});
   return Promise.all([
     ...Object.entries(m.portraits||{}).map(async([k,src])=>{const i=ix[k]??S.findIndex(s=>s[4]==k);if(i==null||i<0)return;const im=await load(src);if(!im)return;

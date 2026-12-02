@@ -184,6 +184,7 @@ function showSetup(){const SC=SCN[scnI],pl=(SC.play?Object.keys(SC.play).map(Num
   reset(scnI);sel=pickI;const i=pickI,s=S[i],reg=REG.find(r=>r[1].includes(i)),own=owner.filter(o=>o==i).length;
   scr(`<h2>${duoPick?`Jogador ${duoPick}: escolha seu líder`:TKEY=='brasil'?'Escolha seu líder':TH.nome}</h2><p class="c">${SC.d}</p>
     <div class="pick"><div class="pgrid" role="listbox" aria-label="Líderes">${pl.map(j=>`<button data-s="pick-${j}" class="${j==i?'on':''}" role="option" aria-selected="${j==i}" style="--rc:${RCOL[REG.findIndex(r=>r[1].includes(j))]||'#8d8576'}" data-help="${esc(S[j][4]+' · '+S[j][1]+' · começo '+DIFN[difOf(j)].toLowerCase())}">${img(j,S[j][4])}<span>${S[j][0]}</span><i class="dif">${[1,2,3].map(q=>`<u class="${q<=difOf(j)?'on':''}"></u>`).join('')}</i></button>`).join('')}</div>
+    <figure class="pfig">${heroOf(i)?`<img src="${heroOf(i)}" alt="${s[4]}" onerror="this.src='${face[i]}'">`:`<img class="fb" src="${face[i]}" alt="${s[4]}">`}<figcaption><b>${s[4]}</b><span>${s[1]}</span></figcaption></figure>
     <div class="pinfo"><div class="phead"><img class="hero" src="${face[i]}" alt="${s[4]}"><div><h3>${s[4]}</h3><p>${s[1]}${reg?' · '+reg[0]:''}${own>1?` · começa com ${own} ${TW}`:''}</p><button data-s="enc-${i}" class="mini">Ficha histórica</button></div><img class="rmap" src="${regionMap(i)}" alt="Mapa com ${s[1]} em destaque"></div>
       <div class="pgoal"><b>Objetivo</b><p>${goalTxt(scnI,i)}</p></div>
       <dl class="kv"><dt>${s[7]}</dt><dd>${traitTxt(i)}</dd><dt>Começo</dt><dd>${DIFN[difOf(i)]} · ${adj[i].length} vizinho${adj[i].length>1?'s':''}</dd><dt>Carta inicial</dt><dd>${CARDS[sigCard(i)][0]}</dd><dt>Terreno</dt><dd>${BIO[BOF[i]].nome}${resOf(i)?' · Recurso: '+RESN[resOf(i)][0]:''}</dd></dl>
@@ -236,7 +237,7 @@ function showEnd(){const win=victory;win?sfx.fanfare():sfx.lose();if(win){cele={
   mood[me]={m:'smile',until:Date.now()+6e4}}
   const dl=daily&&!daily.done?(()=>{const sc=dScore(),r=dSave(sc);daily.done=true;Math.random=RND0;return`<p class="c"><b>Desafio do dia:</b> ${sc} pontos${r?' · novo recorde!':''}</p>`})():'';
   scr(`<h2 class="big${win?'':' lost'}">${win?(goal&&!owner.every(o=>o==me)?'OBJETIVO CUMPRIDO':'BRASIL UNIFICADO'):'FIM DA CAMPANHA'}</h2>
-    <div class="endg"><div class="endl">${win?`<img class="ending" src="${endCard()}" alt="">`:`<div class="row c"><img class="hero" src="${face[me]}" alt=""></div>`}
+    <div class="endg"><div class="endl">${win?`<img class="ending" src="${endCard()}" alt="">`:`<div class="row c">${heroOf(me)?`<img class="bhero lost" src="${heroOf(me)}" alt="${esc(S[me][4])}">`:`<img class="hero" src="${face[me]}" alt="">`}</div>`}
       <p class="c endh">${win?(goal&&!owner.every(o=>o==me)?`${S[me][4]} vence a ${SCN[scn].n}.`:`${S[me][4]} reúne ${TKEY=='brasil'?'as 27 províncias':'todos os '+TW} sob uma só bandeira.`):`O domínio de ${S[me][4]} caiu.`}</p>
       ${win?`<p class="c endtxt">${endText()}</p>`:''}<p class="c hint">${turn} turnos · ${stats.won} vitórias · ${stats.lost} derrotas · ${stats.taken} ${TW} tomados · ★ ${stats.stars||0}</p>${dl}</div>
     <div class="endr2">${endStats()}<h3>Como o mapa mudou</h3>${histHTML()}</div></div>
