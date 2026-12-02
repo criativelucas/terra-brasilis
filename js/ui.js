@@ -1,6 +1,6 @@
 // painel lateral, botões e cliques do mapa
 function ui(){
-  fit();tutBox();document.body.classList.toggle('battle',!!B);document.body.classList.toggle('bcomp',!!B&&!bPan);document.body.classList.toggle('nogame',me<0);
+  fit();tutBox();document.body.classList.toggle('battle',!!B);document.body.classList.toggle('bcomp',!!B&&!bPan);document.body.classList.toggle('bleft',!!B&&B.ps==0); // painel do lado do seu exército: o inimigo fica do outro ladodocument.body.classList.toggle('nogame',me<0);
   {const mm=$('mapMode'),mv=CFG.mv||'trp';mm.hidden=!!B||!!HQ||me<0||!!over; /* vista do mapa: cada modo mostra só o que importa */
     mm.innerHTML=[['ter','flag','Territórios','Só as siglas: o mapa limpo para ver quem domina o quê'],['trp','swords','Tropas','Siglas, tropas e exércitos'],['eco','coin','Economia','Renda e recurso de cada '+TW1]].map(([k,ic,t,h])=>`<button data-mv="${k}" class="${mv==k?'on':''}" data-help="${h}" aria-pressed="${mv==k}">${I(ic)}<span>${t}</span></button>`).join('')}
   $('hqBar').hidden=!HQ;$('act').innerHTML='';$('act').hidden=true;$('hud').innerHTML='';

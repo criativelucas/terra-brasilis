@@ -1678,3 +1678,5 @@ button.cyc i{font-style:normal;font-size:20px;line-height:1;opacity:.7}
 #card .pinfo .phead h3{font-size:19px}.pinfo .phead .rmap{width:100px;max-height:80px}
 /* a interface do jogo não seleciona texto ao arrastar o mapa; campos de texto continuam selecionáveis */
 body{-webkit-user-select:none;user-select:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
+/* barra compacta da batalha do lado do próprio exército (atacando, à esquerda; defendendo, à direita, acima do minimapa) */
+@media (min-width:901px){body.full.battle.bcomp.bleft aside{top:118px;bottom:auto;left:16px;right:auto;max-height:calc(100vh - 290px)}}
