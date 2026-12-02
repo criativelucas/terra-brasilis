@@ -1832,3 +1832,29 @@ body.mapv .dock .rb:hover:not(.off){background:linear-gradient(180deg,#6676a2,#2
 body.full #bar .crest img{border-radius:10px!important}
 .tog i{border-radius:6px!important}.tog i::after{border-radius:3px!important}
 .bu-cnt,.endc{border-radius:6px!important}
+/* diário: abas com ícone e nome no alto da página; Exército em lista; abas da Pausa no azul do tema; letras maiores em Conselho, Mercado e escolha de líder */
+#card .dtabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 54px 10px 0;padding:0 2px;border-bottom:2px solid var(--gd);flex:none}
+#card .dtabs button{display:inline-flex;align-items:center;gap:6px;height:36px;min-height:0;padding:0 11px;border-radius:6px 6px 0 0!important;border:1px solid #b99a5e!important;border-bottom:0!important;background:linear-gradient(180deg,#fefcf7,#eee6d4)!important;color:var(--nv)!important;font:700 13.5px var(--ui)!important;box-shadow:none!important;text-shadow:none!important;clip-path:none;transform:none}
+#card .dtabs button .ico{width:17px;height:17px;margin:0}
+#card .dtabs button:hover:not(.on){background:#fff!important}
+#card .dtabs button.on{background:linear-gradient(180deg,#4a5880,var(--nv))!important;color:var(--gd2)!important;border-color:var(--gd)!important}
+#card .tabs button,#menuBox .tabs button{background:linear-gradient(180deg,#fefcf7,#eee6d4)!important;color:var(--nv)!important;border:1px solid #b99a5e!important;border-bottom:0!important;text-shadow:none!important;box-shadow:none!important;transform:none!important}
+#card .tabs button:hover:not(.on),#menuBox .tabs button:hover:not(.on){background:#fff!important}
+#card .tabs button.on,#menuBox .tabs button.on{background:linear-gradient(180deg,#4a5880,var(--nv))!important;color:var(--gd2)!important;border-color:var(--gd)!important}
+#card.book .tabs,#menuBox .tabs{border-bottom:2px solid var(--gd)!important}
+.alist{display:flex;flex-direction:column;gap:6px}
+button.arow{display:grid;grid-template-columns:46px minmax(0,1.5fr) minmax(0,1.4fr) 76px 70px 104px 118px;align-items:center;column-gap:12px;width:100%;padding:8px 12px;text-align:left;background:rgba(255,255,255,.55)!important;border:1px solid rgba(201,169,107,.6)!important;border-radius:6px!important;color:var(--tinta)!important;box-shadow:none!important;text-shadow:none!important;clip-path:none;transform:none}
+button.arow:hover{background:#fff!important;border-color:var(--gd)!important}button.arow.hot{border-color:#c4553f!important;background:rgba(255,236,228,.75)!important}
+button.arow>img{width:46px;height:46px;border-radius:6px;border:2px solid var(--gd)}
+button.arow .an{display:flex;flex-direction:column;gap:2px;min-width:0}button.arow .an b{font:700 16px/1.15 var(--tit);color:var(--nv)}button.arow .an small{font:500 13px var(--ui);color:#5a5c6c}
+button.arow .tst{display:flex;flex-wrap:wrap;gap:4px}button.arow .tst span{font:700 12px var(--ui);padding:1px 6px;background:#f3ead4;border:1px solid #c9a96b;color:#5a4a2a}
+button.arow .abar{position:relative;display:flex;align-items:baseline;gap:5px;height:30px;padding:0 8px;border-radius:4px;background:#e9e3d3;overflow:hidden}
+button.arow .abar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(79,154,230,.35),rgba(79,154,230,.6))}
+button.arow .abar b,button.arow .abar small{position:relative;align-self:center}button.arow .abar b{font:800 18px var(--ui);color:var(--nv)}button.arow .abar small{font:600 13px var(--ui);color:#4a4c5c}
+button.arow .am{display:flex;flex-direction:column;align-items:center;gap:1px}button.arow .am b{font:800 16px var(--ui);color:var(--nv);white-space:nowrap}button.arow .am small{font:600 12.5px var(--ui);color:#5a5c6c;white-space:nowrap}
+button.arow .st{justify-self:end;font:700 13px var(--ui);font-style:normal;padding:3px 10px;border-radius:4px;background:#eee6d4;color:#4a4c5c;border:1px solid #c9a96b;white-space:nowrap}
+button.arow .st.ok{background:#e4f2e0;color:#2c6a34;border-color:#8fc08a}button.arow .st.no{background:#fbe4de;color:#a3301f;border-color:#e08a74}
+#card .alist+h3{margin-top:14px}
+.attrs .at span,.attrs .at em{font-size:13.5px!important}.gcard.ccard .buy small{font-size:13px!important}
+.mgrid .mcard small{font-size:13px!important}
+.kpis .kpi span{font-size:14px}

@@ -77,10 +77,17 @@ function showSaves(back){const can=me>=0&&!B&&!raids.length&&!over;
       <div class="row">${can?`<button data-s="sv-${k}">Salvar aqui</button>`:''}${d?`<button data-s="ld-${k}">Carregar</button>`:''}</div></div></div>`}).join('')+'</div>'+
     `<button data-s="${back}" class="end sec">Voltar</button>`);$('card').classList.add('wide')}
 // visão geral do império: todos os seus territórios numa lista; clicar leva até ele
-function showArmy(){const own=owner.map((o,i)=>o==me?i:-1).filter(i=>i>=0).sort((a,b)=>danger(b)-danger(a)||troops[b]-troops[a]),can=own.filter(i=>!moved.has(i)&&troops[i]>1).length,dg=own.filter(danger).length;
-  scr(`<h2>Exército</h2><div class="kpis k4"><div class="kpi"><b>${own.length}</b><span>${TW}</span></div><div class="kpi"><b>${own.reduce((a,i)=>a+troops[i],0)}</b><span>tropas</span></div><div class="kpi"><b>${can}</b><span>podem marchar</span></div><div class="kpi ${dg?'hot':''}"><b>${dg}</b><span>em perigo</span></div></div>
-    <div class="sgrid">${own.map(i=>{const st=danger(i)?['no','Em perigo']:moved.has(i)?['','Já marchou']:troops[i]>1?['ok','Pode marchar']:['','Guarnição mínima'];
-      return`<button class="scard ${danger(i)?'hot':''}" data-s="go-${i}" data-help="Vai até ${esc(S[i][1])} no mapa">${img(i,S[i][4])}<span class="tb"><b>${S[i][1]}</b><small>${S[i][4]}</small><span class="tst">${fort[i]?`<span>Forte ${fort[i]}</span>`:''}${port[i]?'<span>Porto</span>':''}${resOf(i)?`<span>${RESN[resOf(i)][0]}</span>`:''}</span></span><span class="sn"><b>${troops[i]}</b><small>tropas</small></span><em class="st ${st[0]}">${st[1]}</em></button>`}).join('')}</div>
+function showArmy(){const own=owner.map((o,i)=>o==me?i:-1).filter(i=>i>=0).sort((a,b)=>danger(b)-danger(a)||troops[b]-troops[a]),can=own.filter(i=>!moved.has(i)&&troops[i]>1).length,dg=own.filter(danger).length,
+    mx=Math.max(1,...own.map(i=>troops[i])),tot=own.reduce((a,i)=>a+troops[i],0),
+    fr=[...new Set(own.flatMap(i=>adj[i].filter(j=>owner[j]!=me)))].sort((p,q)=>troops[q]-troops[p]); /* vizinhos de fora, do mais forte ao mais fraco */
+  scr(`<h2>Exército</h2><div class="kpis k4"><div class="kpi"><b>${own.length}</b><span>${TW}</span></div><div class="kpi"><b>${tot}</b><span>tropas</span></div><div class="kpi"><b>${can}</b><span>podem marchar</span></div><div class="kpi ${dg?'hot':''}"><b>${dg}</b><span>em perigo</span></div></div>
+    <h3>Seus ${TW}</h3><div class="alist">${own.map(i=>{const st=danger(i)?['no','Em perigo']:moved.has(i)?['','Já marchou']:troops[i]>1?['ok','Pode marchar']:['','Guarnição mínima'],
+        nb=adj[i].filter(j=>owner[j]!=me).sort((p,q)=>troops[q]-troops[p])[0],vet=xp[i].filter(v=>lvl(v)).length;
+      return`<button class="arow ${danger(i)?'hot':''}" data-s="go-${i}" data-help="Vai até ${esc(S[i][1])} no mapa">${img(i,S[i][4])}<span class="an"><b>${S[i][1]}</b><small>${S[i][4]}</small><span class="tst">${fort[i]?`<span>Forte ${fort[i]}</span>`:''}${port[i]?'<span>Porto</span>':''}${resOf(i)?`<span>${RESN[resOf(i)][0]}</span>`:''}${vet?`<span>${vet} veterano${vet>1?'s':''}</span>`:''}</span></span>
+        <span class="abar" data-help="Tropas paradas aqui"><i style="width:${Math.round(troops[i]/mx*100)}%"></i><b>${troops[i]}</b><small>tropas</small></span>
+        <span class="am" data-help="Bônus de defesa: líder, forte e terreno"><b>+${Math.round(defOf(i)*100)}%</b><small>defesa</small></span><span class="am" data-help="Ouro por turno vindo daqui"><b>+${inc(i)}</b><small>renda</small></span>
+        <span class="am" data-help="${nb!=null?esc(`${S[nb][1]} · ${S[owner[nb]][4]}`):'Nenhum vizinho de fora'}"><b>${nb!=null?`${S[nb][0]} ${troops[nb]}`:'—'}</b><small>maior vizinho</small></span><em class="st ${st[0]}">${st[1]}</em></button>`}).join('')}</div>
+    ${fr.length?`<h3>Na fronteira</h3><p class="foes">${fr.slice(0,12).map(j=>`<button class="thr${adj[j].some(k=>owner[k]==me&&troops[j]-1>troops[k]*(1+defOf(k))*1.2+1)?' hot':''}" data-s="go-${j}" data-help="${esc(`${S[j][1]} · ${S[owner[j]][4]} · ${relTxt(owner[j])}`)}">${S[j][0]} <b>${troops[j]}</b></button>`).join('')}</p>`:''}
     <button data-s="close" class="end sec">Voltar ao mapa</button>`);diary('army',1)}
 // conselho (como o "Seek Advice" de Samurai Warriors Empires): a cada turno, até 3 generais propõem uma ação; você segue uma
 let council=null;
@@ -342,7 +349,8 @@ const onScr=e=>{const k=e.target.closest('button')?.dataset.s;if(!k)return;sfx.s
 // ---------- selo de cera: carimba conquistas, tratados, regiões e recordes ----------
 let sealQ=[],sealOn=false;
 function seal(t,sub=''){if(me<0)return;sealQ.push([t,sub]);if(!sealOn)sealNext()}
-function sealNext(){const s=sealQ.shift();if(!s){sealOn=false;return}sealOn=true;const el=document.createElement('div');
+function sealNext(){const pl=$('plaque');if(sealQ.length&&pl&&!pl.hidden){sealOn=true;clearTimeout(sealNext.w);sealNext.w=setTimeout(sealNext,350);return} /* a placa do turno passa primeiro: o selo não cobre os números dela */
+  const s=sealQ.shift();if(!s){sealOn=false;return}sealOn=true;const el=document.createElement('div');
   el.setAttribute('aria-hidden','true');
   if(s.card){el.className='seal crev';el.innerHTML=`<div class="crw"><em>Nova carta</em>${cardHTML(s.card,'big')}${s.why?`<small>${esc(s.why)}</small>`:''}</div>`;
     document.body.appendChild(el);sfx.card();setTimeout(()=>el.classList.add('out'),2300);setTimeout(()=>{el.remove();sealNext()},2650);
@@ -470,13 +478,12 @@ const DIARY=[['camp','flag','Campanha',()=>showCampaign()],['army','swords','Ex�
 let diaryKey=null;
 function diary(key,one){const c=$('card');c.classList.add('book','wide');c.classList.toggle('one',!!one); /* one: página única (sem a costura no meio) */
   if(diaryKey&&diaryKey!=key&&!CFG.calm){c.classList.remove('turn');void c.offsetWidth;c.classList.add('turn');sfx.page()}diaryKey=key; // troca de seção: a página vira
-  let n=$('bmk');if(!n){n=document.createElement('nav');n.id='bmk';n.setAttribute('aria-label','Seções do diário');document.body.appendChild(n);
-    n.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){sfx.sel();DIARY.find(d=>d[0]==b.dataset.d)[3]()}})}
-  const ok=d=>me>=0&&!B&&!HQ||['enc','cards','achs'].includes(d[0]);
-  n.innerHTML=DIARY.filter(ok).map(([k,ic,t])=>`<button data-d="${k}" class="${k==key?'on':''}" data-help="${t}" aria-label="${t}">${I(ic)}</button>`).join('')+'<i class="fita"></i>';
-  n.hidden=false;bmkPos();setTimeout(bmkPos,380)}
-function bmkPos(){const n=$('bmk');if(!n)return;const c=$('card');if($('screen').hidden||!c.classList.contains('book')){n.hidden=true;return}
-  const r=c.getBoundingClientRect();n.hidden=false;n.style.left=Math.round(r.left-44)+'px';n.style.top=Math.round(r.top+44)+'px';n.style.height=Math.round(r.height-60)+'px'}
+  /* abas com ícone e nome no alto da página (antes eram marcadores só com ícone na lateral do livro) */
+  const ok=d=>me>=0&&!B&&!HQ||['enc','cards','achs'].includes(d[0]),n=document.createElement('nav');n.className='dtabs';n.setAttribute('aria-label','Seções do diário');
+  n.innerHTML=DIARY.filter(ok).map(([k,ic,t])=>`<button data-d="${k}" class="${k==key?'on':''}" ${k==key?'aria-current="page"':''}>${I(ic)}<span>${t}</span></button>`).join('');
+  n.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b&&!b.classList.contains('on')){sfx.sel();DIARY.find(d=>d[0]==b.dataset.d)[3]()}});
+  c.querySelector(':scope>.dtabs')?.remove();const x0=c.querySelector(':scope>.xclose');x0?x0.after(n):c.prepend(n);bmkPos()}
+function bmkPos(){const n=$('bmk');if(n)n.hidden=true} // marcadores antigos da lateral: não existem mais
 addEventListener('resize',bmkPos);
 $('screen').addEventListener('click',onScr);$('room').addEventListener('click',onScr);
 document.addEventListener('keydown',e=>{ // atalhos: clicam o botão correspondente do painel, se existir e estiver ativo
