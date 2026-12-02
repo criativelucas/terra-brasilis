@@ -1785,3 +1785,50 @@ body.full header>button:hover,#hqBar>button:hover,.dock .rb:hover:not(.off){back
 body.bprep #help{display:none!important}
 #stage>#hand.fan{left:auto;right:186px;bottom:120px;transform:none!important}
 #stage>#hand.fan .card{transform:translateY(var(--y)) rotate(var(--r))}#stage>#hand.fan .card:hover:not(:disabled),#stage>#hand.fan .card.on{transform:translateY(-8px) scale(1.06)}
+/* mapa: HUD no padrão da batalha. Atalhos do alto com nome, vistas do mapa em fichas azuis de ponta, botões redondos com nome embaixo,
+   Fim do turno em losango dourado com a contagem embaixo, ficha do estado mais curta (números em três quadros) */
+@media (min-width:901px){
+  body.mapv header>button{width:70px!important;height:58px!important;padding:0!important;border-radius:10px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;background:linear-gradient(180deg,rgba(77,91,128,.95),rgba(31,39,64,.95))!important;border:2px solid rgba(216,187,120,.85)!important;box-shadow:0 0 0 2px rgba(26,32,51,.8),0 5px 10px rgba(0,0,0,.4)!important}
+  body.mapv header>button:hover{border-color:#f6dc8c!important;background:linear-gradient(180deg,rgba(92,108,150,.97),rgba(38,48,78,.97))!important}
+  body.mapv header>button .ico{width:22px!important;height:22px!important;margin:0!important}
+  body.mapv header>button span{display:block!important;font:700 12px/1 var(--ui);color:#f3ead4;text-shadow:none;white-space:nowrap}
+  body.mapv header>button.muted::after{top:13px;left:22px;right:22px}
+  body.mapv #mapMode{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;gap:6px!important;border-image:none!important}
+  body.mapv #mapMode button{height:32px!important;padding:0 18px!important;border:0!important;border-radius:0!important;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)!important;background:linear-gradient(180deg,#3f4b6c,#252e47)!important;color:#f3ead4!important;font:700 14px var(--ui)!important;box-shadow:none!important;text-shadow:none!important}
+  body.mapv #mapMode button:hover:not(.on){background:linear-gradient(180deg,#53628a,#2e3858)!important}
+  body.mapv #mapMode button.on{background:linear-gradient(180deg,#c99a3a,#8e6420)!important;color:#fff7e2!important}
+  body.mapv .dock{gap:12px!important;padding:0!important;left:20px!important;bottom:20px!important;background:none!important;border:0!important;box-shadow:none!important;border-image:none!important}
+  body.mapv .dock .rb{width:74px!important;height:74px!important;border-radius:50%!important;border:2px solid #d8bb78!important;box-shadow:0 0 0 3px rgba(26,32,51,.85),0 6px 12px rgba(0,0,0,.45)!important;gap:3px!important}
+  body.mapv .dock .rb:hover:not(.off){box-shadow:0 0 0 3px #f2cf6a,0 6px 12px rgba(0,0,0,.45)!important;transform:none!important}
+  body.mapv .dock .rb small{font:700 12px/1 var(--ui)!important;color:#f3ead4!important;text-shadow:none!important;letter-spacing:0!important}
+  body.mapv .dock .rb.on small{color:#2a1a08!important}body.mapv .dock .rb.off{opacity:.5;filter:grayscale(.6)}
+  body.mapv .dock .rb .badge{top:-2px;right:-2px}
+  body.mapv .endr{width:100px!important;height:100px!important;right:46px!important;bottom:52px!important;padding:0!important;border-radius:12px!important;transform:rotate(45deg)!important;filter:none!important}
+  body.mapv .endr:hover{transform:rotate(45deg) scale(1.04)!important;box-shadow:0 0 0 4px var(--nv),0 0 18px rgba(255,214,90,.7)!important}
+  body.mapv .endr>span{display:flex;flex-direction:column;align-items:center;gap:1px;transform:rotate(-45deg)}
+  body.mapv .endr b{font:800 17px/1.05 var(--ui)!important;max-width:84px;white-space:normal;text-align:center}
+  body.mapv .endr small{font:700 12px/1 var(--ui)!important}body.mapv .endr em .ico{width:20px;height:20px}
+  body.mapv .endr.danger{background:linear-gradient(135deg,#e88a6c,#b3412f 55%,#7a1a12)!important}body.mapv .endr.danger b,body.mapv .endr.danger small,body.mapv .endr.danger em{color:#fff4e6!important}
+  .endc{display:none}
+  body.mapv .endc{display:block;position:fixed;z-index:9;right:26px;bottom:10px;min-width:140px;text-align:center;padding:3px 10px;border-radius:999px;background:rgba(26,32,51,.92);border:1px solid rgba(216,187,120,.6);color:#f3ead4;font:700 12.5px var(--ui);zoom:var(--uiz,1)}
+  body.mapv aside{max-height:calc(100vh - 272px)!important}
+  body.mapv #help{left:464px!important} /* depois dos cinco botões redondos */
+  body.mapv aside .kpis{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin:8px 0!important}
+  body.mapv aside .kpi{flex-direction:column!important;align-items:center!important;gap:1px;padding:6px 4px!important;background:rgba(255,255,255,.55)!important;border:1px solid rgba(201,169,107,.6)!important;border-radius:6px!important}
+  body.mapv aside .kpi::after{display:none!important}
+  body.mapv aside .kpi b{order:0!important;font:800 21px/1.1 var(--ui)!important;color:var(--nv)}body.mapv aside .kpi span{order:1!important;font:600 12.5px/1.2 var(--ui)!important;color:#5a5c6c}
+  body.mapv aside .kpi.hot b,body.mapv aside .kpi.hot span{color:#b3412f}
+}
+/* nenhum botão redondo: quadrados de canto arredondado, losangos e fichas de ponta */
+#bui .bu-round{border-radius:10px!important;background:linear-gradient(180deg,#4d5b80,#232c44)!important}
+#bui .bu-sk{border-radius:14px!important;background:linear-gradient(180deg,#56658e,#1f2740)!important}
+#bui .bu-sk.on{background:linear-gradient(180deg,#f2cf6a,#a8731e)!important}
+body.mapv .dock .rb{border-radius:14px!important;background:linear-gradient(180deg,#56658e,#1f2740)!important}
+body.mapv .dock .rb.on{background:linear-gradient(180deg,#f2cf6a,#a8731e)!important}
+body.mapv .dock .rb:hover:not(.off){background:linear-gradient(180deg,#6676a2,#2a3454)!important}
+.xclose{border-radius:10px!important;background:linear-gradient(180deg,#56658e,#1f2740)!important}
+.foes button.thr,.foes>span,.chips>span,.tst span{border-radius:6px!important}
+#bar span,body.full #bar>span:not(.crest),#hqBar .hqs span{border-radius:6px!important}
+body.full #bar .crest img{border-radius:10px!important}
+.tog i{border-radius:6px!important}.tog i::after{border-radius:3px!important}
+.bu-cnt,.endc{border-radius:6px!important}
