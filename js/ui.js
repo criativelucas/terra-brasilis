@@ -218,7 +218,10 @@ cv.addEventListener('click',e=>{if(cam||aiShow||dragEat>Date.now())return;if(HQ)
   ui()});
 cv.addEventListener('mousemove',e=>{const tip=$('tip');if(!owner)return;if(HQ){tip.hidden=true;const hk=hqSpot(e);if(hk&&hk!=HQ.hov)sfx.tick();HQ.hov=hk;cv.style.cursor=hk?'pointer':'';return}if(B){const hh=hudAt(e);cv.style.cursor=hh?'pointer':'';const c=hh?[-1,-1]:bCell(e),k=c.join();if(k!=B.hovK){B.hovK=k;B.hov=c;const tc=$('tcard');if(tc)tc.innerHTML=terrCard();help(cellHelp());
       const t=B.T[c[1]]?.[c[0]];if(t&&!B.busy&&!B.clash){const n=DEFS[t]||0,blk='mwWD'.includes(t)||(t=='T'&&B.ps!=1);tip.innerHTML=`<span><b>${TN[t].split(':')[0]}</b> <span class="stars">${'★'.repeat(n)}${'☆'.repeat(3-n)}</span><br><small>${blk?'intransponível':COSTS[t]?'custa 2 passos':'custa 1 passo'}${n?` · +${n==3?30:20}% defesa`:''}</small></span>`;tip.hidden=false}else tip.hidden=true}
-    if(!tip.hidden){const r=$('stage').getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;tip.style.left=Math.min(mx+18,r.width-tip.offsetWidth-10)+'px';tip.style.top=Math.max(4,my+20)+'px'}return}const i=pick(e);
+    if(!tip.hidden){const r=$('stage').getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let lx=Math.min(mx+18,r.width-tip.offsetWidth-10),ty=Math.max(4,my+20);
+      const a=document.querySelector('aside')?.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight; /* não passa por cima do painel: vai para o outro lado do cursor */
+      if(a&&a.width&&lx+r.left+tw>a.left&&lx+r.left<a.right&&ty+r.top+th>a.top&&ty+r.top<a.bottom)lx=Math.max(4,mx-tw-14);
+      tip.style.left=lx+'px';tip.style.top=ty+'px'}return}const i=pick(e);
   if(i!=hov){hov=i;draw();
     if(i>=0){let oddT='';
       if(marching&&adj[sel].includes(i)&&owner[i]!=me){const n=+($('n')?.value||troops[sel]-1),a=n*(1+trait(sel,'atk')),d=troops[i]*(1+defOf(i))+1;
@@ -283,7 +286,8 @@ function terrCard(){if(!B)return'';const c=B.hov&&B.T[B.hov[1]]?.[B.hov[0]]?B.ho
   return`<div class="terr"><img src="${tileThumb(t,c)}" alt=""><div><b>${nome}</b><span class="stars" data-help="Defesa do terreno">${'★'.repeat(n)}${'☆'.repeat(3-n)}</span>
     <small>${blk?'Intransponível':COSTS[t]?'Custa 2 passos':'Custa 1 passo'}${n?` · +${n==3?30:20}% defesa`:''}${t=='h'?' · tiro +1':''}${t=='v'?' · cura 2 por rodada':''}${t=='b'?' · pode ser queimada':''}${t=='P'?' · o atacante vence se ficar nela':''}</small></div></div>`}
 function cellHelp(){const[hx,hy]=B.hov||[];const t=B.T[hy]?.[hx];if(!t)return'';const u=B.units.find(v=>v.hp>0&&v.x==hx&&v.y==hy&&seen(v)),s=B.selU;
-  let h=`<b>${TN[t].split(':')[0]}</b>${TN[t].includes(':')?':'+TN[t].split(':').slice(1).join(':'):''}`;
+  const n_=DEFS[t]||0,eff=('mwWD'.includes(t)||(t=='T'&&B.ps!=1)?'intransponível':COSTS[t]?'custa 2 passos':'custa 1 passo')+(n_?`, +${n_==3?30:20}% defesa`:', sem defesa extra');
+  let h=`<b>${TN[t].split(':')[0]}</b>${TN[t].includes(':')?':'+TN[t].split(':').slice(1).join(':'):': '+eff}`;
   if(u)h+=` · ${u.side==B.ps?'sua':'inimiga'}: ${nmOf(u)} ${u.hp}/${u.max}`;
   if(s&&u&&u.side!=B.ps&&inR(s,u))h+=` · seu ataque tira ~${Math.min(u.hp,Math.max(1,Math.round(est(s,u))))}`;
   else if(u&&u.side!=B.ps)h+=' · clique para ver até onde ele vai';

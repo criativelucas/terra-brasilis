@@ -1676,3 +1676,5 @@ button.cyc i{font-style:normal;font-size:20px;line-height:1;opacity:.7}
 .encg button.on small{color:#fff0d0}
 #card .pinfo .phead .hero{width:76px;height:76px}
 #card .pinfo .phead h3{font-size:19px}.pinfo .phead .rmap{width:100px;max-height:80px}
+/* a interface do jogo não seleciona texto ao arrastar o mapa; campos de texto continuam selecionáveis */
+body{-webkit-user-select:none;user-select:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}

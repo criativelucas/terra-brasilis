@@ -96,7 +96,8 @@ function tile(g,T,c,y,b){
   const at=(dx,dy)=>T[y+dy]?.[c+dx],road=v=>v=='r'||v=='b',wet=v=>v=='w'||v=='b'||v=='a';
   // grama: xadrez suave, luz no alto da casa, tufos em 3 tons, pedrinhas e flores
   const tex=imgOk(GTEX[b.key]);
-  if(tex){g.fillStyle=texPat(g,b.key);g.fillRect(X,Y,CS,CS);if((c+y)%2)q(0,0,18,18,'rgba(255,255,255,.035)')} // chão pintado; a casa alternada só um tom acima
+  if(tex){g.fillStyle=texPat(g,b.key);g.fillRect(X,Y,CS,CS);g.globalAlpha=t=='f'?.12:.42;g.fillStyle=b.g[(c+y)%2];g.fillRect(X,Y,CS,CS);g.globalAlpha=1; /* chão pintado, acalmado pela cor do bioma */
+    if(t=='f')q(0,0,18,18,'rgba(6,28,10,.34)');else q(0,0,18,18,'rgba(255,246,210,.08)')} // mata escura, campo aberto claro: dá para ler a cobertura de longe
   else{q(0,0,18,18,b.g[(c+y)%2]);q(0,0,18,2,'rgba(255,255,255,.05)');q(0,16,18,2,'rgba(0,0,0,.05)');
   for(let k=0;k<7;k++){const v=hash(c*7+k,y*13+k),tx=v%16,ty=(v>>>4)%16;q(tx,ty+1,1,.5,b.gd);q(tx+.5,ty,.5,1,b.gl);
     q(tx+1,ty+.5,.5,.5,b.gd)}
@@ -109,15 +110,23 @@ function tile(g,T,c,y,b){
       q(14.5,4.5,3.5,9,d)}
     if(road(at(0,-1))){q(4,0,10,3.5,e);q(4.5,0,9,3.5,d)}if(road(at(0,1))){q(4,14.5,10,3.5,e);q(4.5,14.5,9,3.5,d)}
     if(hz){q(0,7,18,.5,'#b58a52');q(0,11,18,.5,'#b58a52')}else{q(7,0,.5,18,'#b58a52');q(11,0,.5,18,'#b58a52')}
-    for(let k=0;k<4;k++){const v=hash(c+k*5,y+k*3);q(4+v%10,5+(v>>4)%8,.5,.5,k%2?'#e3c08a':'#8a6a3a')}}
-  if(wet(t)){q(0,0,18,18,'#2f7fc4');q(2,2,14,14,'#2a72b5');q(4,4,10,10,'#2668a8'); // água: mais funda no meio
-    q(3+h%6,4+(h>>3)%4,3,.5,'rgba(255,255,255,.35)');q(9+(h>>5)%5,10+(h>>7)%4,2,.5,'rgba(255,255,255,.25)');
-      q(5+(h>>9)%6,13,1.5,.5,'rgba(255,255,255,.2)'); // reflexos
-    const dry=v=>v&&!wet(v),sand='#e3cf94',foam='#e6f4fb';
-    if(dry(at(0,-1))){q(0,0,18,1,sand);q(0,1,18,.5,foam)}if(dry(at(0,1))){q(0,17,18,1,sand);q(0,16.5,18,.5,foam)}
-    if(dry(at(-1,0))){q(0,0,1,18,sand);q(1,0,.5,18,foam)}if(dry(at(1,0))){q(17,0,1,18,sand);q(16.5,0,.5,18,foam)}}
+    for(let k=0;k<4;k++){const v=hash(c+k*5,y+k*3);q(4+v%10,5+(v>>4)%8,.5,.5,k%2?'#e3c08a':'#8a6a3a')}
+    const tuft=(a,bb)=>{q(a,bb,1,1.5,b.gd);q(a+.5,bb-.5,.5,1,b.gl)}; /* borda irregular: capim invade a terra onde a estrada não continua */
+    for(let k=3;k<15;k+=2){const v=hash(c*5+k,y*11);if(!road(at(0,-1))&&v%3)tuft(k+(v%2)*.5,2.5+(v>>3)%2*.5);if(!road(at(0,1))&&(v>>2)%3)tuft(k,14+(v>>5)%2*.5);
+      if(!road(at(-1,0))&&c>0&&(v>>4)%3)tuft(2.5+(v>>6)%2*.5,k);if(!road(at(1,0))&&c<GW-1&&(v>>7)%3)tuft(14.5,k+(v>>8)%2*.5)}}
+  if(wet(t)){q(0,0,18,18,'#2c6fb2'); // água de uma cor só: sem quadrado mais fundo, sem emenda entre casas
+    for(let k=0;k<6;k++){const v=hash(c*13+k,y*7+k*3);q(v%17,(v>>5)%17,1.5,.5,k%2?'rgba(255,255,255,.16)':'rgba(8,36,80,.22)')} // reflexos e fundo
+    const dry=v=>v!=null&&!wet(v),sand='#cdb07a',mud='#9a7a48',foam='rgba(232,246,255,.8)',U=dry(at(0,-1)),D=dry(at(0,1)),Lf=dry(at(-1,0)),Rt=dry(at(1,0));
+    for(let k=0;k<18;k++){const d=1.5+(hash(c*31+k,y*17+3)%3)*.5,e=1.5+(hash(c*7+3,y*29+k)%3)*.5; /* margem irregular: areia, lama e espuma */
+      if(U){q(k,0,1,d,sand);q(k,0,1,.5,mud);q(k,d,1,.5,foam)}if(D){q(k,18-d,1,d,sand);q(k,17.5,1,.5,mud);q(k,17.5-d,1,.5,foam)}
+      if(Lf){q(0,k,e,1,sand);q(0,k,.5,1,mud);q(e,k,.5,1,foam)}if(Rt){q(18-e,k,e,1,sand);q(17.5,k,.5,1,mud);q(17.5-e,k,.5,1,foam)}}
+    const rc=(cx,cy,sx,sy)=>{for(let i=0;i<4;i++)q(sx>0?cx:cx-(4-i),cy+sy*i-(sy<0?1:0),4-i,1,sand)}; /* cantos de fora arredondados */
+    if(U&&Lf)rc(0,0,1,1);if(U&&Rt)rc(18,0,-1,1);if(D&&Lf)rc(0,18,1,-1);if(D&&Rt)rc(18,18,-1,-1);
+    if(!U&&!Lf&&dry(at(-1,-1)))q(0,0,1.5,1.5,sand);if(!U&&!Rt&&dry(at(1,-1)))q(16.5,0,1.5,1.5,sand); // cantos de dentro
+    if(!D&&!Lf&&dry(at(-1,1)))q(0,16.5,1.5,1.5,sand);if(!D&&!Rt&&dry(at(1,1)))q(16.5,16.5,1.5,1.5,sand)}
   if(t=='a'){q(0,0,18,18,'rgba(170,225,255,.35)');[[3,4],[9,8],[13,3],[5,12],[12,13]].forEach(([a,c2])=>{q(a,c2,2.5,2,'#8d877b');q(a,c2,2.5,.5,'#c9c4b8')})} // vau: raso, com pedras
-  if(objOk('rock')&&'mh'.includes(t)){const i=t=='h'?4:b.mesa&&h%2?3:h%5==0?2:h%2,o=GOBJ.rock.rs[i];q(2,15,15,2,'rgba(0,0,0,.2)');
+  if(objOk('rock')&&'mh'.includes(t)){const mesa=b.key=='cer'||b.key=='ser',mato=b.key=='ama'||b.key=='mata', /* mesa só no cerrado e sertão; na mata, morro com mato */
+    i=t=='h'?(mato?5:4):mato?(h%3?4:5):mesa&&h%2?3:h%5==0?2:h%2,o=GOBJ.rock.rs[i];q(2,15,15,2,'rgba(0,0,0,.2)');
     objDraw(g,'rock',i,X+CS/2,Y+CS-1,Math.min(1,(t=='h'?CS*.92:CS*1.12)/o[2]),h%3==0);return}
   if(objOk('vila')&&(t=='v'||t=='Q')){const i=t=='Q'?4:h%6==0?3:h%3,o=GOBJ.vila.rs[i];q(2,15,15,2,'rgba(0,0,0,.2)');
     objDraw(g,'vila',i,X+CS/2,Y+CS-2,Math.min(1,CS*.98/o[2]),t=='v'&&h%2==0);return}
