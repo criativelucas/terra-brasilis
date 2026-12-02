@@ -111,10 +111,17 @@ function showCouncil(){const c=councilNow(),postOf=i=>Object.keys(posts).find(k=
       ${c.done?'<span class="st">Conselho já seguido</span>':gold[me]<o.custo?`<span class="st no">Faltam ${o.custo-gold[me]} ouro<small>custa ${o.custo}</small></span>`:`<button data-s="cs-${k}" class="buy wide">Seguir<small>${o.custo?o.custo+' ouro':'grátis'}</small></button>`}</div>`}).join('')+
     `</div><div class="opt"><span>Delegar ao conselho</span><button data-s="deleg" class="cyc">${CFG.deleg?'Sim: escolhe sozinho':'Não'}<i aria-hidden="true">›</i></button></div><button data-s="close" class="end sec">Voltar ao mapa</button>`);
       diary('cou',1)}
-function showLog(pg=0){const nw=Math.max(0,logs.length-logSeen);logSeen=logs.length;const PP=Math.max(4,Math.min(12,Math.floor((Math.min(720,innerHeight-40)-250)/54))), /* entradas por página: cabem no livro de altura fixa */ns=Math.max(1,Math.ceil(logs.length/PP/2)),sp=Math.max(0,Math.min(pg,ns-1));
-  /* crônica como livro: duas páginas por vez; o que é novo vem marcado */
-  const page=q=>`<div class="pg"><div class="tline">${logs.slice(q*PP,q*PP+PP).map((l,k)=>{const n=q*PP+k;return`<p class="${n<nw?'nw':''}"><i></i><span>${esc(l)}</span>${n<nw?'<em>novo</em>':''}</p>`}).join('')||(q?'':'<p class="hint">Nada aconteceu ainda.</p>')}</div><span class="pn">${q+1}</span></div>`;
-  scr(`<h2>Crônica</h2>${bookTabs('log')}<div class="pages">${page(sp*2)}${page(sp*2+1)}</div>${ns>1?`<div class="pnav">${sp>0?`<button data-s="logp-${sp-1}" aria-label="Páginas anteriores">${I('back')}</button>`:''}${Array.from({length:ns},(_,k)=>`<button data-s="logp-${k}" class="${k==sp?'on':''}">${k+1}</button>`).join('')}${sp<ns-1?`<button data-s="logp-${sp+1}" aria-label="Próximas páginas">${I('fwd')}</button>`:''}</div>`:''}
+const LOGK=[['bat','swords','Batalhas',/batalha|vencid|derrot|tomou|tomad|ataca|atacou|repelid|cerco|recu/i],['dip','scroll','Diplomacia',/pacto|alian|tratad|tributo|embaixad|mensageir|hostil|traiu/i],
+  ['ach','crown','Conquistas',/^.{0,14}conquista:|recorde/i],['eco','coin','Economia',/ouro|recrut|forte|porto|carta|mercad|safra|imposto/i]]; // tipo de cada linha da crônica, pela primeira regra que casa
+const logKind=l=>LOGK.find(k=>k[3].test(l))||['etc','flag','Outros'];
+function showLog(pg=0,flt){if(flt!=null)window.logF=flt;const F=window.logF||'all',nw=Math.max(0,logs.length-logSeen);logSeen=logs.length;
+  /* crônica como linha do tempo: ícone pelo tipo, filtro no alto, o que é novo marcado com um losango */
+  const L=logs.map((l,n)=>[l,n]).filter(([l])=>F=='all'||logKind(l)[0]==F),PP=Math.max(5,Math.min(14,Math.floor((Math.min(720,innerHeight-40)-290)/40))),ns=Math.max(1,Math.ceil(L.length/PP/2)),sp=Math.max(0,Math.min(pg,ns-1));
+  const row=([l,n])=>{const[k,ic]=logKind(l),m=l.match(/^(\S+\/\d{4})\s*·\s*(.*)$/);return`<p class="lg k-${k}${n<nw?' nw':''}"><span class="li">${I(ic)}</span><span class="lt">${m?`<small>${esc(m[1])}</small>`:''}${esc(m?m[2]:l)}</span>${n<nw?'<em>novo</em>':''}</p>`};
+  const page=q=>`<div class="pg"><div class="tline2">${L.slice(q*PP,q*PP+PP).map(row).join('')||(q?'':'<p class="hint">Nada aconteceu ainda.</p>')}</div></div>`,
+    cnt=k=>k=='all'?logs.length:logs.filter(l=>logKind(l)[0]==k).length;
+  scr(`<h2>Crônica</h2><div class="lfilt">${[['all','book','Tudo'],...LOGK,['etc','flag','Outros']].map(([k,ic,t])=>`<button data-s="logf-${k}" class="${F==k?'on':''}" ${cnt(k)?'':'disabled'}>${I(ic)}${t}<small>${cnt(k)}</small></button>`).join('')}</div>
+    <div class="pages">${page(sp*2)}${page(sp*2+1)}</div>${ns>1?`<div class="pnav">${sp>0?`<button data-s="logp-${sp-1}" aria-label="Páginas anteriores">${I('back')}</button>`:''}<span class="pc">${sp+1} de ${ns}</span>${sp<ns-1?`<button data-s="logp-${sp+1}" aria-label="Próximas páginas">${I('fwd')}</button>`:''}</div>`:''}
     <button data-s="close" class="end sec">Fechar o livro</button>`);diary('log',0)}
 const bookTabs=()=>''; // os marcadores do diário ficam na lateral do livro (diary)
 function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));undoS=[];summ=null;if(!d||d.owner.length!=N)return false;
@@ -246,6 +253,10 @@ function showEnd(){const win=victory;win?sfx.fanfare():sfx.lose();if(win){cele={
     <div class="row c endb"><button data-s="setup" class="end">Nova partida</button><button data-s="camps">Campanhas históricas</button><button data-s="enc-${me}">Ficha de ${S[me][4]}</button><button data-s="close">Ver o mapa</button></div>`);
       $('card').classList.add('wide');histDraw()}
 
+const EVBG={'Contrabando de armas':'costa','Missa na matriz':'cidade','Revolta local':'cidade','Febre amarela':'cidade','Engenheiros militares':'cidade','Mascate na estrada':'cidade'}; // cena pintada de cada acontecimento; o resto usa o bioma do estado
+const sceneOf=i=>{const b=typeof BOF!='undefined'&&BOF[i];return b?b+(hash(i,turn)%2?'2':''):'cidade'};
+/* faixa de cena: a pintura do lugar com o líder em pé (meio-corpo), à direita ou à esquerda */
+const evBanner=(bg,who,side='r')=>`<div class="evb ${side}" style="background-image:url(assets/bg/${bg}.png)">${who!=null&&heroOf(who)?`<span class="evp" style="background-image:url(${heroOf(who)})" role="img" aria-label="${esc(S[who][4])}"></span>`:''}</div>`;
 function showEvent(){ // escolha de início de turno: [título, texto, [[opção, custo em ouro, efeito]]]
   const own=owner.map((o,i)=>o==me?i:-1).filter(i=>i>=0),st=own[Math.random()*own.length|0],n=S[st][1],no=()=>{};
   const E=[['Safra de café',`Colheita farta em ${n}.`,[['Vender a safra (+6 ouro)',0,()=>gold[me]+=6],['Alimentar as tropas (+3 tropas)',0,()=>troops[st]+=3]]],
@@ -260,7 +271,7 @@ function showEvent(){ // escolha de início de turno: [título, texto, [[opção
   EVT=E[Math.random()*E.length|0];sel=st;const EIC={'Safra de café':'r_caf','Voluntários da pátria':'swords','Revolta local':'warn','Febre amarela':'warn','Engenheiros militares':'shield','Contrabando de armas':'anchor','Mascate na estrada':'coin','Missa na matriz':'star','Mapa dos sertões':'flag'};
     /* evento: medalhão do tema e opções com ganho e perda */
   const fx=t=>t.split(/,\s*/).map(q=>`<span class="${/[−-]|perde/.test(q)?'bad':'good'}">${q}</span>`).join('');
-  scr(`<h2>${EVT[0]}</h2><div class="evh"><span class="medal1">${I(EIC[EVT[0]]||'scroll')}</span><div><p>${EVT[1]}</p><small>${S[st][1]} · ${troops[st]} tropas · ouro em caixa ${gold[me]}</small></div></div><div class="evo">`+
+  scr(`<h2>${EVT[0]}</h2>${evBanner(EVBG[EVT[0]]||sceneOf(st),me)}<div class="evh"><span class="medal1">${I(EIC[EVT[0]]||'scroll')}</span><div><p>${EVT[1]}</p><small>${S[st][1]} · ${troops[st]} tropas · ouro em caixa ${gold[me]}</small></div></div><div class="evo">`+
     EVT[2].map(([l,c],k)=>{const m=l.match(/^(.*?)\s*\((.*)\)$/),nm=m?m[1]:l,ef=m?m[2]:'';
       return`<button data-s="ev${k}" class="${gold[me]<c?'off':''}" ${gold[me]<c?'disabled':''}><b>${nm}</b><span class="fx">${ef?fx(ef):'<span>nada muda</span>'}</span>${gold[me]<c?`<small>faltam ${c-gold[me]} ouro</small>`:''}</button>`}).join('')+'</div>');
         $('card').classList.add('scroll')}
@@ -283,6 +294,7 @@ const onScr=e=>{const k=e.target.closest('button')?.dataset.s;if(!k)return;sfx.s
   else if(k.startsWith('rv-')){const o=window.RVO,[nm,,c,fn]=o.ch[+k.slice(3)];gold[me]-=c;fn();note(`${S[o.f][4]}: ${nm.toLowerCase()}`);
     scr();ui()}
   else if(k.startsWith('logp-'))showLog(+k.slice(5));
+  else if(k.startsWith('logf-'))showLog(0,k.slice(5));
   else if(k=='cards')showCards();
   else if(k=='achs')showAchs();
   else if(k=='bconv'){if(lastRes&&!lastRes.conv){lastRes.conv=1;bCap=null;convince(lastRes.e)?(sfx.win(),seal('ALIADO',S[lastRes.e][4])):sfx.lose();
@@ -462,7 +474,7 @@ function rivalOffer(){if(me<0||over||B)return false;lastRival=turn;sfx.msg();coa
     ch=[['Aceitar o pacto','pacto de 5 turnos',0,()=>{pact[f]=Math.max(pact[f]||0,turn+5);stats.dip=(stats.dip||0)+1;seal('PACTO',N)}],['Recusar','nada muda',0,()=>{}]]}
   else{const g=pickR('c');txt=`${N} manda um presente para manter a paz entre vocês.`;ch=[['Aceitar o presente',`carta ${CARDS[g][0]}`,0,()=>giveCard(g,'Presente de '+N)]]}
   window.RVO={f,ch};const fx=t=>t.split(/,\s*/).map(q=>`<span class="${/[−-]|hostil/.test(q)?'bad':'good'}">${q}</span>`).join('');
-  scr(`<h2>Mensageiro de ${N}</h2><div class="evh"><img class="hero sm" src="${face[f]}" alt=""><div><p>${txt}</p><small>${tempOf(f)[0]} · ${nOwn(f)} ${nOwn(f)==1?TW1:TW} · ${strength(f)} tropas · seu ouro: ${gold[me]}</small></div></div><div class="evo">`+
+  scr(`<h2>Mensageiro de ${N}</h2>${evBanner(sceneOf(owner.indexOf(f)>=0?owner.indexOf(f):f),f,'r')}<div class="evh">${heroOf(f)?'':`<img class="hero sm" src="${face[f]}" alt="">`}<div><p>${txt}</p><small>${tempOf(f)[0]} · ${nOwn(f)} ${nOwn(f)==1?TW1:TW} · ${strength(f)} tropas · seu ouro: ${gold[me]}</small></div></div><div class="evo">`+
     ch.map(([nm,ef,c],k)=>`<button data-s="rv-${k}" class="${gold[me]<c?'off':''}" ${gold[me]<c?'disabled':''}><b>${nm}</b><span class="fx">${fx(ef)}</span>${gold[me]<c?`<small>faltam ${c-gold[me]} ouro</small>`:''}</button>`).join('')+'</div>');
       $('card').classList.add('scroll');return true}
 // falas dos líderes nos momentos-chave do turno
@@ -472,8 +484,14 @@ function leaderMoments(){if(me<0||over)return false;const n=nOwn(me),foes=new Se
     return false}
   if(foes.size>=3&&(stats.allv??-9)<turn-6){stats.allv=turn;talk([[me,`${foes.size} rivais nos atacaram de uma vez. Todos contra nós? Que venham!`]])}return false}
 // mural de conquistas: o que você já ganhou neste navegador
-function showAchs(){const g=achGot(),n=ACH.filter(a=>g[a[0]]).length;
-  scr(`<h2>Conquistas</h2><p class="c">${n} de ${ACH.length} conquistadas neste navegador</p><div class="achs">${ACH.map(([id,nm,d])=>`<div class="ach${g[id]?' on':''}" data-help="${esc(d+(g[id]?' · conquistada em '+g[id]:''))}"><span class="sq">${I(g[id]?'crown':'shield')}</span><b>${nm}</b><small>${d}</small>${g[id]?'<i class="stamp">CONQUISTA</i>':''}</div>`).join('')}</div>
+const ACHI={v1:['swords',()=>stats.won,1],v10:['swords',()=>stats.won,10],s3:['star',()=>stats.perf||0,1],s20:['star',()=>stats.stars||0,20],
+  reg:['flag',()=>Math.max(0,...REG.map(([,st])=>Math.round(st.filter(i=>owner[i]==me).length/st.length*100))),100],t10:['flag',()=>nOwn(me),10],dip:['scroll',()=>stats.dip||0,3],rich:['coin',()=>gold[me],60],
+  uni:['crown',()=>victory?1:0,1],cerco:['shield',()=>stats.sieges||0,1],def3:['shield',()=>stats.defs||0,3],c10:['star',()=>stats.cards||0,10],col:['book',()=>Object.keys(colGot()).length,15],
+  lend:['crown',()=>hand.some(h=>rarOf(h)=='l')?1:0,1],duo:['house',()=>duo&&turn>1?1:0,1],day:['sun',()=>daily?.done?1:0,1],camp:['quill',()=>victory&&TKEY!='brasil'?1:0,1],firm:['shield',()=>victory&&lastLoss<0?1:0,1]}; // ícone e progresso de cada conquista
+function showAchs(){const g=achGot(),n=ACH.filter(a=>g[a[0]]).length,pr=id=>{const q=ACHI[id];if(!q||me<0)return null;try{return[Math.min(q[2],Math.max(0,+q[1]()||0)),q[2]]}catch{return null}};
+  /* cada conquista com o próprio ícone; as que faltam mostram o ícone apagado e quanto falta nesta partida */
+  scr(`<h2>Conquistas</h2><p class="c">${n} de ${ACH.length} conquistadas neste navegador</p><div class="achs">${ACH.map(([id,nm,d])=>{const p=g[id]?null:pr(id),ic=ACHI[id]?.[0]||'crown';
+    return`<div class="ach${g[id]?' on':''}" data-help="${esc(d+(g[id]?' · conquistada em '+g[id]:''))}"><span class="sq">${I(ic)}</span><b>${nm}</b><small>${d}</small>${g[id]?'<i class="stamp">CONQUISTA</i>':p&&p[1]>1?`<span class="apb"><i style="width:${Math.round(p[0]/p[1]*100)}%"></i><u>${id=='reg'?p[0]+'%':p[0]+' de '+p[1]}</u></span>`:''}</div>`}).join('')}</div>
     <button data-s="${me<0?'title':'close'}" class="end sec">Voltar</button>`);diary('achs',1)}
 // ---------- diário de campanha: um só livro de couro com marcadores na lateral ----------
 const DIARY=[['camp','flag','Campanha',()=>showCampaign()],['army','swords','Exército',()=>showArmy()],['cou','house','Conselho',()=>showCouncil()],['dip','shield','Diplomacia',()=>showDip(window.dipF??-1)],

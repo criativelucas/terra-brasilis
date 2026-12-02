@@ -143,9 +143,7 @@ function draw(){
     x.textAlign='left'}
   x.textBaseline='top';x.textAlign='left'; // as plaquinhas medem o texto pelo topo
   tags=[];
-  if(marching)adj[sel].forEach(j=>{route(sel,j,owner[j]==me?'#7fd0ff':'#ff5a48',.86);const o=oddsC[j];if(!o)return; // chance de vitória em cada rota de ataque
-    const[ax,ay]=proj(...px(sel)),[tx,ty]=proj(...px(j)),mx=ax+(tx-ax)*.6,my=ay+(ty-ay)*.6,t=`~${Math.round(o[0]*100)}%`,col=o[0]>.65?'#2f8a4a':o[0]>.35?'#b8891f':'#b3312a';
-    x.font=FONT(10);const w=Math.ceil(x.measureText(t).width)+10;x.fillStyle='#22140c';x.fillRect(mx-w/2-2,my-11,w+4,22);x.fillStyle=col;x.fillRect(mx-w/2,my-9,w,18);x.fillStyle='#fff';x.textAlign='center';x.fillText(t,mx,my-8);x.textAlign='left'});
+  if(marching)adj[sel].forEach(j=>route(sel,j,owner[j]==me?'#7fd0ff':'#ff5a48',.86)); // rotas agora; a chance de cada uma vai depois das placas, num ponto livre da rota
   const LB=labelOffsets();
   S.map((_,i)=>i).sort((a,b)=>S[b][3]-S[a][3]).forEach(i=>{
     if(intro&&revealAt[i]>now-intro)return;
@@ -176,6 +174,11 @@ function draw(){
     if(dg_){const ax=ix0+(fort[i]?fort[i]*9+2:0),ay=fb+(LH-14)/2,on=CFG.calm||Math.floor(now/400)%2;x.fillStyle='#22140c';x.beginPath();x.moveTo(ax+6,ay-2);x.lineTo(ax+14,ay+14);x.lineTo(ax-2,ay+14);x.fill(); // em perigo
       x.fillStyle=on?'#ff3b30':'#b3312a';x.beginPath();x.moveTo(ax+6,ay+1);x.lineTo(ax+12,ay+12);x.lineTo(ax,ay+12);x.fill();x.fillStyle='#fff';x.fillRect(ax+5,ay+4,2,5);x.fillRect(ax+5,ay+10,2,2)}
     tags.push([Math.min(rx,bx-2),by,w+3,by0-by+28+(TS-10),i])});
+  if(marching){const odd=[];adj[sel].forEach(j=>{const o=oddsC[j];if(!o)return; /* chance de vitória: anda pela rota até achar um ponto que não cubra placa nem outra chance */
+      const[ax,ay]=proj(...px(sel)),[tx,ty]=proj(...px(j)),t=`~${Math.round(o[0]*100)}%`,col=o[0]>.65?'#2f8a4a':o[0]>.35?'#b8891f':'#b3312a';x.font=FONT(10);const w=Math.ceil(x.measureText(t).width)+10,
+        hit=(mx,my)=>[...tags,...odd].some(([X,Y,W,H])=>mx+w/2+2>X&&mx-w/2-2<X+W&&my+11>Y&&my-11<Y+H);
+      let mx=ax+(tx-ax)*.55,my=ay+(ty-ay)*.55;for(const f of[.55,.45,.65,.38,.72,.3,.8]){const qx=ax+(tx-ax)*f,qy=ay+(ty-ay)*f;if(!hit(qx,qy)){mx=qx;my=qy;break}}
+      odd.push([mx-w/2-2,my-11,w+4,22]);x.fillStyle='#14101c';x.fillRect(mx-w/2-2,my-11,w+4,22);x.fillStyle=col;x.fillRect(mx-w/2,my-9,w,18);x.fillStyle='#fff';x.textAlign='center';x.fillText(t,mx,my-8);x.textAlign='left'})}
   if(mfx){const p=(now-mfx.start)/700,[ax,ay]=proj(...px(mfx.a)),[bx,by]=proj(...px(mfx.b)),sp=sprite({type:'inf',sk:'T'},me,true,Math.floor(now/90)%2); // tropa marchando entre estados seus
     if(p<1)x.drawImage(sp,ax+(bx-ax)*p-26,ay+(by-ay)*p-44-Math.abs(Math.sin(p*18))*5,52,48)}
   if(aiShow){const T=now-aiShow.start,dur=aiShow.dur;

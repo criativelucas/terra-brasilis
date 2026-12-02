@@ -241,8 +241,13 @@ cv.addEventListener('mouseleave',()=>{hov=-1;$('tip').hidden=true;if(B){B.hov=nu
 
 // ---------- menu de comando ao lado da unidade ou do estado, como nos táticos de console ----------
 const cmdEl=$('cmd');
+const CMDI={march:['swords','M'],rec:['up','R'],fort:['shield','F'],port:['anchor',''],mdip:['scroll',''],mclose:['close','Esc'],mtgt:['swords',''],enc:['scroll',''],
+  batk:['aim',''],bburn:['warn',''],bladder:['up',''],bdrop:['down',''],bpow:['star',''],brally:['swords',''],bwait:['check','W'],bcancel:['undo','Esc']}; // ícone e atalho de cada ação dos menus
 function openCmd(items,cx,cy,first,head){ /* items: [rótulo, ação, atributos, indisponível, ajuda]; head: título do menu */
-  cmdEl.innerHTML=(head?`<div class="ch">${head}</div>`:'')+items.map(([l,a,ex='',dis,h=''])=>`<button data-a="${a}" ${ex} class="${dis?'off':''}" aria-disabled="${!!dis}" data-tip="${esc(h)}" data-help="${esc(h)}">${l}</button>`).join('');
+  /* cada ação com ícone, custo e atalho alinhados à direita; a principal (a primeira disponível, ou a pedida) em dourado */
+  const pri=(items.find(q=>q[1]==first&&!q[3])||items.find(q=>!q[3]&&!/close|cancel/.test(q[1])))?.[1];
+  cmdEl.innerHTML=(head?`<div class="ch">${head}</div>`:'')+items.map(([l,a,ex='',dis,h=''])=>{const[ic,key]=CMDI[a]||['play',''],m=l.match(/^(.*?)<small>(.*)<\/small>$/),nm=m?m[1]:l,c=m?m[2]:'';
+    return`<button data-a="${a}" ${ex} class="${dis?'off':''}${a==pri?' pri':''}${/close|cancel/.test(a)?' quiet':''}" aria-disabled="${!!dis}" data-tip="${esc(h)}" data-help="${esc(h)}"><span class="ci">${I(ic)}</span><span class="cn">${nm}</span>${c?`<small class="cc">${c}</small>`:''}${key?`<kbd>${key}</kbd>`:''}</button>`}).join('');
   if(cmdEl.parentNode!==document.body)document.body.appendChild(cmdEl); // fora do palco: no celular fica por cima da ficha
   cmdEl.hidden=false;const k=cv.clientWidth/cvW(),w=cmdEl.offsetWidth,h=cmdEl.offsetHeight;
   let L=cx*k+14,T=cy*k-h/2;if(L+w>cv.clientWidth-6)L=cx*k-w-14;
@@ -372,11 +377,11 @@ $('bar').addEventListener('click',e=>{if(e.target.closest('[data-a=market]')){sf
 const relTxt=f=>pact[f]>turn?(ally[f]>turn?'aliado':`pacto até o turno ${pact[f]}`):angry[f]>turn?'hostil':'sem acordo';
 function fit(){const mapOn=!B&&!HQ,ph=innerWidth<=900,bd=document.body;bd.classList.toggle('mapv',mapOn);
   bd.classList.add('full');bd.classList.toggle('phone',ph);
-  RS=ph?2:!B?Math.min(2,Math.max(1,devicePixelRatio||1)):1; /* mapa na resolução real da tela (retina nítida); no celular o canvas desenha em dobro */
+  RS=ph?2:Math.min(2,Math.max(1,devicePixelRatio||1)); /* mapa, quartel e batalha na resolução real da tela (retina nítida); no celular o canvas desenha em dobro */
   const w=Math.round(Math.min(3200,innerWidth*RS)),h=Math.round(Math.min(3400,innerHeight*RS));
   if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h;x.imageSmoothingEnabled=false;mapRefit();rKey='';
     if(B)camClamp(B.cam)}
-  VX=0;VY=0;VW=cv.width;VH=cv.height;cv.style.width=cv.style.height='100%'}
+  VX=0;VY=0;VW=cv.width/RS;VH=cv.height/RS;cv.style.width=cv.style.height='100%'} // janela da batalha em pixels de tela
 addEventListener('resize',fit);
 function otherCmd(i){const f=owner[i],nb=adj[i].some(j=>owner[j]==me),[px0,py0]=proj(...px(i));
   openCmd([['Diplomacia','mdip',`data-f="${f}"`,!nb,nb?`Pactos, alianças e tributos com ${S[f][4]}`:'Só dá para negociar com quem faz fronteira com você'],
@@ -389,7 +394,7 @@ function showDip(f){coach('dip','Pacto evita ataques; aliança também manda ref
   if(f<0)return scr('<h2>Diplomacia</h2><p class="c">Nenhum rival faz fronteira com você.</p><button data-s="close" class="end sec">Fechar</button>');
   const tot=o=>owner.reduce((a,q,i)=>a+(q==o?troops[i]:0),0),rv=ally[f]>turn?95:pact[f]>turn?72:angry[f]>turn?12:betray>turn?20:45,
     st=ally[f]>turn?`Aliados até o turno ${ally[f]}`:pact[f]>turn?`Pacto até o turno ${pact[f]}`:angry[f]>turn?'Hostil: recusou um tributo':betray>turn?'Desconfia de você: traiu um pacto':'Vizinhos sem acordo',
-    fig=(o,side)=>`<figure class="ldr ${side}"><img src="${face[o]}" alt=""><figcaption><b>${S[o][4]}</b><small>${o==me?S[o][7]:`<i data-help="${esc(tempOf(o)[1])}">${tempOf(o)[0]}</i>`}</small><span>${nOwn(o)} ${nOwn(o)==1?TW1:TW} · ${tot(o)} tropas · +${income(o)} ouro</span></figcaption></figure>`,
+    fig=(o,side)=>`<figure class="ldr ${side}${heroOf(o)?' hh':''}">${heroOf(o)?`<img class="lh" src="${heroOf(o)}" alt="">`:`<img src="${face[o]}" alt="">`}<figcaption><b>${S[o][4]}</b><small>${o==me?S[o][7]:`<i data-help="${esc(tempOf(o)[1])}">${tempOf(o)[0]}</i>`}</small><span>${nOwn(o)} ${nOwn(o)==1?TW1:TW} · ${tot(o)} tropas · +${income(o)} ouro</span></figcaption></figure>`,
     mb=border(f),their=[...new Set(mb.flatMap(i=>adj[i]).filter(j=>owner[j]==f))],k=fs.indexOf(f),
     deal=(dk,n,d,dur)=>{const why=dipState(dk,f),c=dipCost(dk,f),on=why&&/vigor|Incluso/.test(why);
       return`<div class="dcard ${on?'on':why?'no':''}"><span class="di">${I(dk=='ally'?'shield':'scroll')}</span><div class="tb"><b>${n}</b><small>${d} · ${dur} turnos</small></div>${on?`<span class="st ok">${I('check')}${why}</span>`:why=='Ouro insuficiente'?`<span class="st no">Faltam ${c-gold[me]} ouro<small>custa ${c}</small></span>`:why?`<span class="st no">${why}</span>`:`<button data-s="dipx" data-k="${dk}" data-f="${f}" class="buy">Propor<small>${c} ouro</small></button>`}</div>`};
@@ -416,7 +421,7 @@ cv.addEventListener('pointerdown',e=>{if(!B||e.button>0)return;ptrs.set(e.pointe
   const[px,py]=bPt(e);if(inView(px,py)&&!hudAt(e))drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,cx:B.cam.tx,cy:B.cam.ty,moved:false}});
 cv.addEventListener('pointermove',e=>{if(!B)return;if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.clientX,e.clientY]);
   if(pinch&&ptrs.size==2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),[mx,my]=bPt({clientX:(a[0]+b[0])/2,clientY:(a[1]+b[1])/2});camZoom(pinch.z*d/pinch.d/B.cam.tz,mx,my);dragEat=Date.now()+300;return}
-  if(!drag||drag.id!=e.pointerId)return;const k=cv.width/cv.getBoundingClientRect().width,dx=(e.clientX-drag.sx)*k,dy=(e.clientY-drag.sy)*k;
+  if(!drag||drag.id!=e.pointerId)return;const k=cvW()/cv.getBoundingClientRect().width,dx=(e.clientX-drag.sx)*k,dy=(e.clientY-drag.sy)*k;
   if(!drag.moved&&Math.hypot(dx,dy)<9)return;drag.moved=true;$('tip').hidden=true;const c=B.cam;c.tx=drag.cx-dx/c.z;c.ty=drag.cy-dy/c.z;camClamp(c);c.x=c.tx;c.y=c.ty});
 const ptrEnd=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(drag&&drag.id==e.pointerId){if(drag.moved)dragEat=Date.now()+80;
   drag=null}};

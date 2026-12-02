@@ -8,7 +8,7 @@ function talk(lines,then){ /* lines: [[índice do líder ou -1 para narrador, te
   talkCur={lines,k:0,then,c:0,full:''};$('talk').hidden=false;document.body.classList.add('talking');
     /* a ficha some durante a fala */$('tut').hidden=true;$('tutPtr').hidden=true;closeCmd();talkShow()}
 function talkShow(){const T=talkCur,[f,txt]=T.lines[T.k],el=$('talk'),side=f<0?'nar':T.k%2?'r':'l';
-  el.innerHTML=`<div class="tbox ${side}">${f>=0?`<img class="tp" src="${face[f]}" alt=""><b class="tn">${S[f][4]}</b>`:''}<p class="tt"></p><i class="tc">▼</i></div><small class="tskip">Clique ou Enter para seguir · Esc pula</small>`;
+  el.innerHTML=`<div class="tbox ${side}${f>=0&&heroOf(f)?' hh':''}">${f>=0?(heroOf(f)?`<img class="tph" src="${heroOf(f)}" alt="">`:`<img class="tp" src="${face[f]}" alt="">`)+`<b class="tn">${S[f][4]}</b>`:''}<p class="tt"></p><i class="tc">▼</i></div><small class="tskip">Clique ou Enter para seguir · Esc pula</small>`;
   const p=el.querySelector('.tt');T.full=txt;T.c=0;clearInterval(T.iv);sfx.page();
   if(CFG.calm){T.c=txt.length;p.textContent=txt;return}
   T.iv=setInterval(()=>{T.c+=2;p.textContent=txt.slice(0,T.c);if(T.c>=txt.length)clearInterval(T.iv)},18)}
@@ -121,6 +121,6 @@ function histOpts(i,title,n,mine){const f=owner[i],X=S[i][1],rev=REVOLTA.test(ti
     ['Ficar de fora',`${X} ganha +${n} tropas`,0,()=>troops[i]+=n]];
   return[['Mandar uma embaixada',`−3 ouro, pacto de 4 turnos com ${S[f][4]}`,3,()=>{troops[i]+=n;pact[f]=Math.max(pact[f]||0,turn+4)}],['Ficar de fora',`${X} ganha +${n} tropas`,0,()=>troops[i]+=n]]}
 function showHist(title,txt,i,ch){window.HEV={ch,title,i};const fx=t=>t.split(/,\s*/).map(q=>`<span class="${/[−-]|perde|hostil/.test(q)?'bad':'good'}">${q}</span>`).join('');
-  scr(`<h2>${title}</h2><div class="evh"><span class="medal1">${I('scroll')}</span><div><p>${txt}</p><small>${S[i][1]}, ${owner[i]==me?'sob o seu governo':'sob '+S[owner[i]][4]}. Ouro em caixa: ${gold[me]}</small></div></div><div class="evo">`+
+  scr(`<h2>${title}</h2>${evBanner(sceneOf(i),owner[i]==me?me:owner[i])}<div class="evh"><span class="medal1">${I('scroll')}</span><div><p>${txt}</p><small>${S[i][1]}, ${owner[i]==me?'sob o seu governo':'sob '+S[owner[i]][4]}. Ouro em caixa: ${gold[me]}</small></div></div><div class="evo">`+
     ch.map(([nm,ef,c],k)=>`<button data-s="hev-${k}" class="${gold[me]<c?'off':''}" ${gold[me]<c?'disabled':''}><b>${nm}</b><span class="fx">${fx(ef)}</span>${gold[me]<c?`<small>faltam ${c-gold[me]} ouro</small>`:''}</button>`).join('')+'</div>');
       $('card').classList.add('scroll')}

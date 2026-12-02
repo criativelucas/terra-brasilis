@@ -1971,3 +1971,55 @@ input[type=range]::-webkit-slider-thumb{border-radius:3px!important;transform:ro
 .tst span,.tst span.pips{border-color:#c9a96b!important;background:#f3ead4!important;color:#4a3a1a!important}
 .at i{background:#e2dccd!important;border:1px solid #c9a96b!important}.at i u{background:linear-gradient(180deg,#f6d77c,#c8952f)!important}
 select{background-color:#fefcf7!important;color:var(--nv)!important;border:1px solid #b99a5e!important;border-radius:4px!important}
+/* histórias e eventos com arte: faixa com a cena pintada e o líder em pé; diálogo com o meio-corpo sobre a caixa; diplomacia frente a frente */
+.evb{position:relative;height:150px;margin:-4px -4px 10px;border:2px solid #d8bb78;border-radius:4px;box-shadow:0 0 0 2px #141a2b;background-size:cover;background-position:center 62%;image-rendering:pixelated;overflow:hidden}
+.evb::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,240,200,0) 45%,rgba(20,16,30,.4))}
+.evb .evp{position:absolute;bottom:-60px;width:180px;height:240px;background-size:180px 240px;background-repeat:no-repeat;image-rendering:pixelated;z-index:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.evb.r .evp{right:14px}.evb.l .evp{left:14px;transform:scaleX(-1)}
+#card .evh .medal1{display:none}#card .evb+.evh{padding-top:0}
+.tbox.hh{min-height:96px}
+.tbox.hh .tph{position:absolute;bottom:calc(100% - 56px);left:-6px;width:210px;height:280px;image-rendering:pixelated;object-fit:contain;object-position:bottom;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5));pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 75%,transparent 100%);mask-image:linear-gradient(180deg,#000 75%,transparent 100%);animation:heroIn .35s ease-out both}
+.tbox.r.hh .tph{left:auto;right:-6px;transform:scaleX(-1)}
+.tbox.hh .tt{margin-left:200px}.tbox.r.hh .tt{margin-left:0;margin-right:200px}
+.tbox.hh .tn{left:212px!important;top:-34px!important}.tbox.hh .tt{padding-top:4px}.tbox.r.hh .tn{left:auto!important;right:212px!important}
+@media (max-width:900px){.tbox.hh .tph{width:140px;height:186px}.tbox.hh .tt{margin-left:130px}.tbox.r.hh .tt{margin-right:130px}.tbox.hh .tn{left:142px!important}}
+.ldr.hh{overflow:hidden}.ldr .lh{width:100%;max-width:180px;height:200px!important;aspect-ratio:auto!important;object-fit:cover;object-position:top;background:radial-gradient(ellipse 70% 50% at 50% 100%,rgba(255,236,180,.45),rgba(255,236,180,0) 70%)!important;image-rendering:pixelated;-webkit-mask-image:linear-gradient(180deg,#000 80%,transparent);mask-image:linear-gradient(180deg,#000 80%,transparent)}
+.ldr.them .lh{transform:scaleX(-1)}
+@keyframes heroIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* menus de comando (estado no mapa, unidade na batalha): cabeçalho azul com nome e números, linha por ação com ícone, custo e atalho; a ação principal em dourado */
+#cmd{border-width:10px!important;padding:0!important;min-width:250px;overflow:hidden}
+#cmd .ch{display:flex;flex-direction:column;gap:1px;margin:0 0 4px;padding:8px 12px 9px;background:linear-gradient(180deg,#4a5880,#2b3650);border-bottom:2px solid #d8bb78}
+#cmd .ch b{font:700 18px/1.15 var(--tit)!important;color:#fff3d0!important;text-shadow:0 2px 0 #141a2b!important}#cmd .ch span{font:600 12.5px var(--ui)!important;color:#d9cfb6!important}
+#cmd>button{display:grid!important;grid-template-columns:26px 1fr auto auto;align-items:center;column-gap:8px;width:calc(100% - 8px);margin:0 4px 3px;padding:7px 8px!important;min-height:0;text-align:left;border:1px solid transparent!important;border-radius:4px!important;background:none!important;box-shadow:none!important;color:var(--nv)!important;font:700 15px var(--ui)!important}
+#cmd>button .ci{display:grid;place-items:center;width:26px;height:26px;transform:rotate(45deg);border-radius:3px;background:linear-gradient(135deg,#56658e,#2b3650);border:1px solid #d8bb78}
+#cmd>button .ci .ico{transform:rotate(-45deg);width:15px;height:15px;margin:0}
+#cmd>button .cn{min-width:0}#cmd>button .cc{font:700 12.5px var(--ui);color:#8e6420;white-space:nowrap}
+#cmd>button kbd{font:700 12px var(--ui);min-width:20px;padding:1px 5px;text-align:center;border:1px solid #c9a96b;border-bottom-width:2px;border-radius:3px;background:#fefcf7;color:#4a4c5c}
+#cmd>button:hover:not(.off),#cmd>button:focus-visible{background:#fff!important;border-color:#c9a96b!important;box-shadow:inset 3px 0 0 #d8bb78!important;outline:none}
+#cmd>button.pri{background:linear-gradient(180deg,#f6d77c,#d9a640)!important;border-color:#a8731e!important;color:#2a1a08!important}
+#cmd>button.pri .ci{background:linear-gradient(135deg,#fff1c4,#d8bb78);border-color:#8e6420}#cmd>button.pri .cc{color:#4a3210}
+#cmd>button.pri:hover:not(.off){background:linear-gradient(180deg,#f9e094,#e2b04c)!important}
+#cmd>button.quiet{margin-top:4px;border-top:1px dashed rgba(201,169,107,.6)!important;border-radius:0!important;color:#5a5c6c!important;font-weight:600!important}#cmd>button.quiet .ci{background:#e2dccd;border-color:#c9a96b}
+#cmd>button.off{opacity:.5}
+/* crônica: filtros por tipo, linha do tempo com ícone em losango, data pequena, novo em losango dourado */
+.lfilt{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:2px 0 8px}
+.lfilt button{display:inline-flex;align-items:center;gap:5px;min-height:0;padding:4px 10px;border-radius:4px!important;font:700 13px var(--ui)!important;background:linear-gradient(180deg,#fefcf7,#eee6d4)!important;color:var(--nv)!important;border:1px solid #b99a5e!important;box-shadow:none!important}
+.lfilt button .ico{width:15px;height:15px;margin:0}.lfilt button small{font:700 12px var(--ui);color:#8e6420}
+.lfilt button.on{background:linear-gradient(180deg,#4a5880,var(--nv))!important;color:#f6efdc!important;border-color:var(--gd)!important}.lfilt button.on small{color:#f6d77c}
+.tline2{position:relative;display:flex;flex-direction:column;gap:2px;padding-left:4px}
+.tline2::before{content:'';position:absolute;left:16px;top:8px;bottom:8px;width:2px;background:linear-gradient(180deg,#d8bb78,rgba(216,187,120,.2))}
+.tline2 .lg{position:relative;display:grid;grid-template-columns:26px 1fr auto;align-items:center;column-gap:10px;margin:0;padding:5px 6px 5px 0;border-bottom:1px dashed rgba(201,169,107,.35)}
+.tline2 .li{display:grid;place-items:center;width:22px;height:22px;margin-left:2px;transform:rotate(45deg);border-radius:3px;background:linear-gradient(135deg,#56658e,#2b3650);border:1px solid #d8bb78;z-index:1}
+.tline2 .li .ico{transform:rotate(-45deg);width:13px;height:13px;margin:0}
+.tline2 .k-bat .li{background:linear-gradient(135deg,#d9665a,#8e2219)}.tline2 .k-ach .li{background:linear-gradient(135deg,#f6d77c,#a8731e)}.tline2 .k-eco .li{background:linear-gradient(135deg,#7bc37f,#2c6a34)}
+.tline2 .lt{font:600 14px/1.3 var(--ui);color:#2a2f3e;min-width:0}.tline2 .lt small{display:block;font:700 12px var(--ui);color:#8e6420}
+.tline2 .lg em{font:800 12px var(--ui);font-style:normal;color:#2a1a08;padding:2px 7px;background:linear-gradient(180deg,#f6d77c,#d9a640);border:1px solid #a8731e;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%)}
+.tline2 .lg.nw .lt{color:#141a2b;font-weight:700}
+.pnav .pc{font:700 13px var(--ui);color:#4a4c5c;align-self:center;padding:0 6px}
+.pg .pn{display:none}
+/* conquistas: ícone próprio; faltando, ícone apagado e barra de progresso */
+.ach:not(.on) .sq{background:linear-gradient(180deg,#e2dccd,#cfc6b0)!important;border-color:#b9ab8a!important}.ach:not(.on) .sq .ico{filter:grayscale(1) brightness(.55) opacity(.6)}
+.ach.on .sq{background:linear-gradient(180deg,#f6d77c,#c8952f)!important;border-color:#8e6420!important}
+.ach .apb{position:relative;display:block;height:17px;margin-top:4px;border-radius:3px;background:#e2dccd;border:1px solid #c9a96b;overflow:hidden}
+.ach .apb i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,#8fb6e6,#4f7fc0)}
+.ach .apb u{position:relative;display:block;text-align:center;font:700 12px/15px var(--ui);text-decoration:none;color:#1f2740}

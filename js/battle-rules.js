@@ -48,7 +48,7 @@ const KIND={campo:['Batalha campal','Campo aberto: derrube o comandante inimigo.
 const sight=()=>B.kind=='emboscada'?3:B.night?4:0; // alcance da vista: neblina da emboscada ou noite
 const seen=u=>!sight()||u.side==B.ps||B.units.some(v=>v.side==B.ps&&v.hp>0&&dist(u,v)<=sight());
 // ---------- câmera: o campo é maior que a janela; arrasta, aproxima e segue as ações ----------
-const bPt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+const bPt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cvW()/r.width,(e.clientY-r.top)*cvH()/r.height]};
 const inView=(px,py)=>px>=VX&&py>=VY&&px<VX+VW&&py<VY+VH;
 /* vista isométrica: o mundo (casas de CS px) vira losangos; a câmera anda nesse espaço projetado */
 const IA=.75,IB=.375,ITOP=70,isoW=()=>(GW+GH)*CS*IA,isoH=()=>(GW+GH)*CS*IB+ITOP+56,
@@ -73,7 +73,7 @@ const zMin=()=>Math.min(1,VW/isoW(),VH/isoH()); // afastado ao máximo: o campo 
 function camClamp(c){const z=c.tz=Math.max(zMin(),Math.min(1.6,c.tz)),w=VW/z,h=VH/z,WW=isoW(),WH=isoH();
   const[L,T,R,Bt]=typeof bSafe=='function'?bSafe():[VX,VY,VX+VW,VY+VH]; // campo menor que a tela: centraliza na área que os painéis não cobrem
   c.tx=w>=WW?WW/2-((L+R)/2-VX)/z:Math.max(0,Math.min(WW-w,c.tx));c.ty=h>=WH?WH/2-((T+Bt)/2-VY)/z:Math.max(0,Math.min(WH-h,c.ty))}
-const bSafe=()=>VX?[VX,VY,VX+VW,VY+VH]:phoneUI()?[0,118,VW,VH-(innerHeight*.42+12)*RS]:(bPan?[16,118,VW-(compactUI()?340:420),VH-30]:[B?.selU||B?.peek||B?.prep?320:16,170,VW-16,VH-150]); // tela cheia: área que o placar e a ficha não cobrem
+const bSafe=()=>VX?[VX,VY,VX+VW,VY+VH]:phoneUI()?[0,118,VW,VH-(innerHeight*.42+12)]:(bPan?[16,118,VW-(compactUI()?340:420),VH-30]:[B?.selU||B?.peek||B?.prep?320:16,170,VW-16,VH-150]); // tela cheia: área que o placar e a ficha não cobrem
 function camTo(gx,gy,z){const c=B.cam,[L,T,R,Bt]=bSafe();if(z)c.tz=z;c.tz=Math.max(zMin(),Math.min(1.6,c.tz));
   const[vx,vy]=isoP((gx+.5)*CS,(gy+.5)*CS);c.tx=vx-((L+R)/2-VX)/c.tz;c.ty=vy-((T+Bt)/2-VY)/c.tz;camClamp(c)}
 function camZoom(f,px=VX+VW/2,py=VY+VH/2){const c=B.cam,wx=(px-VX)/c.tz+c.tx,wy=(py-VY)/c.tz+c.ty;c.tz*=f;

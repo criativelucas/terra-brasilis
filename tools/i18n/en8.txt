@@ -24,3 +24,7 @@ Tropas paradas aqui => Troops stationed here
 Ouro por turno vindo daqui => Gold per turn from here
 Vai até => Go to
 no mapa => on the map
+Tudo => All
+Outros => Other
+Páginas anteriores => Previous pages
+Próximas páginas => Next pages

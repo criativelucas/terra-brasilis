@@ -240,7 +240,7 @@ function clashBG(u){ /* cenário da cena de combate: a pintura do lugar, com noi
   if(B.night)R(0,0,W,H,'rgba(10,20,60,.32)');else if(B.wx!='rain')R(0,0,W,hz,'rgba(255,200,120,.06)');
   return B.cbgs[key]=c}
 function drawClash(now){ // faixa de cinema: cenário, os dois regimentos, bustos nos cantos e o placar embaixo. Tempos: ataque .10–.34, revide .56–.80
-  const c=B.clash,p=(now-c.start)/c.dur,cw=cv.width,ch=cv.height;
+  const c=B.clash,p=(now-c.start)/c.dur,cw=cvW(),ch=cvH();
   const L_=c.a.side==0?c.a:c.t,R_=L_==c.a?c.t:c.a; /* quem é do lado 0 fica à esquerda, como no mapa */
   const pw=cw,ph=Math.min(cw*.42,ch*.76),U=Math.min(pw/1200,ph/520),inA=Math.min(1,p/.07),outA=p>.93?Math.max(0,1-(p-.93)/.07):1,al=Math.min(inA,outA),
     op=1-(1-al)**3; /* a faixa abre do meio para fora e fecha no fim */
@@ -541,11 +541,12 @@ function isoProp(gx,gy,t,e,now){x.save();x.setTransform(B.cm);const[X,Y0]=isoP(g
 function isoTrees(gx,gy,h,e,now){x.save();x.setTransform(B.cm);const tk=B.bio.tree,n=GOBJ[tk].rs.length,s=tk=='jungle'||tk=='pine'?.8:tk=='cactus'?.85:.9,sw=CFG.q?Math.round(Math.sin(now/650+gx*.9+gy*1.7)*1.4):0; /* três árvores por casa de mata, a de trás primeiro */
   [[.22,.3,h%n,s,h&8],[.78,.34,(h>>3)%n,s*.92,h&64],[.5,.78,(h>>4)%n,s*1.05,h&16]].forEach(([fx,fy,i,sc,fl])=>{const[X,Y]=isoP((gx+fx)*CS,(gy+fy)*CS);objDraw(x,tk,i,X+sw,Y+6-e,sc,fl)});x.restore()}
 function drawBattle(){
-  const now=Date.now(),s=B.selU,ps=B.ps,cw=cv.width;
-  {const bgr=x.createRadialGradient(cw/2,cv.height*.4,40,cw/2,cv.height*.4,cv.width*.8);bgr.addColorStop(0,mixc(B.bio.gd,'#0c0a07',.55));bgr.addColorStop(1,mixc(B.bio.gd,'#0c0a07',.82)); /* fora do campo: o chão do bioma escurecido, não preto */
-    x.fillStyle=bgr;x.fillRect(0,0,cw,cv.height)}x.textBaseline='top';
+  x.setTransform(RS,0,0,RS,0,0); /* a batalha pensa em pixels de tela e desenha em RS vezes mais (retina nítida) */
+  const now=Date.now(),s=B.selU,ps=B.ps,cw=cvW();
+  {const bgr=x.createRadialGradient(cw/2,cvH()*.4,40,cw/2,cvH()*.4,cvW()*.8);bgr.addColorStop(0,mixc(B.bio.gd,'#0c0a07',.55));bgr.addColorStop(1,mixc(B.bio.gd,'#0c0a07',.82)); /* fora do campo: o chão do bioma escurecido, não preto */
+    x.fillStyle=bgr;x.fillRect(0,0,cw,cvH())}x.textBaseline='top';
   const ent=Math.min(1,(now-B.t0)/550),es=1+.3*Math.pow(1-ent,2); // entrada: o campo cresce e clareia
-  x.save();if(es>1){x.translate(cw/2,cv.height/2);x.scale(es,es);x.translate(-cw/2,-cv.height/2)}
+  x.save();if(es>1){x.translate(cw/2,cvH()/2);x.scale(es,es);x.translate(-cw/2,-cvH()/2)}
   B.hud=[];
   camStep(now);x.save();x.beginPath();x.rect(VX,VY,VW,VH);x.clip();x.fillStyle='#120c10';x.fillRect(VX,VY,VW,VH);const T0=x.getTransform();
     /* janela da câmera */
@@ -710,7 +711,7 @@ function drawBattle(){
   if(B.phase)phaseDraw(now);
   x.restore();
   if(B.cut){const T=now-B.cut.start;if(T>1700)B.cut=null;else{ // entrada do líder: campo escurece, faixa diagonal na cor da facção, rosto grande entra pela direita
-    const a=Math.min(1,T/200,(1700-T)/250),sl=T<260?1-T/260:T>1450?-(T-1450)/250:0,f=B.cut.f,ch=cv.height,cy=ch/2+20,h0=180,top=cy-h0/2;
+    const a=Math.min(1,T/200,(1700-T)/250),sl=T<260?1-T/260:T>1450?-(T-1450)/250:0,f=B.cut.f,ch=cvH(),cy=ch/2+20,h0=180,top=cy-h0/2;
     x.save();x.fillStyle=`rgba(12,6,10,${.62*a})`;x.fillRect(0,0,cw,ch);x.globalAlpha=a;
     x.fillStyle='#1a1220';x.beginPath();x.moveTo(-20,top+34);x.lineTo(cw+20,top-6);x.lineTo(cw+20,top+h0+6);
       x.lineTo(-20,top+h0+46);x.fill();
@@ -724,7 +725,7 @@ function drawBattle(){
       x.fillText(S[f][4],62-sl*360,cy+24);
     x.font=FONT(8);x.fillStyle='#e8dcc0';x.fillText(POW[B.cut.k][1],62-sl*360,cy+52,cw-380);x.restore()}}
   {const on=!!(B.clash&&now<B.clash.until);if(on)drawClash(now);if(on!=document.body.classList.contains('clashing'))document.body.classList.toggle('clashing',on)} // na luta, os painéis da tela somem
-  if(ent<1){x.fillStyle=`rgba(0,0,0,${1-ent})`;x.fillRect(0,0,cw,cv.height)}}
+  if(ent<1){x.fillStyle=`rgba(0,0,0,${1-ent})`;x.fillRect(0,0,cw,cvH())}x.setTransform(1,0,0,1,0,0)}
 const ICON=new Map, icon=(type,f,mine,ldr)=>{const k=[type,f,mine,ldr].join(); // sprite como imagem para os painéis
   if(!ICON.has(k))ICON.set(k,sprite({type,ld:ldr,sk:L[f][0]},f,mine,0).toDataURL());return ICON.get(k)};
 
@@ -784,7 +785,7 @@ function foreChip(s,t){ /* prévia colada no alvo: quanto tira, vida antes → d
 const SNDI=new Image();
 function speedBtns(){ /* velocidade do turno inimigo, pular e som: botões em relevo como o resto da interface */
   const items=[[1,{spd:1}],[2,{spd:2}],[3,{spd:4}],...(B.busy&&!B.auto?[['Pular',{skip:1}]]:[]),['snd',{snd:1}]],H=30,Y=106,wOf=t=>t=='snd'?36:typeof t=='number'?22+t*9:62,
-    tw=items.reduce((a,[t])=>a+wOf(t)+6,0)-6;let X=Math.round(cv.width/2-tw/2+52);const X0=X;
+    tw=items.reduce((a,[t])=>a+wOf(t)+6,0)-6;let X=Math.round(cvW()/2-tw/2+52);const X0=X;
   x.save();x.textAlign='center';x.textBaseline='middle';x.imageSmoothingEnabled=false;if(!SNDI.src)SNDI.src=pxIcon('spk');
   for(const[t,a]of items){const w=wOf(t),on=a.spd==bFast,mute=a.snd&&!CFG.vol,top=a.skip?['#e0604c','#8e2219']:on?['#f2cf6a','#a8731e']:['#56658e','#1f2740']; /* azul do tema; o ativo, dourado */
     x.fillStyle='#141a2b';rr(x,X,Y+3,w,H,8);x.fill();x.fillStyle='#d8bb78';rr(x,X,Y,w,H,8);x.fill(); /* contorno dourado e base em relevo */
@@ -810,7 +811,7 @@ function miniDraw(){const mm=B.bg.mini,k=Math.min(150/GW,96/GH),w=GW*k,h=GH*k,X=
   {const cr=[[VX,VY],[VX+VW,VY],[VX+VW,VY+VH],[VX,VY+VH]].map(([sx,sy])=>{const[wx,wy]=unP(c.x+(sx-VX)/c.z,c.y+(sy-VY)/c.z);return[X+wx/CS*k,Y+wy/CS*k]});
     x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();cr.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.stroke();x.restore()}
   B.hud.push({x:X,y:Y,w,h,mini:1})}
-function phaseDraw(now){const P=B.phase,T=now-P.start,D=1300,cw=cv.width;if(T>D){B.phase=null;return} /* faixa de fase: entra pela esquerda, para, sai pela direita */
+function phaseDraw(now){const P=B.phase,T=now-P.start,D=1300,cw=cvW();if(T>D){B.phase=null;return} /* faixa de fase: entra pela esquerda, para, sai pela direita */
   const e=t=>1-Math.pow(1-t,3),inn=Math.min(1,T/220),out=T>D-280?(T-D+280)/280:0,off=(1-e(inn))*-cw+e(out)*cw,cy=VY+VH/2,h=92;
   x.save();x.fillStyle=`rgba(10,6,12,${.4*inn*(1-out)})`;x.fillRect(VX,VY,VW,VH);x.translate(off,0);
   x.fillStyle='#1a1220';x.beginPath();x.moveTo(-60,cy-h/2+8);x.lineTo(cw+60,cy-h/2-12);x.lineTo(cw+60,cy+h/2-4);

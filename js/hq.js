@@ -175,7 +175,7 @@ function renderHQ(){
   for(let a=1;a<11.5;a+=1.3)bx(a,15.2,0,.15,.15,5,WOOD);ln(iso(1,15.3,4),iso(11,15.3,4),'#7a4f26',1.4);
     ln(iso(1,15.3,2),iso(11,15.3,2),'#7a4f26',1.4);
   [[-1.5,13],[3.5,17],[8,17.5],[16,3],[17.5,8],[13.6,13.8]].forEach(([a,b],k)=>itree(g,a,b,k+5))}
-function drawHQ(){
+function drawHQ(){x.setTransform(1,0,0,1,0,0); // o quartel desenha direto nos pixels do canvas
   const now=Date.now(),zm=HQ.zoom,own=owner.map((o,i)=>o==me?i:-1).filter(i=>i>=0),fc=`hsl(${hue(me)},80%,50%)`,P=(a,b,z)=>iso(a,b,z);
   const cw=cv.width,ch=cv.height,hs=Math.min(cw/(cw<ch?640:810),ch/610);HQ.s=hs; /* em pé (celular), a maquete enche a largura */ /* a maquete cabe na tela; a grama cobre o resto */
   x.fillStyle='#1d2418';x.fillRect(0,0,cw,ch);x.save();x.translate(cw/2,ch/2);x.scale(hs,hs);x.translate(-HCX,-HCY);
