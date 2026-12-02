@@ -222,7 +222,7 @@ function showCampaign(){coach('camp','Cada medalha sobe de bronze a ouro; a gló
   REG.forEach(([n,st,b])=>{const k=st.filter(i=>owner[i]==me).length;M.push(['house',`Região ${n}`,k,st.length,`+${b} ouro/turno`,k>=st.length?3:k/st.length>=.5?2:k?1:0])});
   [['swords','Vitórias em batalha',stats.won,[3,10,25]],['star',`${TW[0].toUpperCase()+TW.slice(1)} conquistados`,stats.taken,[3,8,15]],['coin','Renda por turno',income(me),[10,20,35]]].forEach(([ic,t,v,T])=>{const lv=tier(v,T);M.push([ic,t,v,T[Math.min(2,lv)],lv>2?'nível máximo':`próximo: ${T[lv]}`,lv])});
   const glory=M.reduce((a,m)=>a+m[5],0),TN=['','bronze','prata','ouro'];
-  scr(`<div class="camp"><div class="cl"><img src="${face[me]}" alt=""><b>${S[me][4]}</b><small>${SCN[scn].n} · ${SCN[scn].y}</small>
+  scr(`<div class="camp"><div class="cl">${heroOf(me)?`<img class="clh" src="${heroOf(me)}" alt="">`:`<img src="${face[me]}" alt="">`}<b>${S[me][4]}</b><small>${SCN[scn].n} · ${SCN[scn].y}</small>
       <div class="glory" data-help="Glória: soma dos níveis das medalhas">★ ${glory}<span>glória</span></div><div class="glory st" data-help="Estrelas ganhas nas batalhas: vencer, perder pouco e vencer rápido">★ ${stats.stars||0}<span>estrelas em batalha</span></div><p class="hint">${goalTxt(scn,me)}</p>
       <p class="hint">Turno ${turn} · ${stats.won} vitórias · ${stats.lost} derrotas</p></div>
     <div class="cr"><h2>Campanha</h2><div class="crg"><div class="crm"><div class="medals">${M.map(([ic,t,v,mx,rw,lv])=>`<div class="medal t${lv}" data-help="${esc(`${t}: ${v}/${mx}${lv?` · ${TN[lv]}`:''}`)}"><div class="hx">${I(ic)}${lv?`<i>${'★'.repeat(lv)}</i>`:''}</div><b>${t}</b>${lv==3?'<i class="stamp"><b>✓</b>CUMPRIDO</i>':''}

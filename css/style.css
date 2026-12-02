@@ -1944,3 +1944,30 @@ input[type=range]::-webkit-slider-thumb{border-radius:3px!important;transform:ro
 @media (max-height:820px){.pgrid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))!important}}
 #hand .hhead{height:auto!important;min-height:38px;padding:4px 0}#hand .hhead b{font-size:19px!important;line-height:1.15!important}
 @media (min-width:901px){body.mapv #hand:not(.fan){left:auto!important;right:432px!important;transform:none!important;width:min(760px,calc(100vw - 470px))!important;min-width:0!important;max-width:none!important;bottom:104px!important}} /* gaveta entre os botões de baixo e a ficha do estado, sem passar por baixo dela */
+/* sem marrom: o resto do tema de madeira passa para o azul e dourado */
+.foes button.thr,.foes>span{border-color:#c9a96b!important;background:linear-gradient(180deg,#fefcf7,#eee6d4)!important;color:var(--nv)!important;box-shadow:0 1px 2px rgba(43,54,80,.2)!important}
+.foes button.thr.hot,.foes>span.hot{border-color:#c4553f!important;background:linear-gradient(180deg,#fff2ee,#fbe0d8)!important;color:#a3301f!important}
+.foes button.thr:hover{border-color:var(--gd)!important;background:#fff!important}
+.camp .cl{background:linear-gradient(180deg,#4a5880,#283252 70%,#1f2740)!important;border:2px solid #d8bb78!important;border-radius:6px!important;box-shadow:0 0 0 2px #141a2b,0 8px 16px rgba(0,0,0,.35)!important;overflow:hidden}
+.camp .cl img{border:2px solid #d8bb78;border-radius:4px;background:#1f2740!important}
+.camp .cl img.clh{width:150px!important;height:200px!important;border:0!important;background:radial-gradient(ellipse 70% 45% at 50% 90%,rgba(255,236,180,.45),rgba(255,236,180,0) 70%)!important;object-fit:contain;object-position:bottom;-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent);mask-image:linear-gradient(180deg,#000 70%,transparent);margin-bottom:-14px}
+.camp .cl>b{color:#fff3d0!important;font-family:var(--tit)!important;font-style:normal!important;text-shadow:0 2px 0 #141a2b!important}.camp .cl small,.camp .cl .hint{color:#d9cfb6!important}
+.pb,.stat .mor{background:#e2dccd!important;border:1px solid #c9a96b!important;box-shadow:inset 0 1px 2px rgba(43,54,80,.25)!important;border-radius:3px!important}
+.pb i,.stat .mor i{background:linear-gradient(180deg,#f6d77c,#c8952f)!important;border-radius:2px!important}
+.medal:not(.t1):not(.t2):not(.t3) .hx{background:linear-gradient(180deg,#56658e,#2b3650)!important}.medal .hx .ico{filter:none!important} /* sem nível: azul; bronze, prata e ouro continuam marcando o nível */
+.medal.t1 .hx{background:linear-gradient(180deg,#d89a5c,#9a5e2c)!important}.medal.t2 .hx{background:linear-gradient(180deg,#e6eaef,#9aa2ab)!important}.medal.t3 .hx{background:linear-gradient(180deg,#f6d77c,#c8952f)!important}
+.pnav button{background:linear-gradient(180deg,#4a5880,var(--nv))!important;border:1px solid var(--gd)!important;color:#f3ead4!important;border-radius:4px!important;box-shadow:0 2px 0 #141a2b!important}
+.pnav button:hover:not(:disabled){background:linear-gradient(180deg,#56658e,#2e3858)!important}
+.ach .sq{background:linear-gradient(180deg,#4a5880,var(--nv))!important;border:1px solid var(--gd)!important;border-radius:4px!important}
+.rel .rbar{background:linear-gradient(90deg,#c4553f,#d9cfb6 50%,#4f9a5a)!important;border:1px solid #c9a96b!important;border-radius:3px!important}
+.slot .th{background-color:rgba(43,54,80,.08)!important;background-image:repeating-linear-gradient(45deg,rgba(201,169,107,.25) 0 6px,transparent 6px 12px)!important;border:1px solid #c9a96b!important;color:#5a5c6c!important}
+#room .rhd{background:linear-gradient(180deg,#4a5880,#2b3650)!important;border-bottom:2px solid #d8bb78!important;color:#f6efdc!important;box-shadow:0 4px 10px rgba(0,0,0,.25)!important}
+#room .rhd h2{color:#fff3d0!important;-webkit-text-fill-color:#fff3d0!important;text-shadow:0 2px 0 #141a2b!important}#room .rhd small{color:#d9cfb6!important}#room .rhd .rg{color:#f6d77c!important}
+#room .rhd button.mini{background:linear-gradient(180deg,#fefcf7,#eee6d4)!important;color:var(--nv)!important;border:1px solid #b99a5e!important}
+.rtabs{flex-wrap:wrap;overflow:visible!important}
+.rtabs button{flex:1 1 calc(25% - 4px);min-width:0;min-height:44px!important;padding:3px 4px!important;flex-direction:column;justify-content:center;gap:2px!important;background:linear-gradient(180deg,#56658e,#2b3650)!important;border:1px solid rgba(216,187,120,.7)!important;border-radius:4px!important;color:#f3ead4!important;box-shadow:none!important;text-shadow:none!important;font:700 12px/1.1 var(--ui)!important}
+.rtabs button span{display:block!important;text-align:center;white-space:normal}.rtabs button.on{background:linear-gradient(180deg,#f2cf6a,#a8731e)!important;color:#2a1a08!important}
+.rtabs button:hover:not(.on){background:linear-gradient(180deg,#6676a2,#2e3858)!important}
+.tst span,.tst span.pips{border-color:#c9a96b!important;background:#f3ead4!important;color:#4a3a1a!important}
+.at i{background:#e2dccd!important;border:1px solid #c9a96b!important}.at i u{background:linear-gradient(180deg,#f6d77c,#c8952f)!important}
+select{background-color:#fefcf7!important;color:var(--nv)!important;border:1px solid #b99a5e!important;border-radius:4px!important}
