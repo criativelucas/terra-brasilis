@@ -1892,3 +1892,12 @@ button.arow .st.ok{background:#e4f2e0;color:#2c6a34;border-color:#8fc08a}button.
 .brc{min-width:0}.brl.hashero .vsr figure{min-width:0}
 .bres.two:has(.brl.hashero){grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)!important}
 .brl.hashero .vsr figure.me img{display:none} /* o rosto do seu líder já está grande ao lado */
+/* campanhas: cenário da guerra no alto do cartão, com os dois líderes jogáveis frente a frente (cortados no peito) */
+.campg .cban{position:relative;height:104px;margin:-8px -10px 4px;border-bottom:2px solid #d8bb78;background-position:center 70%;background-size:cover;background-repeat:no-repeat;image-rendering:pixelated;overflow:hidden}
+.campg .cban::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,236,190,0) 40%,rgba(20,16,30,.35))}
+.campg .cban span{position:absolute;top:0;bottom:0;width:150px;background-position:center 6px;background-size:150px 200px;background-repeat:no-repeat;image-rendering:pixelated;z-index:1;filter:drop-shadow(0 4px 4px rgba(0,0,0,.45))}
+.campg .cban .cl{left:-6px}.campg .cban .cr{right:-6px;transform:scaleX(-1)}
+.campg .cban .vs{position:absolute;left:50%;top:38px;z-index:2;width:30px;height:30px;margin-left:-15px;display:grid;place-items:center;transform:rotate(45deg);background:linear-gradient(135deg,#f6d77c,#a8731e);border:2px solid #fff1c4;box-shadow:0 0 0 2px #2b3650;font:800 17px/1 var(--ui);font-style:normal;color:#2a1a08}
+.campg .cban .vs{font-size:0}.campg .cban .vs::before{content:'×';font-size:18px;transform:rotate(-45deg)}
+body.clashing #bui{display:none} /* na cena de combate, os botões da batalha saem da frente */
+@media (max-height:920px){.campg{max-height:calc(100vh - 290px);overflow:auto;padding-right:4px}}

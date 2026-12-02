@@ -169,10 +169,12 @@ function showTitle(){const sv=savedInfo(),camp=TKEY!='brasil',db=dBest(dayKey())
       <button data-s="daily" class="mode m4"><span class="mi">${I('star')}</span><b>Desafio do dia</b><small>${db?`Seu recorde de hoje: ${db}`:'Mesmo sorteio para todos hoje'}</small></button>`}</div>
     <div class="row c tlinks">${[1,2,3].some(k=>slotOf(k))?'<button data-s="saves">Carregar partida</button>':''}<button data-s="help">Como jogar</button><button data-s="cards">Cartas</button><button data-s="achs">Conquistas</button><button data-s="lang">${CFG.lang=='en'?'Português':'English'}</button></div>`);
       $('screen').classList.add('title')}
+const CSCN={equador:'mata2',farrapos:'pampa',cabanagem:'rio',balaiada:'cer2',sabinada:'costa',males:'cidade'}; // cenário pintado de cada guerra
 function showCamps(){ // cada campanha abre num mapa próprio, só da região daquela guerra
   scr(`<h2>Campanhas históricas</h2><p class="c">Cada guerra tem mapa próprio, líderes da época e um objetivo para cada lado.</p><div class="campg">`+
-    Object.entries(THEATERS).filter(([k])=>k!='brasil').map(([k,t])=>{const sv=saveOf(k),sc=t.SCN[0],sides=Object.keys(sc.play).map(c=>t.S.find(s=>s[0]==c)[4]).join(' ou ');
-      return`<div class="ucard cpc"><b>${t.nome}</b><small class="yr">${t.ano}</small><p>${sc.d}</p>
+    Object.entries(THEATERS).filter(([k])=>k!='brasil').map(([k,t])=>{const sv=saveOf(k),sc=t.SCN[0],ld=Object.keys(sc.play).map(c=>t.S.find(s=>s[0]==c)[4]),sides=ld.join(' ou ');
+      /* cartão com o cenário da guerra e os dois líderes jogáveis frente a frente */
+      return`<div class="ucard cpc"><div class="cban" style="background-image:url(assets/bg/${CSCN[k]||'cidade'}.png)">${ld.map((n,q)=>HEROP[n]?`<span class="${q?'cr':'cl'}" style="background-image:url(${HEROP[n]})" role="img" aria-label="${esc(n)}"></span>`:'').join('')}<i class="vs">×</i></div><b>${t.nome}</b><small class="yr">${t.ano}</small><p>${sc.d}</p>
         <p class="meta">${t.S.length} ${t.word} · Jogue com ${sides}${sv?` · Partida salva: turno ${sv.turn}`:''}</p>
         <button data-s="th-${k}" class="${k==TKEY?'':'end'}">${k==TKEY?'Campanha aberta':'Abrir campanha'}</button></div>`}).join('')+
     `</div><button data-s="title">Voltar</button>`);$('card').classList.add('wide')}
