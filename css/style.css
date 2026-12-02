@@ -1860,7 +1860,7 @@ button.arow .st.ok{background:#e4f2e0;color:#2c6a34;border-color:#8fc08a}button.
 .kpis .kpi span{font-size:14px}
 /* telas com arte de personagem: título com a ilustração em tela cheia e o menu em coluna à esquerda;
    escolha de líder com o meio-corpo grande no meio; vitória, derrota e fim de campanha com o líder em pé ao lado da janela */
-#screen.title{background:linear-gradient(90deg,rgba(12,16,32,.78),rgba(12,16,32,.45) 34%,rgba(12,16,32,0) 58%),url(../assets/ui/titulo.png) center/cover no-repeat!important;image-rendering:pixelated;justify-content:flex-start!important;padding-left:max(24px,5vw)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#screen.title{background:linear-gradient(90deg,rgba(12,16,32,.78),rgba(12,16,32,.45) 34%,rgba(12,16,32,0) 58%),url(../assets/ui/titulo.jpg) center/cover no-repeat!important;image-rendering:auto;justify-content:flex-start!important;padding-left:max(24px,5vw)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #screen.title #card{width:min(470px,100%)!important;background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;padding:0!important;image-rendering:auto;color:#f6efdc}
 #screen.title #card .logo{width:min(400px,100%);margin:0 0 4px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.6))}
 #screen.title #card>p.c{text-align:left;color:#f6efdc;font:600 16px/1.4 var(--ui);text-shadow:0 2px 4px rgba(0,0,0,.8);margin:0 0 14px}
@@ -1901,3 +1901,46 @@ button.arow .st.ok{background:#e4f2e0;color:#2c6a34;border-color:#8fc08a}button.
 .campg .cban .vs{font-size:0}.campg .cban .vs::before{content:'×';font-size:18px;transform:rotate(-45deg)}
 body.clashing #bui{display:none} /* na cena de combate, os botões da batalha saem da frente */
 @media (max-height:920px){.campg{max-height:calc(100vh - 290px);overflow:auto;padding-right:4px}}
+
+/* resultado e fim de campanha: o meio-corpo some aos poucos embaixo, sem corte seco na cintura */
+.bhero{-webkit-mask-image:linear-gradient(180deg,#000 58%,rgba(0,0,0,0) 97%);mask-image:linear-gradient(180deg,#000 58%,rgba(0,0,0,0) 97%)}
+.campg .cban span{-webkit-mask-image:linear-gradient(180deg,#000 70%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(180deg,#000 70%,rgba(0,0,0,0) 100%)}
+/* escolha de líder: retratos em cartões claros (rosto inteiro, sem os marcadores por cima), dificuldade em losangos embaixo;
+   coluna do meio com o mapa da região no alto e o meio-corpo enchendo o resto */
+.pgrid{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))!important;gap:6px!important;align-content:start}
+.pgrid button{padding:4px 4px 6px!important;gap:3px!important;background:linear-gradient(180deg,#fefcf7,#efe7d6)!important;border:1px solid #c9a96b!important;border-bottom:4px solid var(--rc,#8d8576)!important;border-radius:6px!important;box-shadow:0 2px 4px rgba(43,54,80,.18)!important;color:var(--nv)!important;text-shadow:none!important}
+.pgrid button:hover:not(.on){background:#fff!important;border-color:var(--gd)!important}
+.pgrid button.on{background:linear-gradient(180deg,#4a5880,var(--nv))!important;border-color:#f2cf6a!important;box-shadow:0 0 0 2px #f2cf6a,0 4px 10px rgba(43,54,80,.35)!important;transform:translateY(-2px)}
+.pgrid button img{width:100%!important;height:auto!important;aspect-ratio:1;object-fit:cover;object-position:center 15%;border:0!important;border-radius:4px!important;image-rendering:pixelated}
+.pgrid button span{font:800 13px/1 var(--ui)!important;color:inherit!important;text-shadow:none!important}
+.pgrid .dif{position:static!important;display:flex;gap:3px;margin-top:1px}.pgrid .dif u{width:6px!important;height:6px!important;border-radius:1px!important;transform:rotate(45deg);background:rgba(43,54,80,.18)!important;border:1px solid rgba(43,54,80,.45)!important}
+.pgrid .dif u.on{background:#d9662f!important;border-color:#8e2e12!important}.pgrid button.on .dif u{border-color:#f2cf6a!important}.pgrid button.on .dif u:not(.on){background:rgba(255,255,255,.2)!important}
+.pfig{justify-content:flex-start!important;padding-top:10px!important}
+.pfig .pmap{width:78%;height:auto;max-height:150px;object-fit:contain;image-rendering:pixelated;border:2px solid #2b3650;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.25);margin-bottom:4px;flex:none}
+.pfig img:not(.pmap):not(.fb){flex:1 1 0;min-height:0;width:100%!important;height:auto!important;object-fit:contain;object-position:center bottom}
+.pinfo .phead .rmap{display:none}
+@media (max-height:820px){.pfig .pmap{max-height:96px}}
+/* cartas no tema: moldura azul com filete dourado (raridade no filete), arte num quadro claro, texto em papel, custo num losango dourado
+   (vermelho nas de batalha) e o nível num losango menor; nada redondo */
+.card,.card.bat{background:linear-gradient(180deg,#4a5880,#283252 62%,#1f2740)!important;border:2px solid #d8bb78!important;border-radius:8px!important;color:#f6efdc!important;box-shadow:inset 0 0 0 2px var(--rar,rgba(216,187,120,.35)),0 0 0 2px #141a2b,0 8px 16px rgba(0,0,0,.4)!important}
+.card.r-r{--rar:#b9d6f2}.card.r-l{--rar:#f2cd63;background:linear-gradient(180deg,#6a5a3a,#3a2f22 62%,#2a2218)!important}
+.card:hover:not(:disabled):not(.off){background:linear-gradient(180deg,#56658e,#2e3858 62%,#232c48)!important;border-color:#f6dc8c!important}
+.card.on{outline:3px solid #f2cf6a!important;outline-offset:2px}
+.card img{border-radius:6px!important;background:radial-gradient(circle at 50% 38%,#fffaf0,#eadcb8 72%)!important;border:2px solid #d8bb78!important;box-shadow:inset 0 0 0 2px rgba(43,54,80,.18)!important}
+.card b{font:800 15px/1.15 var(--ui)!important;color:#fff3d0!important;text-shadow:0 2px 0 #141a2b!important}
+.card small{background:linear-gradient(180deg,#fbf8f0,#efe8d8)!important;color:#2a2f3e!important;border:1px solid #c9a96b!important;border-radius:4px!important;font:600 12.5px/1.3 var(--ui)!important}
+.card .cc{isolation:isolate;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;color:#2a1a08!important;text-shadow:none!important;font:800 16px/1 var(--ui)!important}
+.card .cc::before{content:'';position:absolute;inset:3px;z-index:-1;transform:rotate(45deg);border-radius:3px;background:linear-gradient(135deg,#f6d77c,#c8952f 60%,#8e6420);border:2px solid #fff1c4;box-shadow:0 0 0 2px #141a2b,0 3px 6px rgba(0,0,0,.4)}
+.card.bat .cc{color:#fff4e6!important}.card.bat .cc::before{background:linear-gradient(135deg,#ef8a6e,#b3412f 60%,#7a1a12)}
+.card .clv{isolation:isolate;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;color:#2a1a08!important}
+.card .clv::before{content:'';position:absolute;inset:2px;z-index:-1;transform:rotate(45deg);border-radius:2px;background:linear-gradient(135deg,#fff1c4,#d8bb78);box-shadow:0 0 0 2px #141a2b}
+.card .rar{color:var(--rar,#d8bb78)!important}.card .why{background:rgba(251,228,222,.95)!important;color:#a3301f!important;border-color:#e08a74!important;border-radius:4px!important}
+.cmini{background:linear-gradient(180deg,#4a5880,#283252)!important;border:2px solid #d8bb78!important;border-radius:6px!important;box-shadow:inset 0 0 0 2px var(--rar,rgba(216,187,120,.35)),0 2px 4px rgba(0,0,0,.3)!important}
+.cmini:hover:not(:disabled){background:linear-gradient(180deg,#56658e,#2e3858)!important}.cmini span{color:#f3ead4!important}
+/* gaveta de cartas do mapa: no tema claro, com o cabeçalho quebrando linha em vez de vazar */
+#hand:not(.fan){background:linear-gradient(180deg,#fbf8f0,#efe8d8)!important;border:1px solid #c8a96a!important;border-bottom:0!important;box-shadow:0 0 0 3px rgba(26,32,51,.5),0 -8px 20px rgba(0,0,0,.35)!important;border-radius:6px 6px 0 0!important}
+#hand .hhead{flex-wrap:wrap;row-gap:2px}#hand .hhead b{color:var(--nv)!important;font-family:var(--tit)!important}#hand .hhead span{color:#4a4c5c!important;white-space:normal}#hand .hhead em{color:var(--gd2,#8e6420)!important}
+input[type=range]::-webkit-slider-thumb{border-radius:3px!important;transform:rotate(45deg)}input[type=range]::-moz-range-thumb{border-radius:3px!important}
+@media (max-height:820px){.pgrid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))!important}}
+#hand .hhead{height:auto!important;min-height:38px;padding:4px 0}#hand .hhead b{font-size:19px!important;line-height:1.15!important}
+@media (min-width:901px){body.mapv #hand:not(.fan){left:auto!important;right:432px!important;transform:none!important;width:min(760px,calc(100vw - 470px))!important;min-width:0!important;max-width:none!important;bottom:104px!important}} /* gaveta entre os botões de baixo e a ficha do estado, sem passar por baixo dela */

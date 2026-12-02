@@ -1,7 +1,7 @@
 // batalha tática: grade, unidades, elite, alcance e dano
 // ---------- batalha tática: grade 14x9, atacante à esquerda ----------
 let GW=16,GH=10; /* tamanho do campo: muda a cada batalha, conforme os exércitos */
-const CS=48,OX=0,OY=0,SPD=[1.8,1,.45];let VX=21,VY=112,VW=768,VH=480,MAXR=14; /* VX..VH: janela da câmera; MAXR cresce com o campo */ // OX/OY: o campo é desenhado em coordenadas de mundo; VX..VH: janela da câmera no canvas
+const CS=48,OX=0,OY=0,SPD=[2.2,1.4,.85];let VX=21,VY=112,VW=768,VH=480,MAXR=14; /* VX..VH: janela da câmera; MAXR cresce com o campo */ // OX/OY: o campo é desenhado em coordenadas de mundo; VX..VH: janela da câmera no canvas
 const A0=()=>Math.max(1,Math.round((GW-16)/2)); /* coluna onde o atacante se posiciona; o defensor fica no espelho */
 let bFast=1;try{bFast=+localStorage.getItem('tb-fast')||1}catch{} // velocidade do turno inimigo: 1, 2 ou 4
 const UT={inf:['Infantaria',3,1,1],cav:['Cavalaria',5,1,1.1],ati:['Atiradores',3,3,.7],art:['Artilharia',2,4,.9],can:['Canoeiros',4,2,.8],lan:['Lanceiros',5,1,1.25],jag:['Jagunços',4,3,.75]}; // artilharia não atira em casa vizinha nem revida // nome, passos, alcance, dano

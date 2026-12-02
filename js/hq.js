@@ -223,17 +223,18 @@ function drawHQ(){
       if((t|0)%3)continue;x.fillStyle=`rgba(220,255,140,${.5+.5*Math.sin(t*3)})`;x.fillRect(gx+Math.sin(t)*10,gy-20+Math.cos(t*1.3)*8,2,2)}}
   x.textBaseline='top';x.textAlign='center';HQ.bub=[];
   if(!zm&&$('room').hidden)SPOTS.forEach((sp,k)=>{const hot=HQ.hov==sp.k,[cx,cy]=P(...sp.at),bh=hot?34:20,by=cy-sp.up*2+Math.sin(now/400+k)*4-(hot?14:0),[nb,info]=hqInfo(sp.k),sub=info||sp.s,w=(x.font=FONT(8),Math.ceil(Math.max(x.measureText(sp.n.toUpperCase()).width,hot?x.measureText(sub).width:0))+18),R=ROOMS.find(r=>r.k==sp.k);
-    x.fillStyle='#3b2618';x.beginPath();x.moveTo(cx-9,by+bh);x.lineTo(cx+9,by+bh);x.lineTo(cx,by+bh+13);x.fill(); // balão de pergaminho com rabicho
-    parch(x,cx-w/2-4,by-4,w+8,bh+8,9);if(hot){x.strokeStyle='#f08a3a';x.lineWidth=2;rr(x,cx-w/2-4,by-4,w+8,bh+8,9);x.stroke()}
-    x.fillStyle='#3a2a1f';x.font=FONT(8);x.fillText(sp.n,cx,by+1);if(hot){x.fillStyle='#6e5843';x.fillText(sub,cx,by+17)}
-    if(nb){const bx=cx+w/2+2,b2=by-4;x.fillStyle='#22140c';x.beginPath();x.arc(bx,b2,10,0,7);x.fill();x.fillStyle='#d0452f';x.beginPath();x.arc(bx,b2,8,0,7);x.fill();x.fillStyle='#fff';x.font=FONT(7);x.fillText(''+nb,bx,b2-6)} // selo: quantas ações estão à mão
+    x.fillStyle='#d8bb78';x.beginPath();x.moveTo(cx-10,by+bh+1);x.lineTo(cx+10,by+bh+1);x.lineTo(cx,by+bh+14);x.fill();x.fillStyle='#232c44';x.beginPath();x.moveTo(cx-7,by+bh);x.lineTo(cx+7,by+bh);x.lineTo(cx,by+bh+10);x.fill(); // placa azul com rabicho dourado
+    lac(x,cx-w/2-4,by-4,w+8,bh+8,6);if(hot){x.strokeStyle='#f2cf6a';x.lineWidth=2;rr(x,cx-w/2-5,by-5,w+10,bh+10,7);x.stroke()}
+    x.fillStyle='#fff3d0';x.font=FONT(8);x.fillText(sp.n,cx,by+1);if(hot){x.fillStyle='#d9cfb6';x.fillText(sub,cx,by+17)}
+    if(nb){const bx=cx+w/2+2,b2=by-4,dm=r=>{x.beginPath();x.moveTo(bx,b2-r);x.lineTo(bx+r,b2);x.lineTo(bx,b2+r);x.lineTo(bx-r,b2);x.fill()};x.fillStyle='#141a2b';dm(12);x.fillStyle='#fff1c4';dm(10);x.fillStyle='#b3412f';dm(8);x.fillStyle='#fff';x.font=FONT(7);x.fillText(''+nb,bx,b2-6)} // selo em losango: quantas ações estão à mão
     if(!zm)HQ.bub.push([sp.k,cx-w/2,by,w,bh+13])});
   x.restore();
   if(ip<.55){const hw=cw/2,o=ip/.55*(hw+20);[[-o,0],[hw+o,1]].forEach(([dx,k])=>{x.fillStyle='#6b4524';x.fillRect(dx,0,hw,ch);x.fillStyle='#4a2c17'; // portão abrindo
     for(let t=0;t<hw;t+=45)x.fillRect(dx+t,0,4,ch);x.fillStyle='#2f2f36';x.fillRect(dx,ch*.2,hw,16);x.fillRect(dx,ch*.77,hw,16);
     x.fillStyle='#8a8f98';for(let t=20;t<hw;t+=45){x.fillRect(dx+t,ch*.2+4,6,6);x.fillRect(dx+t,ch*.77+4,6,6)}x.fillStyle='#e0b030';x.fillRect(dx+(k?18:hw-30),ch/2-14,12,28)})}
+  x.save();x.scale(RS,RS);{const cw=cv.width/RS,ch=cv.height/RS; /* faixa do nome em pixels de tela, nítida na tela retina */
   lac(x,-6,ch-38,cw+12,44,0);x.textBaseline='top';
-  const rw=$('room')&&!$('room').hidden?($('room').offsetWidth+32)*RS:0;scriptT(x,'Quartel-general de '+S[me][4],(cw-rw)/2,ch-32,22,'center',cw-rw-40)} // centrado na área livre, fora da sala aberta
+  const rw=$('room')&&!$('room').hidden?$('room').offsetWidth+32:0;scriptT(x,'Quartel-general de '+S[me][4],(cw-rw)/2,ch-32,22,'center',cw-rw-40)}x.restore()} // centrado na área livre, fora da sala aberta
 const hqSpot=e=>{ // balão clicado, senão sala sob o cursor, torre ou portão
   const r=cv.getBoundingClientRect(),hs=HQ.s||1,mx=((e.clientX-r.left)*cv.width/r.width-cv.width/2)/hs+HCX,my=((e.clientY-r.top)*cv.height/r.height-cv.height/2)/hs+HCY,hb=(HQ.bub||[]).find(q=>mx>=q[1]&&mx<=q[1]+q[3]&&my>=q[2]&&my<=q[2]+q[4]);
   if(hb)return hb[0];

@@ -17,6 +17,7 @@ const startBattle=(from,to,n,ps)=>{tutEv('battle'); // ps: lado do jogador (0 at
   GW=km>9?30:km>6?27:24;GH=km>9?20:km>6?18:16;MAXR=14+(GW>=30?4:GW>=27?2:0)+(kind=='cerco'?2:0);const T=genMap(bio,kind,to),a0=A0(),bg=bake(T,bio);
   B={from,to,n,ps,af,was,T,bg,bio,kind,fx:mf.f,mapName:mf.nome,brk:new Map,wc:GW-a0-4,rl:[0,0],pw:[null,null],vil:new Map,qt:new Map,qn:{},wx:BOF[to]=='ama'&&Math.random()<.5?'rain':BOF[to]=='ser'&&Math.random()<.5?'dry':null,units:[],round:1,selU:null,pops:[],fxs:[],parts:[],busy:false,hov:null,t0:Date.now(),nextBolt:Date.now()+2500,
     cam:{x:0,y:0,z:1,tx:0,ty:0,tz:1}};
+  fit(); // o canvas volta à resolução da batalha antes de qualquer conta de câmera (o mapa usa a da tela retina)
   const OFF=[0,1,-1,2,-2,3,-3,4,-4,5,-5,6]; // da linha do meio para fora
   const side=(sd,tot)=>{const k=kOf(tot),f=sd?was:af,st=sd?to:from,E=ELITE[S[st][0]],TY=['inf','cav','ati','inf','cav','art','inf','ati','cav','inf','ati','art'],rb=RU[BOF[st]];
     if(rb)TY[rb[0]]=rb[1];
@@ -37,7 +38,7 @@ const startBattle=(from,to,n,ps)=>{tutEv('battle'); // ps: lado do jogador (0 at
   banner(`${KIND[kind][0]}: ${ps?'defenda':'ataque'} ${S[to][1]}.`,ps?'#d0452f':'#e2a83c');
   B.prep=true; /* preparação: o jogador posiciona as tropas antes da rodada 1 */setTimeout(()=>{if(B&&!B.auto)showBrief()},700);
     setTimeout(()=>coach('prep','Arraste o campo para mover a câmera e use a roda para aproximar. Posicione as tropas nas casas azuis e comece.'),1600);
-  const b0=B;setTimeout(()=>{if(B===b0)camTo(ps?GW-1-a0:a0,GH>>1,phoneUI()?1.35:1)},1300); /* no celular, casas maiores para o dedo */let lf=0;
+  const b0=B;setTimeout(()=>{if(B===b0)camTo(ps?GW-1-a0:a0,GH>>1,phoneUI()?1.35:1.15)},1300); /* no celular, casas maiores para o dedo */let lf=0;
     (function loop(t){if(B!==b0)return;requestAnimationFrame(loop);if(document.hidden||t-lf<1000/[15,40,60][CFG.q]-2)return;lf=t;drawBattle()})(performance.now())};
 function bake(T,bio){ // fundo fixo do campo; refeito quando uma ponte queima
   const[bg,g]=mk(GW*CS,GH*CS);for(let y=0;y<GH;y++)for(let c=0;c<GW;c++)tile(g,T,c,y,bio);
@@ -138,7 +139,7 @@ const phase=(t,sub,mine)=>{if(B&&!B.auto){B.phase={t,sub,mine,start:Date.now()};
 const puff=(px,py,col,n,spd)=>{if(!CFG.q)return;for(let i=0;i<n;i++){const an=Math.random()*6.28,v=spd*(.4+Math.random()*.6); // partículas: poeira, respingo, faísca
   B.parts.push({x:px,y:py,e:cellE(Math.floor(px/CS),Math.floor(py/CS)),vx:Math.cos(an)*v,vy:Math.sin(an)*v-spd*.4,g:spd*1.4,t:Date.now(),life:320+Math.random()*320,col,s:3+Math.random()*3|0})}};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)), clashLeft=()=>B&&B.clash?Math.max(0,B.clash.until-Date.now()):0;
-const STEP=120; // ms por casa andada
+const STEP=210; // ms por casa andada
 function walk(u,gx,gy,R){ // move na lógica já; o desenho percorre o caminho casa a casa
   const m=new Map(R.map(c=>[c[0]+','+c[1],c])),pts=[];let c=m.get(gx+','+gy);while(c){pts.unshift([c[0],c[1]]);
     c=m.get(c[2])}
@@ -185,7 +186,7 @@ function hit(a,t,back){noSnap(); // aplica o dano na hora; a cena de combate é 
   a.done=true;const d1=t.hp>0&&!t.flee&&t.type!='art'&&dist(a,t)<=rgOf(t)?hit(t,a,true):0;
   if(CFG.clash&&!quick()){const dur=CLASH/(B.busy?bFast:1);B.clash={a,t,ha0,ht0,d0:d,d1,crit,ang,shot:dist(a,t)>1,start:Date.now(),until:Date.now()+dur,dur}}}
 // ---------- cena de combate: painel largo com cenário do lugar, os dois regimentos frente a frente, retratos e placar ----------
-const CLASH=2400;
+const CLASH=2900;
 const hx2=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixc=(a,b,t)=>{const A=hx2(a),Bc=hx2(b);return`rgb(${A.map((v,i)=>Math.round(v+(Bc[i]-v)*t)).join(',')})`};
 const BGI={},BGL=new Set(['ama','ser','cer','sud','sul','mata','pampa','cidade','pantanal','costa','serra','rio','ama2','ser2','cer2','sud2','sul2','mata2','pampa2']), /* cenários pintados que existem em assets/bg */
   bgImg=k=>{if(!k||!BGL.has(k))return null;let im=BGI[k];if(!im){im=BGI[k]=new Image();im.src=`assets/bg/${k}.png`}return im.complete&&im.naturalWidth?im:null},
@@ -320,7 +321,7 @@ async function aiSide(sd,ms){
     if(B!==b0||bOver())return;if(u.flee)continue;
     const late=B.round>=MAXR-5,pri=p=>dist(u,p)*(late&&p.ld?.4:.9)-(beats(u,p)?1.5:0)-(p.ld?(late?6:3):0)-(est(u,p)>=p.hp?3:0)-(1-p.hp/p.max)*2,t=alive(1-sd).sort((p,q)=>pri(p)-pri(q))[0];
       if(u.hp<=0||!t)continue; // prefere quem ela vence e o comandante
-    if(!quick()&&seen(u)&&camFrame(u,t)){await sleep(420/bFast);if(B!==b0)return} /* a câmera vai até a ação */
+    if(!quick()&&seen(u)&&camFrame(u,t)){await sleep(650/bFast);if(B!==b0)return} /* a câmera vai até a ação */
     const gl=sd==0&&B.goals&&!B.taken&&(B.obj=='saida'?u.ld:u.j%2==0||u.j<0)?B.goals.map(([gx,gy])=>({x:gx,y:gy})).sort((p,q)=>dist(u,p)-dist(u,q))[0]:null; // parte do ataque corre para o objetivo
     const br=sd==1&&B.kind=='travessia'&&!inR(u,t)?bridgeNear(u):null;
     if(br&&alive(0).some(e=>e.x<br[0])){burnBridge(u,br);await wait();continue} // defensor corta a passagem
@@ -465,6 +466,7 @@ function animXY(u,now){const an=u.anim;if(!an)return[u.x,u.y,0,null]; /* posiç�
   const L=an.pts.length-1,g=L>0?(now-an.start)/((an.step||STEP)*L):1;if(g>=1){u.anim=null;return[u.x,u.y,0,null]}
   const pos=L*(g*.5+.5*g*g*(3-2*g)),i=Math.min(L-1,Math.floor(pos)),[a,b]=an.pts[i],[c,d]=an.pts[i+1],fr=pos-i,sd=(c-a)-(d-b); // na tela, x leva para a direita e y para a esquerda
   return[a+(c-a)*fr,b+(d-b)*fr,Math.abs(Math.sin(pos*Math.PI*2))*2.5,sd>0?1:sd<0?-1:null]}
+const UK=1.45,UKY=Math.round(70*(UK-1)); // tamanho dos soldados no campo e quanto a vida sobe por isso
 const uE=(vx,vy)=>{const ax=Math.floor(vx+1e-6),ay=Math.floor(vy+1e-6),fx=vx-ax,fy=vy-ay,e0=cellE(ax,ay);if(fx<.01&&fy<.01)return e0; /* chão sob a unidade em marcha: sobe e desce o degrau com um pulinho */
   const hz=fx>=.01,e1=hz?cellE(ax+1,ay):cellE(ax,ay+1),t=hz?fx:fy,k=Math.min(1,Math.max(0,(t-.25)/.5));return e0+(e1-e0)*k*k*(3-2*k)+(Math.abs(e1-e0)>2?Math.sin(Math.PI*t)*9:0)};
 function drawUnit(u,now,mode=0){ // mode 0: corpo; 1: silhueta clara por cima (atrás de morro ou mata); 2: vida, moral e selos
@@ -477,7 +479,7 @@ function drawUnit(u,now,mode=0){ // mode 0: corpo; 1: silhueta clara por cima (a
   if(mode==2)return unitBadge(u,now,px_,py,hop,f,mine);
   if(mode==0&&an&&now-(u.dust||0)>90){u.dust=now;const tl=B.T[Math.round(vy)]?.[Math.round(vx)],wet=tl=='w'||tl=='b';
     puff(px_+CS/2,py+CS-8,wet?'rgba(150,205,255,A)':'rgba(214,190,140,A)',wet?4:2,wet?70:30)} // poeira ou respingo
-  if(mode==0){const fc=`hsl(${hue(f)},${mine?70:55}%,${CFG.cb?35:45}%)`,bx_=px_+CS/2,by_=py+CS-8,dw=22-hop/3,dh=8,
+  if(mode==0){const fc=`hsl(${hue(f)},${mine?70:55}%,${CFG.cb?35:45}%)`,bx_=px_+CS/2,by_=py+CS-8,dw=26-hop/3,dh=9.5,
     dia=(w,h,dy=0)=>{x.beginPath();x.moveTo(bx_-w,by_+dy);x.lineTo(bx_,by_+dy-h);x.lineTo(bx_+w,by_+dy);
       x.lineTo(bx_,by_+dy+h);x.closePath()}; /* losango na cor do lado embaixo da unidade */
     x.fillStyle='rgba(0,0,0,.32)';dia(dw,dh,2);x.fill();
@@ -487,21 +489,21 @@ function drawUnit(u,now,mode=0){ // mode 0: corpo; 1: silhueta clara por cima (a
       x.lineWidth=2;dia(dw+3+p*2,dh+1+p);x.stroke()}}
   const ql=animLen(u,'queda'),dead=u.hp<=0?Math.max(0,(now-u.dead-(ql?ql-200:0))/450):0;x.save();x.globalAlpha=(mode==1?.42:1)*(u.hp<=0?Math.max(0,1-dead):u.done&&!u.anim&&!('filter' in x)?.6:1);
     if(u.done&&!u.anim&&u.hp>0&&'filter' in x)x.filter='saturate(.2) brightness(.85)'; // com animação de queda, só some depois de cair
-  if(face<0){x.translate(px_+CS/2+39,py+CS-74-hop+(ql?0:dead*14));x.scale(-1,1)}else x.translate(px_+CS/2-39,py+CS-74-hop+(ql?0:dead*14));
-  x.drawImage(sp,0,0,78,72);
-  if(u.flash>now&&mode==0){x.globalCompositeOperation='lighter';x.drawImage(sp,0,0,78,72);x.globalCompositeOperation='source-over'}
+  x.translate(px_+CS/2,py+CS-4-hop+(ql?0:dead*14));if(face<0)x.scale(-1,1); // pés no chão; a figura cresce a partir deles (UK)
+  x.drawImage(sp,-39*UK,-70*UK,78*UK,72*UK);
+  if(u.flash>now&&mode==0){x.globalCompositeOperation='lighter';x.drawImage(sp,-39*UK,-70*UK,78*UK,72*UK);x.globalCompositeOperation='source-over'}
   x.restore()}
 function unitBadge(u,now,px_,py,hop,f,mine){ /* em cima da unidade: losango com as tropas e barra de vida na cor do lado, moral num fio embaixo */
-  if(u.ld){const bx=px_+CS/2-9,by=py-52-hop;x.fillStyle='#22140c';x.fillRect(bx-2,by-2,22,22);x.fillStyle='#ffd23f';
+  if(u.ld){const bx=px_+CS/2-9,by=py-52-hop-UKY;x.fillStyle='#22140c';x.fillRect(bx-2,by-2,22,22);x.fillStyle='#ffd23f';
     x.fillRect(bx-1,by-1,20,20);smoothDraw(x,fcv[f],bx,by,18,18)} // comandante: retrato do líder acima da barra
-  {const fr=Math.min(1,u.hp/u.max),bw=30,bx=px_+CS/2-bw/2+8,hy=py-30-hop,dx=bx-9,dy=hy+5,r=11,col=mine?'#4f9ae6':'#e8463a',gem=mine?'#24467f':'#86251d',m=Math.max(0,u.mor??100)/100,
+  {const fr=Math.min(1,u.hp/u.max),bw=30,bx=px_+CS/2-bw/2+8,hy=py-30-hop-UKY,dx=bx-9,dy=hy+5,r=11,col=mine?'#4f9ae6':'#e8463a',gem=mine?'#24467f':'#86251d',m=Math.max(0,u.mor??100)/100,
       dia=(k)=>{x.beginPath();x.moveTo(dx,dy-k);x.lineTo(dx+k,dy);x.lineTo(dx,dy+k);x.lineTo(dx-k,dy);x.fill()};
     x.save();x.fillStyle='#14101c';x.beginPath();x.roundRect(bx-2,hy,bw+4,10,5);x.fill();x.fillStyle='#2a2238';x.beginPath();x.roundRect(bx,hy+2,bw,5,2.5);x.fill();
     if(fr>0){x.fillStyle=col;x.beginPath();x.roundRect(bx,hy+2,Math.max(3,bw*fr),5,2.5);x.fill();x.fillStyle='rgba(255,255,255,.4)';x.fillRect(bx+1,hy+2.5,Math.max(1,bw*fr-2),1)}
     x.fillStyle=m>.5?'#e2c26a':m>.3?'#e08a3a':'#d0452f';x.fillRect(bx+1,hy+8,Math.max(0,(bw-2)*m),1.5); // moral
     x.fillStyle='#14101c';dia(r+2);x.fillStyle='#e8cf8a';dia(r);x.fillStyle=gem;dia(r-2.5);x.fillStyle='rgba(255,255,255,.18)';x.beginPath();x.moveTo(dx,dy-r+2.5);x.lineTo(dx+r-2.5,dy);x.lineTo(dx-r+2.5,dy);x.fill();
     x.font=`400 ${u.hp>9?11:12.5}px "Lilita One",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=3;x.strokeStyle='#14101c';x.strokeText(u.hp,dx,dy+.5);x.fillStyle='#fff';x.fillText(u.hp,dx,dy+.5);x.restore()}
-  if(u.flee){const fx=px_+CS-10,fy=py-6-hop;x.fillStyle='#3a2413';x.fillRect(fx,fy,2,18);x.fillStyle='#f6f2e6';
+  if(u.flee){const fx=px_+CS-10,fy=py-6-hop-UKY;x.fillStyle='#3a2413';x.fillRect(fx,fy,2,18);x.fillStyle='#f6f2e6';
     x.fillRect(fx+2,fy+Math.round(Math.sin(now/180)),11,7);x.strokeStyle='#3a2413';x.lineWidth=1;x.strokeRect(fx+2.5,fy+.5+Math.round(Math.sin(now/180)),10,6)} // bandeira branca: em fuga
   if(u.el){x.fillStyle='#22140c';x.fillRect(px_+CS-12,py+CS-24,9,9);x.fillStyle='#ffd23f';x.fillRect(px_+CS-11,py+CS-23,7,7)} // selo de elite
   for(let k=0;k<u.lv;k++){const cx_=u.side?px_+CS-8:px_+6,cy_=py+CS-26-k*5;x.fillStyle='#22140c';x.fillRect(cx_-4,cy_-1,9,5);
@@ -651,7 +653,7 @@ function drawBattle(){
     x.fillStyle='#22140c';x.beginPath();for(let i=0;i<10;i++){const r=i%2?6:13,an=-Math.PI/2+i*Math.PI/5;x.lineTo(X+Math.cos(an)*(r+2),sy+Math.sin(an)*(r+2))}x.fill();
     x.fillStyle='#ffd23f';x.beginPath();for(let i=0;i<10;i++){const r=i%2?5:11,an=-Math.PI/2+i*Math.PI/5;x.lineTo(X+Math.cos(an)*r,sy+Math.sin(an)*r)}x.fill()});
   B.brk.forEach(g=>{if(g.hp>=g.max)return;const[X,Y]=isoP(g.x*CS+CS/2,g.y*CS+CS/2),h=cellE(g.x,g.y);x.fillStyle='#22140c';x.fillRect(X-22,Y-h-30,44,7);x.fillStyle=g.t=='D'?'#d0452f':'#e2a83c';x.fillRect(X-21,Y-h-29,42*g.hp/g.max,5)});
-  if(s&&s.hp>0&&!s.anim){const bob=Math.round(Math.sin(now/180)*3),[ax,ay0]=isoP(s.x*CS+CS/2,s.y*CS+CS/2),ay=ay0-cellE(s.x,s.y)-(s.ld?100:80)+bob; /* seta sobre a unidade escolhida */
+  if(s&&s.hp>0&&!s.anim){const bob=Math.round(Math.sin(now/180)*3),[ax,ay0]=isoP(s.x*CS+CS/2,s.y*CS+CS/2),ay=ay0-cellE(s.x,s.y)-(s.ld?100:80)-UKY+bob; /* seta sobre a unidade escolhida */
     x.fillStyle='#1a1220';x.beginPath();x.moveTo(ax-10,ay-2);x.lineTo(ax+10,ay-2);x.lineTo(ax,ay+10);x.fill();
     x.fillStyle='#ffd23f';x.beginPath();x.moveTo(ax-6,ay);x.lineTo(ax+6,ay);x.lineTo(ax,ay+6);x.fill()}
   B.parts=B.parts.filter(q=>now-q.t<q.life);B.parts.forEach(q=>{const dt=(now-q.t)/1000,[X,Y]=isoP(q.x+q.vx*dt,q.y+q.vy*dt+q.g*dt*dt);x.fillStyle=q.col.replace('A',(1-(now-q.t)/q.life).toFixed(2));x.fillRect(X,Y-(q.e||0),q.s,q.s)});

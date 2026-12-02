@@ -186,7 +186,7 @@ function showSetup(){const SC=SCN[scnI],pl=(SC.play?Object.keys(SC.play).map(Num
   reset(scnI);sel=pickI;const i=pickI,s=S[i],reg=REG.find(r=>r[1].includes(i)),own=owner.filter(o=>o==i).length;
   scr(`<h2>${duoPick?`Jogador ${duoPick}: escolha seu líder`:TKEY=='brasil'?'Escolha seu líder':TH.nome}</h2><p class="c">${SC.d}</p>
     <div class="pick"><div class="pgrid" role="listbox" aria-label="Líderes">${pl.map(j=>`<button data-s="pick-${j}" class="${j==i?'on':''}" role="option" aria-selected="${j==i}" style="--rc:${RCOL[REG.findIndex(r=>r[1].includes(j))]||'#8d8576'}" data-help="${esc(S[j][4]+' · '+S[j][1]+' · começo '+DIFN[difOf(j)].toLowerCase())}">${img(j,S[j][4])}<span>${S[j][0]}</span><i class="dif">${[1,2,3].map(q=>`<u class="${q<=difOf(j)?'on':''}"></u>`).join('')}</i></button>`).join('')}</div>
-    <figure class="pfig">${heroOf(i)?`<img src="${heroOf(i)}" alt="${s[4]}" onerror="this.src='${face[i]}'">`:`<img class="fb" src="${face[i]}" alt="${s[4]}">`}<figcaption><b>${s[4]}</b><span>${s[1]}</span></figcaption></figure>
+    <figure class="pfig"><img class="pmap" src="${regionMap(i)}" alt="Mapa com ${s[1]} em destaque">${heroOf(i)?`<img src="${heroOf(i)}" alt="${s[4]}" onerror="this.src='${face[i]}'">`:`<img class="fb" src="${face[i]}" alt="${s[4]}">`}<figcaption><b>${s[4]}</b><span>${s[1]}</span></figcaption></figure>
     <div class="pinfo"><div class="phead"><img class="hero" src="${face[i]}" alt="${s[4]}"><div><h3>${s[4]}</h3><p>${s[1]}${reg?' · '+reg[0]:''}${own>1?` · começa com ${own} ${TW}`:''}</p><button data-s="enc-${i}" class="mini">Ficha histórica</button></div><img class="rmap" src="${regionMap(i)}" alt="Mapa com ${s[1]} em destaque"></div>
       <div class="pgoal"><b>Objetivo</b><p>${goalTxt(scnI,i)}</p></div>
       <dl class="kv"><dt>${s[7]}</dt><dd>${traitTxt(i)}</dd><dt>Começo</dt><dd>${DIFN[difOf(i)]} · ${adj[i].length} vizinho${adj[i].length>1?'s':''}</dd><dt>Carta inicial</dt><dd>${CARDS[sigCard(i)][0]}</dd><dt>Terreno</dt><dd>${BIO[BOF[i]].nome}${resOf(i)?' · Recurso: '+RESN[resOf(i)][0]:''}</dd></dl>
@@ -352,7 +352,7 @@ const onScr=e=>{const k=e.target.closest('button')?.dataset.s;if(!k)return;sfx.s
 // ---------- selo de cera: carimba conquistas, tratados, regiões e recordes ----------
 let sealQ=[],sealOn=false;
 function seal(t,sub=''){if(me<0)return;sealQ.push([t,sub]);if(!sealOn)sealNext()}
-function sealNext(){const pl=$('plaque');if(sealQ.length&&pl&&!pl.hidden){sealOn=true;clearTimeout(sealNext.w);sealNext.w=setTimeout(sealNext,350);return} /* a placa do turno passa primeiro: o selo não cobre os números dela */
+function sealNext(){const pl=$('plaque');if(sealQ.length&&(pl&&!pl.hidden||!$('screen').hidden)){ /* nem por cima da placa do turno nem de uma janela aberta (resultado da batalha) */sealOn=true;clearTimeout(sealNext.w);sealNext.w=setTimeout(sealNext,350);return} /* a placa do turno passa primeiro: o selo não cobre os números dela */
   const s=sealQ.shift();if(!s){sealOn=false;return}sealOn=true;const el=document.createElement('div');
   el.setAttribute('aria-hidden','true');
   if(s.card){el.className='seal crev';el.innerHTML=`<div class="crw"><em>Nova carta</em>${cardHTML(s.card,'big')}${s.why?`<small>${esc(s.why)}</small>`:''}</div>`;

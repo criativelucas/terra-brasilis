@@ -244,7 +244,7 @@ const cmdEl=$('cmd');
 function openCmd(items,cx,cy,first,head){ /* items: [rótulo, ação, atributos, indisponível, ajuda]; head: título do menu */
   cmdEl.innerHTML=(head?`<div class="ch">${head}</div>`:'')+items.map(([l,a,ex='',dis,h=''])=>`<button data-a="${a}" ${ex} class="${dis?'off':''}" aria-disabled="${!!dis}" data-tip="${esc(h)}" data-help="${esc(h)}">${l}</button>`).join('');
   if(cmdEl.parentNode!==document.body)document.body.appendChild(cmdEl); // fora do palco: no celular fica por cima da ficha
-  cmdEl.hidden=false;const k=cv.clientWidth/cv.width,w=cmdEl.offsetWidth,h=cmdEl.offsetHeight;
+  cmdEl.hidden=false;const k=cv.clientWidth/cvW(),w=cmdEl.offsetWidth,h=cmdEl.offsetHeight;
   let L=cx*k+14,T=cy*k-h/2;if(L+w>cv.clientWidth-6)L=cx*k-w-14;
   cmdEl.style.left=Math.max(6,L)+'px';cmdEl.style.top=Math.max(6,Math.min(cv.clientHeight-h-6,T))+'px';
   (cmdEl.querySelector(`[data-a=${first}]:not(.off)`)||cmdEl.querySelector('button:not(.off)'))?.focus({preventScroll:true})}
@@ -372,7 +372,7 @@ $('bar').addEventListener('click',e=>{if(e.target.closest('[data-a=market]')){sf
 const relTxt=f=>pact[f]>turn?(ally[f]>turn?'aliado':`pacto até o turno ${pact[f]}`):angry[f]>turn?'hostil':'sem acordo';
 function fit(){const mapOn=!B&&!HQ,ph=innerWidth<=900,bd=document.body;bd.classList.toggle('mapv',mapOn);
   bd.classList.add('full');bd.classList.toggle('phone',ph);
-  RS=ph?2:1; /* tela cheia em todo lugar; no celular o canvas desenha em dobro para o mapa caber nítido */
+  RS=ph?2:!B?Math.min(2,Math.max(1,devicePixelRatio||1)):1; /* mapa na resolução real da tela (retina nítida); no celular o canvas desenha em dobro */
   const w=Math.round(Math.min(3200,innerWidth*RS)),h=Math.round(Math.min(3400,innerHeight*RS));
   if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h;x.imageSmoothingEnabled=false;mapRefit();rKey='';
     if(B)camClamp(B.cam)}
@@ -451,14 +451,14 @@ let mdrag=null,mpinch=null;const mptr=new Map;
 cv.addEventListener('pointerdown',e=>{if(B||HQ||e.button>0)return;mptr.set(e.pointerId,[e.clientX,e.clientY]);
   if(mptr.size==2){const[a,b]=[...mptr.values()];mpinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:MC.tz};mdrag=null;return}
   mdrag={id:e.pointerId,sx:e.clientX,sy:e.clientY,tx:MC.tx,ty:MC.ty,moved:false}});
-cv.addEventListener('pointermove',e=>{if(B||HQ)return;if(mptr.has(e.pointerId))mptr.set(e.pointerId,[e.clientX,e.clientY]);const k=cv.width/cv.getBoundingClientRect().width;
+cv.addEventListener('pointermove',e=>{if(B||HQ)return;if(mptr.has(e.pointerId))mptr.set(e.pointerId,[e.clientX,e.clientY]);const k=cvW()/cv.getBoundingClientRect().width;
   if(mpinch&&mptr.size==2){const[a,b]=[...mptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=cv.getBoundingClientRect();mapZoom(mpinch.z*d/mpinch.d/MC.tz,((a[0]+b[0])/2-r.left)*k,((a[1]+b[1])/2-r.top)*k);dragEat=Date.now()+300;return}
   if(!mdrag||mdrag.id!=e.pointerId)return;const dx=(e.clientX-mdrag.sx)*k,dy=(e.clientY-mdrag.sy)*k;if(!mdrag.moved&&Math.hypot(dx,dy)<7)return;
   mdrag.moved=true;$('tip').hidden=true;closeCmd();MC.tx=mdrag.tx-dx/MC.z;MC.ty=mdrag.ty-dy/MC.z;mapClamp();MC.cx=MC.tx;MC.cy=MC.ty;cv.style.cursor='grabbing'});
 const mEnd=e=>{mptr.delete(e.pointerId);if(mptr.size<2)mpinch=null;if(mdrag&&mdrag.id==e.pointerId){if(mdrag.moved){dragEat=Date.now()+80;
   cv.style.cursor=''}mdrag=null}};
 addEventListener('pointerup',mEnd);addEventListener('pointercancel',mEnd);
-cv.addEventListener('wheel',e=>{if(B||HQ||!owner)return;e.preventDefault();closeCmd();const r=cv.getBoundingClientRect(),k=cv.width/r.width,px_=(e.clientX-r.left)*k,py=(e.clientY-r.top)*k;
+cv.addEventListener('wheel',e=>{if(B||HQ||!owner)return;e.preventDefault();closeCmd();const r=cv.getBoundingClientRect(),k=cvW()/r.width,px_=(e.clientX-r.left)*k,py=(e.clientY-r.top)*k;
   if(e.ctrlKey)mapZoom(Math.exp(-e.deltaY*.01),px_,py);else if(Math.abs(e.deltaY)>=50&&!e.deltaX)mapZoom(e.deltaY<0?1.18:1/1.18,px_,py);
   else{MC.tx+=e.deltaX/MC.z;MC.ty+=e.deltaY/MC.z;mapClamp()}},{passive:false});
 cv.addEventListener('dblclick',e=>{if(B||HQ)return;const i=pick(e);if(i>=0){mapSee(i,true,2.2);sfx.move()}});

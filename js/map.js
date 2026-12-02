@@ -96,18 +96,19 @@ function ship(sx,sy,flip){x.save();x.translate(sx,sy);if(flip)x.scale(-1,1);cons
   x.fillStyle='rgba(255,255,255,.35)';x.fillRect(-9,30,54,2);x.restore()}
 function draw(){
   if(B||HQ||!owner)return; // nada a desenhar antes do jogo iniciar
-  render();const now=Date.now();tick=now/90;x.textAlign='left';mapStep(now);const cw=cv.width,ch=cv.height,zr=MC.z/MC.fz;
-  const sea=x.createLinearGradient(0,0,0,cv.height);sea.addColorStop(0,'#0f4aa0');sea.addColorStop(.55,'#1b82d0');
+  x.setTransform(RS,0,0,RS,0,0); // desenha em pixels de tela; o canvas tem RS vezes mais pixels
+  render();const now=Date.now();tick=now/90;x.textAlign='left';mapStep(now);const cw=cvW(),ch=cvH(),zr=MC.z/MC.fz;
+  const sea=x.createLinearGradient(0,0,0,cvH());sea.addColorStop(0,'#0f4aa0');sea.addColorStop(.55,'#1b82d0');
     sea.addColorStop(1,'#34b6dc');
-  x.fillStyle=sea;x.fillRect(0,0,cv.width,cv.height);
+  x.fillStyle=sea;x.fillRect(0,0,cvW(),cvH());
   {if(!draw.wv){const[c,g]=mk(96,48),R=(a,b,w,h,col)=>{g.fillStyle=col;g.fillRect(a,b,w,h)}; /* ondas em pixel: cristas claras e vales escuros, que correm devagar */
     for(let k=0;k<14;k++){const a=hash(k,3)%92,b=hash(5,k)%44,dk=k%3==0;R(a,b+1,2,1,dk?'#0d3c86':'#7cc6f0');R(a+2,b,3,1,dk?'#0d3c86':'#b8e6fa');R(a+5,b+1,2,1,dk?'#0d3c86':'#7cc6f0')}
     draw.wv=x.createPattern(c,'repeat')}
-    x.save();x.globalAlpha=.42;x.translate(-(tick*.5)%96,-(tick*.12)%48);x.fillStyle=draw.wv;x.fillRect(0,0,cv.width+96,cv.height+48);x.restore()}
+    x.save();x.globalAlpha=.42;x.translate(-(tick*.5)%96,-(tick*.12)%48);x.fillStyle=draw.wv;x.fillRect(0,0,cvW()+96,cvH()+48);x.restore()}
   const camOn=cam;
   if(camOn){const p=Math.min(1,(now-cam.start)/cam.dur),e=1-Math.pow(1-Math.min(1,p*1.8),3),[tx,ty]=proj(...px(cam.to));
     x.save();x.translate(cw/2,ch/2);x.scale(1+.8*e,1+.8*e);x.translate(-(cw/2+(tx-cw/2)*e),-(ch/2+(ty-ch/2)*e))}
-  for(let k=0;k<(CFG.q?70:30)*Math.max(1,cw*ch/494100);k++){const h=Math.imul(k+1,2654435761)>>>0,y=8+h%(ch-14),sc=.4+y/650,wx=((h>>>9)%cv.width+tick*(1+k%3))%cv.width;
+  for(let k=0;k<(CFG.q?70:30)*Math.max(1,cw*ch/494100);k++){const h=Math.imul(k+1,2654435761)>>>0,y=8+h%(ch-14),sc=.4+y/650,wx=((h>>>9)%cvW()+tick*(1+k%3))%cvW();
     x.fillStyle=k%4?'rgba(95,176,230,.55)':'rgba(200,236,250,.6)';x.fillRect(wx,y,7*sc,2);x.fillRect(wx+7*sc,y-2,5*sc,2)}
   {const a=toScr((tick*1.2+590)%900-50,250),b=toScr(860-(tick*.8+300)%900,505);ship(a[0],a[1],false);
     ship(b[0],b[1],true)}
@@ -126,7 +127,7 @@ function draw(){
     x.fillStyle='rgba(235,240,245,.16)';x.fillRect(fx_,fy,240,22);x.fillRect(fx_+40,fy-12,150,14);x.fillRect(fx_+70,fy+22,120,10)}
   {const tg=TOD[turn%4][2];dayTint=dayTint.map((v,k)=>v+(tg[k]-v)*.04); // período do dia
     if(dayTint[3]>.005){x.fillStyle=`rgba(${dayTint[0]|0},${dayTint[1]|0},${dayTint[2]|0},${dayTint[3]})`;
-      x.fillRect(0,0,cv.width,cv.height)}
+      x.fillRect(0,0,cvW(),cvH())}
     if(dayTint[3]>.25&&dayTint[2]>40){const a=Math.min(1,(dayTint[3]-.25)*6);S.forEach((_,i)=>{const[fx_,fy]=proj(...px(i));if(revealAt[i]>(intro?now-intro:1e9))return; // luzes das vilas à noite
       x.fillStyle=`rgba(255,200,90,${.28*a})`;x.fillRect(fx_-12,fy-16,24,18);x.fillStyle=`rgba(255,236,160,${a})`;x.fillRect(fx_-6,fy-9,3,3);x.fillRect(fx_+3,fy-9,3,3);x.fillRect(fx_-2,fy-5,3,3)})}}
   [...SEA,...portLinks].forEach(([a,b])=>{const[ax,ay]=proj(...px(a)),[bx,by]=proj(...px(b));x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=2;x.setLineDash([3,7]); // rotas marítimas
@@ -155,7 +156,7 @@ function draw(){
     town(i,fx_,fy,proj(...px(i))[2],MC.z/MC.fz);
     const ar=area[i]*C*C/100,zr_=MC.z/MC.fz,nA=zr_<1.3?1:Math.min(ar<30?1:ar<80?2:4,1+(troops[i]/7|0)); // exército: de longe um soldado só; perto, cresce com as tropas
     if(mv=='trp')for(let k=nA-1;k>=0;k--){const sp=sprite({type:['inf','cav','ati','inf'][k],sk:'LTBDT'[(f+k)%5]},f,f==me,CFG.q?Math.floor(now/450+i*.3+k*.5)%2:0),
-      ax=bx-14-k*11,ay=Math.round(fy)+(k%2)*3;x.fillStyle='rgba(0,0,0,.3)';x.fillRect(ax-9,ay-1,18,3);x.drawImage(sp,ax-13,ay-24,26,24)}
+      ax=bx-18-k*15,ay=Math.round(fy)+(k%2)*3;x.fillStyle='rgba(0,0,0,.3)';x.fillRect(ax-12,ay-1,24,4);x.drawImage(sp,ax-19,ay-35,39,36)}
     if(burn[i]>=turn-1){for(let k=0;k<3;k++){const fl=CFG.calm?k:Math.floor(now/90+k*3)%3;x.fillStyle=['#ff5a1e','#ffb030','#ffe27a'][(k+fl)%3];x.fillRect(bx+6+k*4,Math.round(fy)-8-fl*2-k%2*2,4,7+fl*2)} // fogo e fumaça
       for(let k=0;k<4;k++){const q=(now/1700+k/4)%1,s=5+q*11;x.fillStyle=`rgba(80,80,80,${.5*(1-q)})`;x.fillRect(bx+10-s/2+Math.sin(q*6+k)*5,Math.round(fy)-12-q*50,s,s)}}
     if(zr_<1.15){x.fillStyle='#22140c';x.beginPath();x.arc(bx,by0+26,3.5,0,7);x.fill();x.fillStyle='#f6ecc4';x.beginPath();x.arc(bx,by0+26,2,0,7);x.fill()} // capital: um ponto; de perto a vila em 3D toma o lugar
@@ -180,7 +181,7 @@ function draw(){
   if(aiShow){const T=now-aiShow.start,dur=aiShow.dur;
     aiShow.ev.forEach((e,k)=>{const p=Math.max(0,Math.min(1,(T-k*55)/1200)),vs=e.was==me,col=vs?'#ff2a2a':`hsl(${hue(e.f)},80%,62%)`;if(!p)return;
       route(e.a,e.b,col,p*.92);const[ax,ay]=proj(...px(e.a)),[tx,ty]=proj(...px(e.b));
-      if(p<1){const sp=sprite({type:'cav',sk:L[e.f][0]},e.f,false,2+Math.floor(now/110)%2);x.save();x.translate(ax+(tx-ax)*p,ay+(ty-ay)*p-34);if(tx<ax)x.scale(-1,1);x.drawImage(sp,-20,0,40,37);x.restore()}
+      if(p<1){const sp=sprite({type:'cav',sk:L[e.f][0]},e.f,false,2+Math.floor(now/110)%2);x.save();x.translate(ax+(tx-ax)*p,ay+(ty-ay)*p-34);if(tx<ax)x.scale(-1,1);x.drawImage(sp,-26,-8,52,48);x.restore()}
       else if(e.won){x.strokeStyle=col;x.lineWidth=3;x.beginPath();x.arc(tx,ty-6,10+(T/70)%16,0,7);x.stroke()}
       if(vs&&p>=1){x.fillStyle='#ff2a2a';x.font=FONT(16);x.textAlign='center';x.fillText('!',tx,ty-52);x.textAlign='left'}});
     const sl=T<300?(T/300-1)*cw:T>dur-300?(T-dur+300)/300*cw:0,by=ch>700?92:22;x.fillStyle='rgba(10,6,20,.8)';
@@ -201,8 +202,8 @@ function draw(){
       if(fl){x.fillRect(X-4*s,Y,3*s,s);x.fillRect(X+s,Y,3*s,s);x.fillRect(X-s,Y+s,2*s,s)}else{x.fillRect(X-4*s,Y-2*s,s,2*s);x.fillRect(X+3*s,Y-2*s,s,2*s);x.fillRect(X-3*s,Y,6*s,s)}})}
   const vg=x.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.43,cw/2,ch/2,Math.max(cw,ch)*.7);vg.addColorStop(0,'rgba(0,0,0,0)');
     vg.addColorStop(1,'rgba(8,4,20,.3)');
-  x.fillStyle=vg;x.fillRect(0,0,cv.width,cv.height)}
-function pick(e){const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*cv.width/r.width,my=(e.clientY-r.top)*cv.height/r.height;
+  x.fillStyle=vg;x.fillRect(0,0,cvW(),cvH());x.setTransform(1,0,0,1,0,0)}
+function pick(e){const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*cvW()/r.width,my=(e.clientY-r.top)*cvH()/r.height;
   const tag=tags.findLast(([bx,by,w,h])=>mx>=bx&&mx<=bx+w&&my>=by&&my<=by+h);if(tag)return tag[4];
   const u=unproj(mx,my);if(!u)return-1;
   const cx=Math.floor(u[0]/C),cy=Math.floor(u[1]/C);
@@ -227,22 +228,22 @@ function mapBox(){if(MBB)return MBB;let a=1e9,b=1e9,c=-1e9,d=-1e9; // caixa do B
     b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1])}
   return MBB=[a-10,b-46,c+10,d+14]}
 const floatUI=()=>document.body.classList.contains('mapv'),phoneUI=()=>innerWidth<=900;
-const compactUI=()=>innerWidth<1200||innerHeight<720,mapPad=()=>(phoneUI()?[8,104,8,sel>=0||empOpen?110+innerHeight*.42:160]:!floatUI()?[4,4,4,4]:compactUI()?[16,80,350,118]:[24,96,430,140]).map(v=>v*RS); // esquerda, topo, direita, base: espaço dos painéis flutuantes
+const compactUI=()=>innerWidth<1200||innerHeight<720,mapPad=()=>(phoneUI()?[8,104,8,sel>=0||empOpen?110+innerHeight*.42:160]:!floatUI()?[4,4,4,4]:compactUI()?[16,80,350,118]:[24,96,430,140]);// esquerda, topo, direita, base (pixels de tela): espaço dos painéis flutuantes
 function mapClamp(){const[a,b,c,d]=mapBox();MC.tz=Math.max(MC.fz*.8,Math.min(MC.fz*3,MC.tz));MC.tx=Math.max(a,Math.min(c,MC.tx));
   MC.ty=Math.max(b,Math.min(d,MC.ty))}
-function mapFit(snap){const[a,b,c,d]=mapBox(),[L,T,R,Bm]=mapPad(),z=Math.min((cv.width-L-R)/(c-a),(cv.height-T-Bm)/(d-b));
+function mapFit(snap){const[a,b,c,d]=mapBox(),[L,T,R,Bm]=mapPad(),z=Math.min((cvW()-L-R)/(c-a),(cvH()-T-Bm)/(d-b));
   MC.fz=MC.tz=z;MC.tx=(a+c)/2-(L-R)/2/z;MC.ty=(b+d)/2-(T-Bm)/2/z;if(snap)Object.assign(MC,{cx:MC.tx,cy:MC.ty,z})}
 function mapRefit(){const r=MC.ok?MC.tz/MC.fz:1,tx=MC.tx,ty=MC.ty;mapFit(true);if(MC.ok){MC.tz=MC.z=MC.fz*r;
   MC.tx=MC.cx=tx;MC.ty=MC.cy=ty;mapClamp()}MC.ok=1} // novo tamanho de janela: mantém o zoom e o ponto olhado
 function mapStep(now){const k=Math.min(1,(now-(MC.t||now))/120);MC.t=now;MC.cx+=(MC.tx-MC.cx)*k;MC.cy+=(MC.ty-MC.cy)*k;
   MC.z+=(MC.tz-MC.z)*k;
   if(Math.abs(MC.tz-MC.z)<MC.z*.002)MC.z=MC.tz}
-function mapZoom(f,px_=cv.width/2,py=cv.height/2){const wx=MC.tx+(px_-cv.width/2)/MC.tz,wy=MC.ty+(py-cv.height/2)/MC.tz;
-  MC.tz*=f;mapClamp();MC.tx=wx-(px_-cv.width/2)/MC.tz;MC.ty=wy-(py-cv.height/2)/MC.tz;mapClamp()}
+function mapZoom(f,px_=cvW()/2,py=cvH()/2){const wx=MC.tx+(px_-cvW()/2)/MC.tz,wy=MC.ty+(py-cvH()/2)/MC.tz;
+  MC.tz*=f;mapClamp();MC.tx=wx-(px_-cvW()/2)/MC.tz;MC.ty=wy-(py-cvH()/2)/MC.tz;mapClamp()}
 function mapSee(i,force,z){const p=proj0(...px(i)),[L,T,R,Bm]=mapPad();if(z)MC.tz=Math.max(MC.tz,z*MC.fz);
   /* leva a câmera ao estado se ele estiver fora da área livre */
-  const sx=cv.width/2+(p[0]-MC.tx)*MC.tz,sy=cv.height/2+(p[1]-MC.ty)*MC.tz;
-  if(force||z||sx<L+60||sx>cv.width-R-60||sy<T+60||sy>cv.height-Bm-40){MC.tx=p[0]-(L-R)/2/MC.tz;MC.ty=p[1]-(T-Bm)/2/MC.tz;
+  const sx=cvW()/2+(p[0]-MC.tx)*MC.tz,sy=cvH()/2+(p[1]-MC.ty)*MC.tz;
+  if(force||z||sx<L+60||sx>cvW()-R-60||sy<T+60||sy>cvH()-Bm-40){MC.tx=p[0]-(L-R)/2/MC.tz;MC.ty=p[1]-(T-Bm)/2/MC.tz;
     mapClamp()}}
 
 // ---------- nomes das regiões: grandes, de longe; somem ao aproximar ----------
@@ -294,10 +295,10 @@ const PK={ama:['jtree','jtree','jtree','palm','jtree'],ser:['cactus','cactus','m
 let PROPS=null;
 const[PL,plg]=mk(16,16);let plKey='';
 function props(now,zr){const a=Math.max(0,Math.min(1,(zr-1.15)/.35));if(!a)return; /* só quando a câmera chega perto; tudo vai para uma camada pronta */
-  const ph=CFG.calm||!CFG.q?0:Math.floor(now/320)%4,key=[cv.width,cv.height,MC.cx.toFixed(1),MC.cy.toFixed(1),MC.z.toFixed(3),ph,a.toFixed(2),owner.join(),CFG.mv].join('|');
-  if(key!=plKey){plKey=key;if(PL.width!=cv.width||PL.height!=cv.height){PL.width=cv.width;PL.height=cv.height}plg.clearRect(0,0,PL.width,PL.height);
-    roads(zr,plg);rivers(zr,plg);propsDraw(ph,zr,plg)}
-  x.drawImage(PL,0,0)}
+  const ph=CFG.calm||!CFG.q?0:Math.floor(now/320)%4,key=[cv.width,cv.height,RS,MC.cx.toFixed(1),MC.cy.toFixed(1),MC.z.toFixed(3),ph,a.toFixed(2),owner.join(),CFG.mv].join('|');
+  if(key!=plKey){plKey=key;if(PL.width!=cv.width||PL.height!=cv.height){PL.width=cv.width;PL.height=cv.height}plg.setTransform(1,0,0,1,0,0);plg.clearRect(0,0,PL.width,PL.height);
+    plg.setTransform(RS,0,0,RS,0,0);roads(zr,plg);rivers(zr,plg);propsDraw(ph,zr,plg)}
+  x.drawImage(PL,0,0,cvW(),cvH())}
 let ROADS=null;
 function roads(zr,g){const a=Math.max(0,Math.min(1,(zr-1.15)/.3));if(!a||(CFG.mv||'trp')=='ter')return; // só entre os seus estados /* estradas de terra ligando as capitais vizinhas por terra */
   if(!ROADS){const sea=new Set([...SEA,...portLinks].map(([p,q])=>Math.min(p,q)+'-'+Math.max(p,q)));ROADS=[];
@@ -318,7 +319,7 @@ function propsDraw(ph,zr,g){const a=Math.max(0,Math.min(1,(zr-1.3)/.45));if(!a)r
       if(s<0||h%(patch?3:13))continue; // manchas densas e áreas abertas
       if(caps.some(([qx,qy])=>Math.abs(qx-cx)<6&&Math.abs(qy-cy)<4))continue; // deixa espaço para a cidade e o exército
       const L=PK[BOF[s]]||PK.mata,k=L[(h>>4)%L.length];PROPS.push([(cx+.5)*C+(h>>8)%3-1,(cy+.5)*C,k,(h>>11)%3,.8+((h>>14)%5)*.09])}}
-  g.save();g.globalAlpha=a;g.imageSmoothingEnabled=false;const cw=cv.width,ch=cv.height,SW_=new Set(['jtree','palm','round','pine','twist','ipe','buriti']);
+  g.save();g.globalAlpha=a;g.imageSmoothingEnabled=false;const cw=cvW(),ch=cvH(),SW_=new Set(['jtree','palm','round','pine','twist','ipe','buriti']);
   for(const[fx_,fy,k,v,sz]of PROPS){const[X,Y,sc]=proj(fx_,fy);if(X<-40||Y<-40||X>cw+40||Y>ch+60)continue;
     const im=pspr(k,v),f=sc*.55*sz,
       sw=SW_.has(k)?Math.round([0,1,0,-1][(ph+(fx_|0)%4)%4]*f*.6):0; // copas balançando ao vento, em passos de pixel
