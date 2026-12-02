@@ -75,7 +75,7 @@ function brief3D(c,yaw,now){const g=c.getContext('2d'),W0=c.width,H0=c.height,cs
   quad([P(-.4,-.4,-.35),P(GW+.4,-.4,-.35),P(GW+.4,GH+.4,-.35),P(-.4,GH+.4,-.35)],'#22160f'); // base de madeira da maquete
   const cells=[];for(let y_=0;y_<GH;y_++)for(let x_=0;x_<GW;x_++){const[rx,ry]=rot(x_+.5,y_+.5);cells.push([rx+ry,x_,y_])}cells.sort((a,b)=>a[0]-b[0]);
   const faces=[[0,1,0,0,1,0],[0,-1,0,1,1,1],[1,0,1,0,1,1],[-1,0,0,0,0,1]]; // normal e aresta: [nx,ny, x1,y1, x2,y2] relativos à casa
-  for(const[,x_,y_]of cells){const t=B.T[y_][x_],z=HT[t]||0,col=COL[t]||COL.g,v=1+((hash(x_,y_)%7)-3)*.015;
+  for(const[,x_,y_]of cells){const t=B.T[y_][x_],z='WDTLKR'.includes(t)?HT[t]:t=='w'||t=='a'?HT[t]:(lvAt(x_,y_)-1)*.42+(t=='m'?.42:t=='h'?0:HT[t]||0),col=COL[t]||COL.g,v=1+((hash(x_,y_)%7)-3)*.015; /* altura: o nível do relevo, mais o volume da mata, vila ou serra */
     if(z>0)faces.forEach(([nx,ny,a1,b1,a2,b2])=>{const[rx,ry]=rot(nx+cx0,ny+cy0);if(rx+ry<=0)return; /* só as faces voltadas para quem olha */
       const k=(nx*cs-ny*sn)>0?.62:.8;quad([P(x_+a1,y_+b1,z),P(x_+a2,y_+b2,z),P(x_+a2,y_+b2,0),P(x_+a1,y_+b1,0)],shade(col,k*v))});
     quad([P(x_,y_,z),P(x_+1,y_,z),P(x_+1,y_+1,z),P(x_,y_+1,z)],shade(col,v));
@@ -85,7 +85,7 @@ function brief3D(c,yaw,now){const g=c.getContext('2d'),W0=c.width,H0=c.height,cs
     if(t=='v'||t=='Q'){const[a,b]=P(x_+.5,y_+.2,z),[c2,d2]=P(x_+.15,y_+.6,z),[e,f]=P(x_+.85,y_+.6,z);
       g.fillStyle=t=='Q'?'#8a2a1c':'#c8452f';g.beginPath();g.moveTo(a,b-s*.3);g.lineTo(c2,d2);g.lineTo(e,f);
       g.fill()}}
-  const pin=(u,col,big)=>{const z=Math.max(0,HT[B.T[u.y][u.x]]||0),[px_,py_]=P(u.x+.5,u.y+.5,z),h=s*(big?1.9:1.4),w=s*(big?1:.8);
+  const pin=(u,col,big)=>{const t=B.T[u.y][u.x],z=Math.max(0,'WDTLKR'.includes(t)?HT[t]:(lvAt(u.x,u.y)-1)*.42),[px_,py_]=P(u.x+.5,u.y+.5,z),h=s*(big?1.9:1.4),w=s*(big?1:.8);
     /* bandeira de cada regimento; o comandante com estrela */
     g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(px_,py_,s*.35,s*.15,0,0,7);g.fill();g.strokeStyle='#2a1a10';
       g.lineWidth=2;g.beginPath();g.moveTo(px_,py_);g.lineTo(px_,py_-h);g.stroke();

@@ -1,6 +1,6 @@
 // painel lateral, botões e cliques do mapa
 function ui(){
-  fit();tutBox();document.body.classList.toggle('battle',!!B);document.body.classList.toggle('bcomp',!!B&&!bPan);document.body.classList.toggle('bleft',!!B&&B.ps==0); // painel do lado do seu exército: o inimigo fica do outro ladodocument.body.classList.toggle('nogame',me<0);
+  fit();tutBox();document.body.classList.toggle('battle',!!B);document.body.classList.toggle('bcomp',!!B&&!bPan);document.body.classList.toggle('bleft',!!B&&B.ps==0);document.body.classList.toggle('bprep',!!B?.prep); // painel do lado do seu exército: o inimigo fica do outro ladodocument.body.classList.toggle('nogame',me<0);
   {const mm=$('mapMode'),mv=CFG.mv||'trp';mm.hidden=!!B||!!HQ||me<0||!!over; /* vista do mapa: cada modo mostra só o que importa */
     mm.innerHTML=[['ter','flag','Territórios','Só as siglas: o mapa limpo para ver quem domina o quê'],['trp','swords','Tropas','Siglas, tropas e exércitos'],['eco','coin','Economia','Renda e recurso de cada '+TW1]].map(([k,ic,t,h])=>`<button data-mv="${k}" class="${mv==k?'on':''}" data-help="${h}" aria-pressed="${mv==k}">${I(ic)}<span>${t}</span></button>`).join('')}
   $('hqBar').hidden=!HQ;$('act').innerHTML='';$('act').hidden=true;$('hud').innerHTML='';
@@ -106,7 +106,7 @@ function handUI(){if(me>=0)hand.forEach(colAdd); // tudo que passa pela mão ent
  // mão de cartas: abaixo do mapa; cartas de mapa no mapa; na batalha, só as de batalha, em leque sobre o campo
   const el=$('hand'),st=$('stage');el.hidden=me<0||!!HQ||!!over||(turn<2&&tut>=0); /* no primeiro turno do tutorial, sem cartas */
   if(B&&el.parentNode!==st)st.appendChild(el);else if(!B&&el.parentNode===st)$('help').after(el);el.classList.toggle('fan',!!B);
-  if(B){const bc=hand.map((id,k)=>[id,k]).filter(([id])=>CARDS[id][1]=='batalha');el.hidden=el.hidden||!bc.length||B.prep;
+  if(B){const bc=hand.map((id,k)=>[id,k]).filter(([id])=>CARDS[id][1]=='batalha');el.hidden=el.hidden||!bc.length||B.prep||!B.tacOn&&!B.aim; /* o leque abre pelo losango Táticas */
     if(el.hidden)return;
     el.innerHTML='<div class="cards">'+bc.map(([id,k],i)=>{const c=CARDS[id],ok=!B.busy&&cmd>=c[2],r=(i-(bc.length-1)/2),why=ok?'':B.busy?'Aguarde':`Falta ${c[2]-cmd} de comando`;
       return`<button class="card bat r-${rarOf(id)}${B.aim==id?' on':''}" data-card="${k}" ${ok?'':'disabled'} style="--r:${r*7}deg;--y:${Math.abs(r)*8}px" data-help="${esc(c[0]+': '+c[4]+(c[3]=='foe'?' Arraste até a unidade inimiga.':' Arraste até o campo ou clique.'))}">
@@ -179,6 +179,10 @@ const onPanel=e=>{const b=e.target.closest('button');if(!b||cam||aiShow)return;c
   if(a=='ball'&&B&&!B.busy){if(B.grp?.size)B.grp=new Set;else{B.grp=new Set(alive(B.ps).filter(u=>!u.moved&&!u.done&&!u.flee));
     B.selU=null;if(B.grp.size)note(`${B.grp.size} unidades no grupo: clique numa casa para avançar juntas`)}return ui()}
   if(a=='bthreat'&&B){B.threatOn=!B.threatOn;return ui()}
+  if(a=='bobj'&&B){note('Objetivo: '+briefObj());return}
+  if(a=='bfast'&&B){bFast=bFast>=4?1:bFast*2;try{localStorage.setItem('tb-fast',bFast)}catch{};return ui()}
+  if(a=='btac'&&B){B.tacOn=!B.tacOn;return ui()} // leque de cartas de batalha
+  if(a=='bpick'&&B?.prep){const v=B.units[+b.dataset.u];B.selU=B.selU===v?null:v;if(B.selU)camTo(v.x,v.y);return ui()}
   if(a=='brestore'&&B&&!B.busy){restoreSnap();return ui()}
   if(a=='bpow'&&!B.pw[B.ps]&&!B.busy)usePower(B.ps);
   if(a=='bburn'&&B.selU){const br=bridgeNear(B.selU);if(br)burnBridge(B.selU,br);B.selU=B.undo=null}
@@ -252,7 +256,7 @@ function battleCmd(s){if(!B||B.busy||B.prep||!s||s.done||s.hp<=0)return;const tg
     ...(!B.pw[B.ps]?[[POW[pk][0],'bpow','',false,`Poder do líder, uma vez por batalha: ${POW[pk][1]}`]]:[]),
     ...(!B.rl[B.ps]?[['Brado','brally','',false,'+40% de dano em todas as suas unidades nesta rodada']]:[]),
     ['Esperar','bwait','',false,'Encerra a vez desta unidade'],
-    ['Cancelar','bcancel','',false,s.moved&&B.undo?'Volta a unidade para onde estava':'Fecha o menu']],...toScreen((s.x+1)*CS,(s.y+.5)*CS),tg?'batk':'bwait',`<b>${nmOf(s)}</b><span>vida ${s.hp}/${s.max} · anda ${mvOf(s)} · alcance ${rgOf(s)}</span>`);
+    ['Cancelar','bcancel','',false,s.moved&&B.undo?'Volta a unidade para onde estava':'Fecha o menu']],...toScreen((s.x+1)*CS,(s.y+.5)*CS,cellE(s.x,s.y)),tg?'batk':'bwait',`<b>${nmOf(s)}</b><span>vida ${s.hp}/${s.max} · anda ${mvOf(s)} · alcance ${rgOf(s)}</span>`);
       tutEv('bcmd')}
 function mapCmd(i){tutEv('menu');const c=cost(i),g=gold[me],can=!moved.has(i)&&troops[i]>1,[px0,py0]=proj(...px(i));
   openCmd([['Marchar / Atacar','march','',!can,can?'Escolha um vizinho para onde as tropas vão':'Estas tropas já marcharam, ou só resta a guarnição'],
@@ -271,24 +275,29 @@ document.addEventListener('keydown',e=>{if(cmdEl.hidden)return;const bs=[...cmdE
 // ---------- painel de batalha: ficha da unidade e do terreno ----------
 function buiDraw(s,pk,left,armed,dis,pf,pkey){let el=$('bui');if(!el){el=document.createElement('div');el.id='bui';$('stage').appendChild(el);el.addEventListener('click',onPanel)} /* comando da batalha em cima do campo: atalhos no alto, ficha à esquerda, habilidades e encerrar embaixo à direita */
   el.hidden=bPan||phoneUI();if(el.hidden)return;
-  const all=alive(B.ps).length,u=s||pk,ar=B.autoArm>Date.now(),sk=(a,ic,t,off,on,h)=>`<button data-a="${a}" class="bu-sk${on?' on':''}" ${off?'disabled':''} data-help="${esc(h)}"><i>${ic}</i><small>${t}</small></button>`;
+  const all=alive(B.ps).length,u=s||pk,ar=B.autoArm>Date.now(),sk=(a,ic,t,off,on,h)=>`<button data-a="${a}" class="bu-sk${on?' on':''}" ${off?'disabled':''} data-help="${esc(h)}"><i>${ic}</i><small>${t}</small></button>`,
+    dia=(a,ic,t,off,h,n,hot)=>`<button data-a="${a}" class="bu-dia${hot?' hot':''}${a=='btac'&&B.tacOn?' on':''}" ${off?'disabled':''} data-help="${esc(h)}"><span>${ic}<small>${t}</small></span>${n?`<em>${n}</em>`:''}</button>`,
+    bat=hand.filter(id=>CARDS[id][1]=='batalha'),tacOk=bat.some(id=>cmd>=CARDS[id][2]),f=B.ps?B.was:B.af;
   el.innerHTML=`<div class="bu-top"><button data-a="pmenu" class="bu-round" aria-label="Menu" data-help="Pausa, opções e salvamentos (Esc)">${I('menu')}</button>
-      <button data-a="bauto" class="bu-chip${ar?' warn':''}" ${dis} data-help="A IA joga por você até o fim da batalha">${ar?'Confirmar automático?':'Manual · Automático'}</button>
-      <span class="bu-chip" data-help="Rodada atual e o limite da batalha">${I('sun')}${Math.min(B.round,MAXR)} / ${MAXR}</span>
+      ${B.prep?`<span class="bu-title">Posicionar tropas</span>`:`<button data-a="bauto" class="bu-chip${ar?' warn':''}" ${dis} data-help="A IA joga por você até o fim da batalha">${ar?'Confirmar automático?':'Manual · Automático'}</button>
+      <button data-a="bfast" class="bu-chip" data-help="Velocidade do turno inimigo (F)">${I('fwd')}×${bFast}</button>
+      <span class="bu-chip" data-help="Rodada atual e o limite da batalha">${I('sun')}${Math.min(B.round,MAXR)} / ${MAXR}</span>`}
       <button data-a="bhelp" class="bu-chip${bHelp?' on':''}" data-help="Vantagens, terreno e o que cada tipo de batalha muda">? Regras</button>
       <button data-a="bpanel" class="bu-chip" data-help="Mostra objetivo, terreno e detalhes da batalha (Tab)">${I('scroll')}Detalhes</button></div>
-    ${B.aim?'<div class="bu-note warn"><p>Ataque de fogo: clique numa unidade inimiga.</p></div>':B.prep?'<div class="bu-note"><b>Preparação</b><p>Posicione suas tropas nas casas azuis. Clique numa unidade e depois numa casa azul, ou em outra unidade para trocar.</p></div>':u?`<div class="bu-card">${statCard(u)}</div>`:''}
-    ${!B.prep&&s?`<div class="bu-side"><button data-a="bwait" class="bu-dia" ${s.done||B.busy?'disabled':''} data-help="Encerra a vez desta unidade"><span>${I('check')}<small>Esperar</small></span></button><button data-a="bcancel" class="bu-dia" ${B.busy?'disabled':''} data-help="${s.moved&&B.undo?'Volta a unidade para onde estava':'Solta a unidade'}"><span>${I('undo')}<small>${s.moved&&B.undo?'Desfazer':'Soltar'}</small></span></button></div>`:''}
-    ${B.prep?'':`<div class="bu-skills">${sk('bnext',I('fwd'),'Próxima',!left||B.busy,0,'Escolhe a próxima unidade que ainda pode agir')}${sk('ball',I('flag'),B.grp?.size?'Grupo '+B.grp.size:'Todas',!left||B.busy,B.grp?.size,'Junta as unidades que ainda podem andar; clique numa casa e elas vão juntas (G)')}${sk('bthreat',I('eye'),'Ameaça',0,B.threatOn,'Mostra todas as casas que o inimigo alcança na próxima rodada (T)')}${sk('brally',I('swords'),'Brado',B.rl[B.ps]||B.busy,0,'Brado do comandante: +40% de dano em todas as suas unidades nesta rodada. Uma vez por batalha.')}${sk('bpow',I('star'),POW[pkey][0],B.pw[B.ps]||B.busy,0,`Poder de ${S[pf][4]}, uma vez por batalha: ${POW[pkey][1]}`)}${sk('brestore',I('back'),'Recomeçar',!canRestore()||B.busy,0,'Volta todas as tropas para onde estavam no começo da rodada. Só antes de qualquer ataque')}</div>`}
+    ${B.aim?'<div class="bu-note warn"><p>Ataque de fogo: clique numa unidade inimiga.</p></div>':u?`<div class="bu-card">${statCard(u)}</div>`:''}
+    <div class="bu-left${B.prep?' up':''}"><button data-a="bobj" class="bu-sq" data-help="${esc('Objetivo: '+briefObj())}">${I('flag')}<small>Objetivo</small></button>${B.prep?'':`<button data-a="bthreat" class="bu-sq${B.threatOn?' on':''}" data-help="Mostra todas as casas que o inimigo alcança na próxima rodada (T)">${I('eye')}<small>Ameaça</small></button>`}</div>
+    ${B.prep?'':`<div class="bu-side">${dia('bwait',I('check'),'Esperar',!s||s.done||B.busy,'Encerra a vez desta unidade')}${dia('bcancel',I('undo'),s&&s.moved&&B.undo?'Desfazer':'Soltar',!s||B.busy,s&&s.moved&&B.undo?'Volta a unidade para onde estava':'Solta a unidade')}${dia('btac',I('star'),'Táticas',!bat.length,bat.length?`Cartas de batalha: ${bat.length} na mão, comando ${cmd}. Abre o leque; arraste uma carta até o alvo`:'Sem cartas de batalha na mão',bat.length,tacOk)}</div>
+    <div class="bu-skills">${sk('bnext',I('fwd'),'Próxima',!left||B.busy,0,'Escolhe a próxima unidade que ainda pode agir')}${sk('ball',I('flag'),B.grp?.size?'Grupo '+B.grp.size:'Todas',!left||B.busy,B.grp?.size,'Junta as unidades que ainda podem andar; clique numa casa e elas vão juntas (G)')}${sk('brally',I('swords'),'Brado',B.rl[B.ps]||B.busy,0,'Brado do comandante: +40% de dano em todas as suas unidades nesta rodada. Uma vez por batalha.')}${sk('bpow',I('star'),POW[pkey][0],B.pw[B.ps]||B.busy,0,`Poder de ${S[pf][4]}, uma vez por batalha: ${POW[pkey][1]}`)}${sk('brestore',I('back'),'Recomeçar',!canRestore()||B.busy,0,'Volta todas as tropas para onde estavam no começo da rodada. Só antes de qualquer ataque')}</div>`}
+    ${B.prep?`<div class="bu-tray"><div class="bu-th"><b>Suas tropas</b><small>Clique numa tropa e depois numa casa azul; ou em outra tropa para trocar de lugar.</small></div><div class="bu-units">${alive(B.ps).map(v=>`<button data-a="bpick" data-u="${B.units.indexOf(v)}" class="bu-unit${B.selU===v?' on':''}" data-help="${esc(nmOf(v)+(v.ld?' · Comandante':'')+': '+v.hp+' tropas')}"><span class="ped"><img src="${icon(v.type,f,true,v.ld)}" alt=""></span><i class="rib">${v.ld?'Comandante':'No campo'}</i><b>${nmOf(v)}</b><small>${I('flag')}${v.hp}</small></button>`).join('')}</div></div>`:''}
     <div class="bu-end">${B.prep?`<button data-a="bstart" class="bu-big" data-help="Começa a batalha (E)"><span>${I('swords')}<b>Começar</b></span></button>`:`<button data-a="bend" class="bu-big${armed?' warn':''}" ${dis} data-help="${armed?`Ainda ${left} pode${left>1?'m':''} agir: clique de novo para encerrar`:'Encerra a rodada (E)'}"><span>${I('play')}<b>${armed?'Confirmar':'Encerrar'}</b></span></button>`}
-      <small class="bu-cnt">${B.prep?`${all} ${all==1?'tropa':'tropas'}`:`${all-left}/${all} agiram`}</small></div>`}
+      <small class="bu-cnt">${B.prep?`${all}/${all} ${all==1?'tropa':'tropas'}`:`${all-left}/${all} agiram`}</small></div>`}
 function statCard(u){const f=u.side?B.was:B.af,mine=u.side==B.ps,weakT=Object.keys(BEATS).find(k=>BEATS[k]==CL(u.type)),strT=BEATS[CL(u.type)];
   return`<div class="stat"><img class="sp" src="${icon(u.type,f,mine,u.ld)}" alt=""><div class="sd"><b>${nmOf(u)}${u.ld?' · Comandante':''}</b>
     <small>${mine?'Sua tropa':'Tropa inimiga'}${u.lv?` · nível ${u.lv}`:''}${u.done&&mine?' · já agiu':''}</small>${u.j>=0&&perk[stOf(u)+'-'+u.j]?.length?`<div class="chips">${perk[stOf(u)+'-'+u.j].map(id=>{const q=PERKS.find(z=>z[0]==id);return`<span data-help="${q[2]}">${q[1]}</span>`}).join('')}</div>`:''}
     <div class="hp ${mine?'me':'foe'}" data-help="Vida: cada ponto é uma tropa"><i style="width:${Math.round(u.hp/u.max*100)}%"></i><span>${u.hp}/${u.max}</span></div>
     <div class="mor" data-help="Moral: cai com o dano, ao ver vizinhos caírem e ao ser cercado; abaixo de 30 (ou de 50 se muito ferido) o regimento foge. Volta perto do comandante."><i style="width:${Math.round(u.mor??100)}%"></i><span>${u.flee?'Em fuga':'Moral '+Math.round(u.mor??100)}</span></div>
     <div class="par"><span data-help="Casas que anda por vez">${I('boot')}${mvOf(u)}</span><span data-help="Alcance do ataque, em casas">${I('aim')}${rgOf(u)}</span>${strT?`<span data-help="${esc(`Forte: causa +50% de dano em ${UT[strT][0]}`)}">${I('up')}<img src="${icon(strT,f,mine,false)}" alt="${UT[strT][0]}"></span>`:''}${weakT?`<span data-help="${esc(`Fraca: leva +50% de dano de ${UT[weakT][0]}`)}">${I('down')}<img src="${icon(weakT,f,mine,false)}" alt="${UT[weakT][0]}"></span>`:''}</div></div></div>${u.el?`<p class="elite">${I('star')}<b>${u.el[0]}</b> · ${elTxt(u.el)}</p>`:''}`}
-const DEFS={f:3,v:3,h:2,Q:3,c:2,T:3,K:2},COSTS={h:2,a:2,L:2,R:2};
+const DEFS={f:3,v:3,Q:3,c:2,T:3,K:2},COSTS={a:2,L:2,R:2}; // morro não tem defesa fixa: vale a diferença de nível (lvAt)
 function tileThumb(t,[cx,cy]){B.th=B.th||{};if(B.th[t])return B.th[t];const[c,g]=mk(CS,CS);g.drawImage(B.bg,cx*CS,cy*CS,CS,CS,0,0,CS,CS);
   if(t=='f'){const U=CS/18,q=(a,bb,w,hh,col)=>{g.fillStyle=col;g.fillRect(Math.round(a*U),Math.round(bb*U),Math.ceil(w*U),Math.ceil(hh*U))};
     [[1,0],[9,2],[4,8]].forEach(([a,bb],k)=>tree(q,B.bio.tree,a,bb,k))}
@@ -297,11 +306,13 @@ function terrCard(){if(!B)return'';const c=B.hov&&B.T[B.hov[1]]?.[B.hov[0]]?B.ho
   if(!c)return'';
   const t=B.T[c[1]][c[0]],n=DEFS[t]||0,blk='mwWD'.includes(t)||(t=='T'&&B.ps!=1),nome=TN[t].split(':')[0];
   return`<div class="terr"><img src="${tileThumb(t,c)}" alt=""><div><b>${nome}</b><span class="stars" data-help="Defesa do terreno">${'★'.repeat(n)}${'☆'.repeat(3-n)}</span>
-    <small>${blk?'Intransponível':COSTS[t]?'Custa 2 passos':'Custa 1 passo'}${n?` · +${n==3?30:20}% defesa`:''}${t=='h'?' · tiro +1':''}${t=='v'?' · cura 2 por rodada':''}${t=='b'?' · pode ser queimada':''}${t=='P'?' · o atacante vence se ficar nela':''}</small></div></div>`}
+    <small>${blk?'Intransponível':COSTS[t]?'Custa 2 passos':'Custa 1 passo'}${!blk&&t!='w'?` · nível ${lvAt(c[0],c[1])}`:''}${n?` · +${n==3?30:20}% defesa`:''}${t=='h'?' · tiro +1':''}${t=='v'?' · cura 2 por rodada':''}${t=='b'?' · pode ser queimada':''}${t=='P'?' · o atacante vence se ficar nela':''}</small></div></div>`}
 function cellHelp(){const[hx,hy]=B.hov||[];const t=B.T[hy]?.[hx];if(!t)return'';const u=B.units.find(v=>v.hp>0&&v.x==hx&&v.y==hy&&seen(v)),s=B.selU;
   const n_=DEFS[t]||0,eff=('mwWD'.includes(t)||(t=='T'&&B.ps!=1)?'intransponível':COSTS[t]?'custa 2 passos':'custa 1 passo')+(n_?`, +${n_==3?30:20}% defesa`:', sem defesa extra');
   let h=`<b>${TN[t].split(':')[0]}</b>${TN[t].includes(':')?':'+TN[t].split(':').slice(1).join(':'):': '+eff}`;
+  if(t!='w'&&!'mWD'.includes(t))h+=` · nível ${lvAt(hx,hy)}`;
   if(u)h+=` · ${u.side==B.ps?'sua':'inimiga'}: ${nmOf(u)} ${u.hp}/${u.max}`;
+  if(s&&u&&u.side!=B.ps){const d=Math.max(1,lvAt(s.x,s.y))-Math.max(1,lvAt(hx,hy));if(d)h+=` · ${d>0?'você está mais alto':'ele está mais alto'}: ${d>0?'+':'−'}${Math.round(Math.abs(hgt(s,u)-1)*100)}%`}
   if(s&&u&&u.side!=B.ps&&inR(s,u))h+=` · seu ataque tira ~${Math.min(u.hp,Math.max(1,Math.round(est(s,u))))}`;
   else if(u&&u.side!=B.ps)h+=' · clique para ver até onde ele vai';
   return h}

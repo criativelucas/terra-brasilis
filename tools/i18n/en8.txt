@@ -1,0 +1,15 @@
+Morro: subir custa 1 passo a mais por nível; de cima, golpe 15% mais forte por nível e tiro +1 => Hill: climbing costs 1 extra step per level; from above, blows are 15% stronger per level and +1 shot range
+subir custa 1 passo a mais por nível; de cima, golpe 15% mais forte por nível e tiro +1 => climbing costs 1 extra step per level; from above, blows are 15% stronger per level and +1 shot range
+Morro => Hill
+Táticas => Tactics
+No campo => Deployed
+Ameaça => Threat
+Mostra todas as casas que o inimigo alcança na próxima rodada (T) => Shows every tile the enemy can reach next round (T)
+Velocidade do turno inimigo (F) => Enemy turn speed (F)
+Cartas de batalha => Battle cards
+na mão, comando => in hand, command
+Abre o leque; arraste uma carta até o alvo => Opens the fan; drag a card onto the target
+Sem cartas de batalha na mão => No battle cards in hand
+você está mais alto => you are higher
+ele está mais alto => it is higher
+Clique numa tropa e depois numa casa azul; ou em outra tropa para trocar de lugar. => Click a troop, then a blue tile; or another troop to swap places.

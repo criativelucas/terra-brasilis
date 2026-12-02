@@ -59,8 +59,10 @@ function genMap(b,kind,si){ // g grama, r estrada, w água, b ponte, a vau/alaga
   const fm=F_('selva')?1.6:F_('mata')?1.3:F_('araucaria')?1.2:F_('pampa')?.3:F_('cerrado')||F_('caatinga')?.7:F_('pantanal')?.5:1,spread=F_('cerrado')||F_('caatinga')?.25:.55;
   let Fn=Math.round((b.f*1.3*fm+(kind=='emboscada'?40:0))*A);g=0;while(Fn>0&&g++<120)Fn-=blob('f',rnd(GW),rnd(GH),Math.min(Fn,spread<.4?1+rnd(2):3+rnd(7)),spread); // matas: faixas fechadas ou árvores ralas
   if(F_('canavial'))for(let k=0;k<4+rnd(3);k++){const c=rx(),yy=rnd(GH-2),w=2+rnd(3),h=2+rnd(2);for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)if(free(c+dx,yy+dy))T[yy+dy][c+dx]='c'} // canaviais em talhões
-  for(let k=0,n=Math.round((kind=='emboscada'?2:F_('pampa')?9:4)*Math.sqrt(A)),tr=0;k<n&&tr<300;tr++){const c=rx(),yy=rnd(GH);
-    if(free(c,yy)){T[yy][c]='h';k++}} // morros baixos; coxilhas no pampa
+  for(let k=0,n=Math.round((kind=='emboscada'?1.5:F_('pampa')?4.5:2.6)*Math.sqrt(A)),tr=0;k<n&&tr<300;tr++){const c=rx(),yy=1+rnd(GH-2);
+    if(!free(c,yy))continue;k++; /* morros em platô: redondos (o miolo fica um nível mais alto) ou compridos; coxilhas no pampa */
+    if(rnd(3)){const r=1+(rnd(4)?0:1);for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(Math.abs(dx)+Math.abs(dy)<=r&&free(c+dx,yy+dy))T[yy+dy][c+dx]='h'}
+    else blob('h',c,yy,3+rnd(4),.6)}
   return T}
 function tree(q,st,a,b,h){ // q aceita meia unidade: dá para desenhar detalhes finos
   if(st=='cactus'){const G='#3f8f4f',Gd='#2a6a38',Gl='#7fcf7f'; // mandacaru: braços em candelabro, costelas claras, flor no topo

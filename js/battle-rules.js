@@ -14,7 +14,7 @@ const stOf=u=>u.side?B.to:B.from, nmOf=u=>u.el?u.el[0]:UT[u.type][0]; // stOf: e
 const bk=id=>B.lvc?.[id]||0; // nível da carta de batalha jogada (0 a 2)
 const mvOf=u=>Math.max(1,UT[u.type][1]+(u.side==B.ps&&aideOn('mov')?1:0)+(u.el?.[2].mov||0)+(gs(stOf(u))[1]>80?1:0)-(B.wx=='dry'&&u.type=='inf'?1:0)+(B.chg==B.round&&u.side==B.ps?2:0)+(B.lan==B.round&&u.side==B.ps&&CL(u.type)=='cav'?2:0)+(pwOn(u.side,'atk')?2:0)+(hasP(u,'mov')?1:0)+(CL(u.type)=='cav'?(fxOn('pampa')||fxOn('cerrado')?1:0)-(fxOn('selva')||fxOn('pantanal')?1:0):0)-(u.type=='inf'&&fxOn('caatinga')?1:0));
   /* o terreno do estado mexe no passo */
-const rgOf=u=>Math.max(1,UT[u.type][2]+(u.el?.[2].rng||0)-(B.wx=='rain'&&UT[u.type][2]>1?1:0)+(B.T[u.y]?.[u.x]=='h'&&UT[u.type][2]>1?1:0)+(B.T[u.y]?.[u.x]=='K'?2:0)+(B.T[u.y]?.[u.x]=='T'&&UT[u.type][2]>1?1:0)); // morro, torre e bateria: tiro mais longe
+const rgOf=u=>Math.max(1,UT[u.type][2]+(u.el?.[2].rng||0)-(B.wx=='rain'&&UT[u.type][2]>1?1:0)+(lvAt(u.x,u.y)>=2&&UT[u.type][2]>1?1:0)+(B.T[u.y]?.[u.x]=='K'?2:0)+(B.T[u.y]?.[u.x]=='T'&&UT[u.type][2]>1?1:0)); // do alto (morro), da torre e da bateria: tiro mais longe
 const inR=(a,t)=>dist(a,t)<=rgOf(a)&&(a.type!='art'||dist(a,t)>1);
 const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y), alive=s=>B.units.filter(u=>u.side==s&&u.hp>0);
 const total=s=>alive(s).reduce((a,u)=>a+u.hp,0), ld=s=>B.units.find(u=>u.side==s&&u.ld).hp>0;
@@ -23,9 +23,9 @@ const bOver=()=>!ld(0)||!ld(1)||B.round>MAXR||!!B.taken||rout(0)||rout(1); // B.
 const cover=t=>tdef(B.T[t.y]?.[t.x])>1;
 const est=(a,t,back)=>a.hp*.5*UT[a.type][3]*(back?.5:1)*(beats(a,t)?1.5:1)*(a.side?1:1.15+trait(B.from,'atk')) /* ímpeto do atacante: sem ele, com 30% mais tropas o ataque vencia só 1 em 5 */*(a.side==B.ps?1+.1*(hq.tech[CL(a.type)]||0):1)
   /(t.side?1+defOf(B.to):1)/tdef(B.T[t.y]?.[t.x])/(t.el?.[2].def||1)*(a.el?.[2].dmg||1)*(1+(gs(stOf(a))[0]-40)/400)*(1+.08*a.lv)
-  *(B.rl[a.side]==B.round?1.4:1)*(B.amb==B.round&&a.side==B.ps&&cover(a)?1.4+.1*bk('embosc'):1)*(B.pol==B.round&&a.side==B.ps&&['ati','art','jag'].includes(a.type)?1.4+.1*bk('polvora'):1)*(B.lan==B.round&&a.side==B.ps&&CL(a.type)=='cav'?1.3+.1*bk('lanceiros'):1)/(B.bar==B.round&&t.side==B.ps?1.33+.1*bk('barricada'):1)*(a.side==B.ps&&CL(a.type)=='cav'&&aideOn('cav')?1.15:1)*(a.side!=B.ps?1+.1*Math.min(3,turn/8|0):1)*(pwOn(a.side,'atk')?1.3:1)/(pwOn(t.side,'def')?1.3:1)/(B.T[t.y]?.[t.x]=='h'?1.2:1)/(hasP(t,'def')?1.2:1)*(back&&hasP(a,'rev')?1.3:1)*(back?1:ANG[angleOf(a,t)])*morMul(a)*(t.flee?1.3:1); // ângulo do golpe, moral, inimigo em fuga; elite, general, nível do regimento, brado, treino da IA
+  *(B.rl[a.side]==B.round?1.4:1)*(B.amb==B.round&&a.side==B.ps&&cover(a)?1.4+.1*bk('embosc'):1)*(B.pol==B.round&&a.side==B.ps&&['ati','art','jag'].includes(a.type)?1.4+.1*bk('polvora'):1)*(B.lan==B.round&&a.side==B.ps&&CL(a.type)=='cav'?1.3+.1*bk('lanceiros'):1)/(B.bar==B.round&&t.side==B.ps?1.33+.1*bk('barricada'):1)*(a.side==B.ps&&CL(a.type)=='cav'&&aideOn('cav')?1.15:1)*(a.side!=B.ps?1+.1*Math.min(3,turn/8|0):1)*(pwOn(a.side,'atk')?1.3:1)/(pwOn(t.side,'def')?1.3:1)*hgt(a,t)/(hasP(t,'def')?1.2:1)*(back&&hasP(a,'rev')?1.3:1)*(back?1:ANG[angleOf(a,t)])*morMul(a)*(t.flee?1.3:1); // ângulo do golpe, moral, inimigo em fuga; elite, general, nível do regimento, brado, treino da IA
 const TN={g:'Campo aberto',r:'Estrada',w:'Água',b:'Ponte: pode ser queimada',f:'Mata: +30% defesa',m:'Serra: bloqueia',v:'Vila: +30% defesa, cura 2 por rodada',
-  h:'Morro baixo: custa 2 passos, +20% defesa, tiro +1',a:'Vau ou alagado: custa 2 passos',W:'Muralha: canhões derrubam; a infantaria sobe com escada',D:'Portão: arrombe para entrar',P:'Praça: o atacante vence se ficar nela',
+  h:'Morro: subir custa 1 passo a mais por nível; de cima, golpe 15% mais forte por nível e tiro +1',a:'Vau ou alagado: custa 2 passos',W:'Muralha: canhões derrubam; a infantaria sobe com escada',D:'Portão: arrombe para entrar',P:'Praça: o atacante vence se ficar nela',
   T:'Torre: só o defensor sobe; +40% defesa e tiro +1',L:'Escada: passa por cima da muralha, custa 2 passos',R:'Brecha: escombros, custa 2 passos',
   c:'Canavial: +20% defesa',K:'Bateria costeira: tiro +2 de alcance, +20% defesa',
   Q:'Quartel: +30% defesa; quem toma recruta 1 regimento a cada 2 rodadas'};
@@ -37,7 +37,7 @@ const hasP=(u,k)=>u.j>=0&&!!perk[stOf(u)+'-'+u.j]?.includes(k); /* melhoria esco
 const inZone=c=>{const a=A0();return B.ps?(B.kind=='cerco'?c[0]>B.wc:c[0]>=GW-2-a&&c[0]<=GW-a+1):c[0]>=a-2&&c[0]<=a+1};
   /* onde o jogador pode posicionar as tropas na preparação */
 const pass=(px_,py,u)=>{const t=B.T[py][px_];if(t=='w'&&u?.type=='can')return true;return!'mwWD'.includes(t)&&!(t=='T'&&u?.side!==1)}; // casa transitável; torre só para quem defende
-const stepCost=t=>'haLR'.includes(t)?2:1; // morro, vau, escada e escombros custam 2
+const stepCost=(t,up=0)=>('aLR'.includes(t)?2:1)+up; // vau, escada e escombros custam 2; subir um nível do relevo, 1 a mais
 const pwOn=(sd,k)=>!!B.pw?.[sd]&&B.pw[sd].k==k&&B.round<=B.pw[sd].until; // poder do líder ativo
 const POW={atk:['Carga','+2 de movimento e +30% de dano por 2 rodadas'],def:['Resistência','+3 de vida e +30% de defesa por 2 rodadas'],
   gold:['Reorganizar','todas as unidades agem de novo'],rec:['Reforços','2 regimentos novos entram no campo']};
@@ -53,11 +53,22 @@ const inView=(px,py)=>px>=VX&&py>=VY&&px<VX+VW&&py<VY+VH;
 /* vista isométrica: o mundo (casas de CS px) vira losangos; a câmera anda nesse espaço projetado */
 const IA=.75,IB=.375,ITOP=70,isoW=()=>(GW+GH)*CS*IA,isoH=()=>(GW+GH)*CS*IB+ITOP+56,
   isoP=(wx,wy)=>[(wx-wy)*IA+GH*CS*IA,(wx+wy)*IB+ITOP],unP=(vx,vy)=>{const a=(vx-GH*CS*IA)/IA,b=(vy-ITOP)/IB;return[(a+b)/2,(b-a)/2]},
-  ELEV={h:10,m:18,W:24,D:24,L:24,T:34,K:12,R:6},cellH=(gx,gy)=>ELEV[B.T[gy]?.[gx]]||0;
-const toScreen=(wx,wy)=>{const c=B.cam,[vx,vy]=isoP(wx,wy);return[VX+(vx-c.x)*c.z,VY+(vy-c.y)*c.z]};
-const bCell=e=>{const[px,py]=bPt(e),c=B.cam;if(!inView(px,py))return[-1,-1];const vx=(px-VX)/c.z+c.x,vy=(py-VY)/c.z+c.y,[wx,wy]=unP(vx,vy),gx=Math.floor(wx/CS),gy=Math.floor(wy/CS);
-  for(const[dx,dy]of[[1,1],[1,0],[0,1]]){const cx=gx+dx,cy=gy+dy,h=cellH(cx,cy);if(!h)continue;const[a,b]=unP(vx,vy+h);if(Math.floor(a/CS)==cx&&Math.floor(b/CS)==cy)return[cx,cy]} // casa alta na frente cobre a de trás
-  return[gx,gy]};
+  ELEV={W:30,D:30,L:30,T:44,K:12,R:6},LH=18; // altura desenhada das construções; LH: px por nível do relevo
+/* relevo: cada casa tem um nível (0 água, 1 campo, 2 morro, 3 alto do morro, com 3 ou 4 vizinhos de morro, e serra). Subir custa 1 passo por nível;
+   quem golpeia de cima bate 15% mais forte por nível (e quem está embaixo, 15% mais fraco); atirador no alto atira +1 */
+const levels=T=>T.map((r,y)=>r.map((t,c)=>t=='w'?0:t=='m'?3:t!='h'?1:[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>'hm'.includes(T[y+dy]?.[c+dx]||'x')).length>=3?3:2)),
+  lvAt=(gx,gy)=>(B.L||(B.L=levels(B.T)))[gy]?.[gx]??1,
+  cellE=(gx,gy)=>{const t=B.T[gy]?.[gx];return t==null?0:ELEV[t]??(t=='w'?-11:t=='a'?-5:(lvAt(gx,gy)-1)*LH)}, // altura do topo da casa na tela, em px
+  climb=(a,b,c,d)=>Math.max(0,lvAt(a,b)-Math.max(1,lvAt(c,d))), // passos a mais para subir de (c,d) até (a,b); sair da água não conta
+  hgt=(a,t)=>1.15**Math.max(-2,Math.min(2,Math.max(1,lvAt(a.x,a.y))-Math.max(1,lvAt(t.x,t.y)))); // vantagem de altura no golpe
+const toScreen=(wx,wy,e=0)=>{const c=B.cam,[vx,vy]=isoP(wx,wy);return[VX+(vx-c.x)*c.z,VY+(vy-e-c.y)*c.z]}; // e: altura do chão naquele ponto
+const colBot=(gx,gy)=>Math.min(cellE(gx,gy),gy+1<GH?cellE(gx,gy+1):-46,gx+1<GW?cellE(gx+1,gy):-46); // pé da coluna da casa: até onde descem as faces dela
+const bCell=e=>{const[px,py]=bPt(e),c=B.cam;if(!inView(px,py))return[-1,-1];const vx=(px-VX)/c.z+c.x,vy=(py-VY)/c.z+c.y,[wx,wy]=unP(vx,vy),g0=Math.floor(wx/CS),h0=Math.floor(wy/CS);
+  /* a casa clicada é a coluna (topo e faces) mais à frente que passa sob o cursor: morro na frente cobre a casa de trás */
+  let best=null,bd=-1;for(let gy=h0-4;gy<=h0+4;gy++)for(let gx=g0-4;gx<=g0+4;gx++){if(gx<0||gy<0||gx>=GW||gy>=GH||gx+gy<=bd)continue;
+    const[cx,cy]=isoP((gx+.5)*CS,(gy+.5)*CS),dx=Math.abs(vx-cx)/(CS*IA);if(dx>1)continue;const hh=CS*IB*(1-dx),t=cellE(gx,gy),b=colBot(gx,gy);
+    if(vy>=cy-hh-t&&vy<=cy+hh-Math.min(t,b)){best=[gx,gy];bd=gx+gy}}
+  return best||(g0>=0&&h0>=0&&g0<GW&&h0<GH?[g0,h0]:[-1,-1])};
 const zMin=()=>Math.min(1,VW/isoW(),VH/isoH()); // afastado ao máximo: o campo inteiro cabe
 function camClamp(c){const z=c.tz=Math.max(zMin(),Math.min(1.6,c.tz)),w=VW/z,h=VH/z,WW=isoW(),WH=isoH();
   const[L,T,R,Bt]=typeof bSafe=='function'?bSafe():[VX,VY,VX+VW,VY+VH]; // campo menor que a tela: centraliza na área que os painéis não cobrem
