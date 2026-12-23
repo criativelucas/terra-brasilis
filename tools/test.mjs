@@ -4,7 +4,7 @@
 // EN=1 roda tudo em inglês. Chrome: caminho padrão do macOS, ou defina CHROME=/caminho/do/chrome. Regras sem tela: node tools/sim.js
 import {createServer} from 'node:http';import {spawn} from 'node:child_process';import {readFileSync,existsSync,mkdtempSync} from 'node:fs';
 import {join,extname,dirname} from 'node:path';import {tmpdir} from 'node:os';import {fileURLToPath} from 'node:url';
-const ROOT=join(dirname(fileURLToPath(import.meta.url)),'..'),MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.json':'application/json','.webmanifest':'application/manifest+json'};
+const ROOT=join(dirname(fileURLToPath(import.meta.url)),'..'),MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.webmanifest':'application/manifest+json'};
 const srv=createServer((q,r)=>{const f=join(ROOT,decodeURIComponent(new URL(q.url,'http://x').pathname).replace(/\/$/,'/index.html'));
   if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[extname(f)]||'application/octet-stream'});r.end(readFileSync(f))});
 await new Promise(r=>srv.listen(0,'127.0.0.1',r));const URL_=`http://127.0.0.1:${srv.address().port}/?teste`;

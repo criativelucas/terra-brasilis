@@ -49,7 +49,7 @@ const AFACE={};
 function aideFace(n){const a=AIDES.find(x=>x[0]==n),T=THEATERS[a[1]],k=T.S.findIndex(s=>s[4]==n);return AFACE[n]||(AFACE[n]=k>=0?mkFace(false,'x')(T.L[k],90+AIDES.indexOf(a)):'')}
 const convCh=f=>Math.min(.95,Math.max(.05,.3+gs(me)[2]/300-(strength(f)>strength(me)?.15:0))),hasBorder=f=>owner.some((o,i)=>o==f&&adj[i].some(j=>owner[j]==me)),dropPris=f=>hq.pris=(hq.pris||[]).filter(q=>q.f!=f);
 function prisAct(a,f){const q=(hq.pris||[]).find(p=>p.f==f);if(!q)return;
-  if(a=='conv'){if(q.try==turn||!hasBorder(f))return;q.try=turn;if(convince(f)){dropPris(f);seal('ALIADO',S[f][4])}else return sfx.lose()}
+  if(a=='conv'){if(q.try==turn||!hasBorder(f))return;q.try=turn;if(convince(f)){dropPris(f);seal('Aliado',S[f][4])}else return sfx.lose()}
   if(a=='free'){pact[f]=Math.max(pact[f]||0,turn+5);delete angry[f];dropPris(f);note(`${S[f][4]} volta para casa e assina um pacto de 5 turnos`)}
   if(a=='rans'){const g=8+Math.min(12,income(f));gold[f]=Math.max(0,gold[f]-g);gold[me]+=g;angry[f]=turn+3;dropPris(f);note(`Resgate de ${S[f][4]}: +${g} ouro, mas volta hostil`)}
   sfx.win()}

@@ -49,10 +49,9 @@ function showBrief(){if(!B||B.auto)return;const ps=B.ps,me_=ps?B.was:B.af,en=ps?
   const wx=B.wx=='rain'?'<li>'+I('warn')+'<span><b>Chuva</b> · tiro com 1 casa a menos de alcance</span></li>':B.wx=='dry'?'<li>'+I('warn')+'<span><b>Seca</b> · infantaria anda 1 casa a menos</span></li>':'';
   const side=(f,us,cls,who)=>`<figure class="${cls}"><img src="${leadOf(f)||face[f]}" alt=""><b>${S[f][4]}</b><span>${hid&&cls=='them'?'?':us.reduce((a,u)=>a+u.hp,0)}</span><small>${who} · ${hid&&cls=='them'?'?':us.length} unidades</small></figure>`;
   scr(`<h2>${KIND[B.kind][0]} · ${S[B.to][1]}</h2><div class="brief"><div class="bcol"><div class="b3d"><img src="${boardShot()}" alt="Campo de batalha visto de cima">
-      <div class="b3l"><span class="me">Você</span><span class="them">Inimigo</span>${B.goals||B.pr?'<span class="obj">Objetivo</span>':''}<em>Limite: ${MAXR} rodadas</em></div></div>
-      <div class="box"><b>${I('eye')}${B.mapName||B.bio.nome}</b><ul class="fxl">${fx}${wx}${B.form?`<li class="good">${I('shield')}<span><b>${CARDS[B.form][0]}</b> · ${CARDS[B.form][4]}</span></li>`:''}<li>${I('scroll')}<span><b>${KIND[B.kind][0]}</b> · ${KIND[B.kind][1]}</span></li></ul></div>
-    </div><div class="binfo"><div class="vsr">${side(me_,mine,'me',ps?'defende':'ataca')}<em>×</em>${side(en,foe,'them',ps?'ataca':'defende')}</div>
+      <div class="b3l"><span class="me">Você</span><span class="them">Inimigo</span>${B.goals||B.pr?'<span class="obj">Objetivo</span>':''}<em>Limite: ${MAXR} rodadas</em></div></div></div><div class="binfo"><div class="vsr">${side(me_,mine,'me',ps?'defende':'ataca')}<em>×</em>${side(en,foe,'them',ps?'ataca':'defende')}</div>
       <div class="box"><b>${I('flag')}Objetivo</b><p>${briefObj()}</p></div>
+      <div class="box"><b>${I('eye')}${B.mapName||B.bio.nome}</b><ul class="fxl">${fx}${wx}${B.form?`<li class="good">${I('shield')}<span><b>${CARDS[B.form][0]}</b> · ${CARDS[B.form][4]}</span></li>`:''}<li>${I('scroll')}<span><b>${KIND[B.kind][0]}</b> · ${KIND[B.kind][1]}</span></li></ul></div>
       <div class="bact"><button data-s="bgo" class="end" data-x>Posicionar tropas${I('play')}</button><button data-s="bauto2">Batalha automática</button>${!ps?'<button data-s="bback">Recuar</button>':''}</div></div></div>`);
   $('card').classList.add('wide');}
 function boardShot(){const w=cv.width,h=cv.height,k=[B.cam,B.t0,B.selU,B.hov,B.prep,VX,VY,VW,VH]; /* retrato do campo inteiro: desenha uma vez com a câmera cobrindo tudo e devolve a imagem */

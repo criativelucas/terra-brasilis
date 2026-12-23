@@ -1,10 +1,3 @@
-DANO => DMG
-CRÍT => CRIT
-DEF => DEF
-CRÍTICO! => CRITICAL!
-DERROTADO => DEFEATED
-PELAS COSTAS +30% => FROM BEHIND +30%
-PELO FLANCO +15% => ON THE FLANK +15%
 Painel completo => Full panel
 Recolher painel => Collapse panel
 Recolhe o painel numa barra pequena e libera o campo => Collapses the panel into a small bar and frees the field
@@ -14,5 +7,4 @@ Terreno => Terrain
 Fronteiras e região => Borders and region
 História => History
 Fala => Quote
-VIDA => HP
 sem defesa extra => no extra defense

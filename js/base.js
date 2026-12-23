@@ -3,34 +3,15 @@ const $=id=>document.getElementById(id),cv=$('map'),x=cv.getContext('2d');
 const hue=f=>f*137.508%360, px=i=>[(S[i][2]-X0)/D*C,(Y0-S[i][3])/D*C];
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
   g.imageSmoothingEnabled=false;return[c,g]};
-const FONT=n=>`700 ${Math.round(n*1.6)}px ${n<9?'"Alegreya Sans",system-ui,sans-serif':'"Alegreya",Georgia,serif'}`; // textos pequenos do canvas na mesma fonte simples da interface
-// caixas no canvas no tema de jogo: pergaminho pintalgado com contorno, tábua de jacarandá com rebites de latão, letreiro gordo com contorno
-const rr=(g,X,Y,w,h,r)=>{g.beginPath();g.roundRect(X,Y,w,h,Math.max(0,r))};
-let SPK=null;const speck=g=>{if(!SPK){const[c,s]=mk(14,14);s.fillStyle='rgba(122,70,30,.18)';[[1,2],[8,5],[4,10],[11,12],[6,1]].forEach(([a,b])=>s.fillRect(a,b,1,1));
-  SPK=c}return g.createPattern(SPK,'repeat')};
-function rivets(g,X,Y,w,h){if(w<60||h<34)return;for(const[cx,cy]of[[X+8,Y+8],[X+w-8,Y+8],[X+8,Y+h-8],[X+w-8,Y+h-8]]){g.fillStyle='#2a160d';
-  g.fillRect(cx-3,cy-3,6,6);g.fillStyle='#f2cd63';g.fillRect(cx-2,cy-2,4,4);g.fillStyle='#8a5c18';g.fillRect(cx,cy,2,2)}}
-function parch(g,X,Y,w,h,r=12){g.save();g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=10;g.shadowOffsetY=5;
-  g.fillStyle='#2a160d';rr(g,X,Y,w,h,r);g.fill();g.restore();
-  r=Math.min(r,9);g.save();rr(g,X+3,Y+3,w-6,h-6,r);g.clip();g.fillStyle='#f3dfae';g.fillRect(X,Y,w,h);
-    g.fillStyle=speck(g);g.fillRect(X,Y,w,h);
-  g.strokeStyle='rgba(150,90,30,.35)';g.lineWidth=5;rr(g,X+3,Y+3,w-6,h-6,r);g.stroke();g.restore();
-  g.setLineDash([5,4]);g.strokeStyle='rgba(122,74,42,.45)';g.lineWidth=1.5;rr(g,X+9.5,Y+9.5,w-19,h-19,Math.max(0,r-4));
-    g.stroke();g.setLineDash([])}
-function lac(g,X,Y,w,h,r=10){r=Math.min(r,6);g.save();g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=12;g.shadowOffsetY=4; /* placa azul-marinho com filete dourado e losangos nos cantos */
-  g.fillStyle='#161c2e';rr(g,X,Y,w,h,r);g.fill();g.restore();
-  g.save();rr(g,X+2,Y+2,w-4,h-4,Math.max(2,r-2));g.clip();const gr=g.createLinearGradient(0,Y,0,Y+h);gr.addColorStop(0,'#3b4868');gr.addColorStop(1,'#222a42');g.fillStyle=gr;g.fillRect(X,Y,w,h);
-    g.fillStyle='rgba(255,255,255,.08)';g.fillRect(X,Y+2,w,2);g.restore();
-  g.strokeStyle='#c9a96b';g.lineWidth=1.25;g.strokeRect(X+5.5,Y+5.5,w-11,h-11);
-  for(const[cx,cy]of[[X+5.5,Y+5.5],[X+w-5.5,Y+5.5],[X+5.5,Y+h-5.5],[X+w-5.5,Y+h-5.5]]){g.fillStyle='#e6cf94';g.beginPath();g.moveTo(cx,cy-4);g.lineTo(cx+4,cy);g.lineTo(cx,cy+4);g.lineTo(cx-4,cy);g.fill()}}
-function scriptT(g,t,X,Y,n,al='center',mw){g.font=`${TFW()} ${Math.round(n*(CFG.tf==2?.95:.88))}px ${TFN()},"Lilita One","Alegreya Sans",sans-serif`;
-  g.textAlign=al;g.lineJoin='round';g.lineWidth=Math.max(3,n/5);g.strokeStyle='#121727';
-  g.strokeText(t,X,Y+Math.max(2,n/12),mw);g.strokeText(t,X,Y,mw);g.fillStyle='#f6e7bd';g.fillText(t,X,Y,mw)}
-document.fonts?.load('20px "Lilita One"');document.fonts?.load('700 20px Cinzel');document.fonts?.load('700 20px Almendra');
-CFG.q=2;CFG.big=0;CFG.cb=0;CFG.tf=0;CFG.confirm=1;CFG.calm=matchMedia('(prefers-reduced-motion: reduce)').matches?1:0; // q: qualidade dos efeitos; calm: efeitos fortes reduzidos
+const FT='"Libre Caslon Text",Georgia,serif',FNU='"Cabin","Libre Caslon Text",Georgia,serif',FTI='"EB Garamond","Libre Caslon Text",Georgia,serif'; // letras do canvas: texto, algarismos, título
+const FONT=n=>`700 ${Math.round(n*1.45)}px ${FT}`;
+function scriptT(g,t,X,Y,n,al='center',mw){g.font=`italic 800 ${Math.round(n*1.05)}px ${FTI}`; /* título: itálica dourada com sombra escura */
+  g.textAlign=al;g.lineJoin='round';g.lineWidth=Math.max(2,n/11);g.strokeStyle='rgba(8,18,20,.9)';
+  g.strokeText(t,X,Y+Math.max(2,n/14),mw);const q=g.createLinearGradient(0,Y,0,Y+n);q.addColorStop(.1,'#fff3c4');q.addColorStop(.9,'#dfae48');g.fillStyle=q;g.fillText(t,X,Y,mw)}
+['400 20px "Libre Caslon Text"','700 20px "Libre Caslon Text"','italic 20px "Libre Caslon Text"','italic 800 20px "EB Garamond"'].forEach(f=>document.fonts?.load(f));['600','700'].forEach(w=>document.fonts?.load(w+' 20px Cabin','0123'));
+CFG.q=2;CFG.big=0;CFG.cb=0;CFG.confirm=1;CFG.calm=matchMedia('(prefers-reduced-motion: reduce)').matches?1:0; // q: qualidade dos efeitos; calm: efeitos fortes reduzidos
 try{Object.assign(CFG,JSON.parse(localStorage.getItem('tb-cfg')||'{}'))}catch{}
-const TFN=()=>['"Cinzel"','"Almendra"','"Lilita One"'][CFG.tf??0],TFW=()=>CFG.tf==2?400:700; // letra dos títulos escolhida no menu
-const applyCfg=()=>{document.body.classList.toggle('big',!!CFG.big);document.documentElement.style.setProperty('--uiz',[.9,1,1.15,1.3][CFG.uiz??1]);document.documentElement.style.setProperty('--tf',TFN());document.documentElement.style.setProperty('--tb',CFG.tf==2?'"Lilita One"':'"Almendra"')}; // --tf: títulos; --tb: botões e números
+const applyCfg=()=>{document.body.classList.toggle('big',!!CFG.big);document.documentElement.style.setProperty('--uiz',[.9,1,1.15,1.3][CFG.uiz??1])};
   applyCfg(); // --uiz: tamanho da interface
 // ícones em pixel 10x10 (no lugar dos emojis): O contorno, W branco, Y/y ouro, R vermelho, B/b madeira, G/g metal, U azul, S sol, K preto
 const PXI={spk:['..........','....OO....','...OWO..O.','OOOWWO...O','OWWWWO.O.O','OWWWWO.O.O','OOOWWO...O','...OWO..O.','....OO....','..........'],

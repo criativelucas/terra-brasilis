@@ -2,13 +2,13 @@
 let vsT;
 let regDone=new Set;
 function regionCheck(silent){REG.forEach(([n,st,b],k)=>{const full=st.every(i=>owner[i]==me); // domínio de região: fanfarra e aviso
-  if(full&&!regDone.has(k)){regDone.add(k);if(!silent){note(`Região ${n} dominada! +${b} ouro por turno`);sfx.fanfare();seal('REGIÃO',n);giveCard(REGC[k]||'missa',`Região ${n} completa`)}}if(!full)regDone.delete(k)})}
+  if(full&&!regDone.has(k)){regDone.add(k);if(!silent){note(`Região ${n} dominada! +${b} ouro por turno`);sfx.fanfare();seal('Região',n);giveCard(REGC[k]||'missa',`Região ${n} completa`)}}if(!full)regDone.delete(k)})}
 onNote=toast;
 onFight=(a,d,st,won)=>{
   fx={s:st,until:Date.now()+700};const wf=won?a:d,lf=won?d:a,until=Date.now()+9000;mood[wf]={m:'smile',until};
     mood[lf]={m:'angry',until};
   if((a==me)==won){sfx.win();stats.won++;if(a==me){stats.taken++;cele={i:st,start:Date.now(),dur:1900,n:70};
-    note(`${S[st][1]} conquistado!`);seal('CONQUISTADO',S[st][1]);if(stats.taken==1)talk([[me,`${S[st][1]} é nossa. É só o começo.`]]);
+    note(`${S[st][1]} conquistado!`);seal('Conquistado',S[st][1]);if(stats.taken==1)talk([[me,`${S[st][1]} é nossa. É só o começo.`]]);
     if(!tacOn&&Math.random()<.25)giveCard(pickR('c'),'Espólio de '+S[st][1])}}
   else{sfx.lose();stats.lost++;if(d==me&&won){note(`${S[a][4]} tomou ${S[st][1]}!`);
     if(st==me&&!stats.capLost){stats.capLost=1;talk([[a,LN(a).a||`${S[st][1]} agora é minha!`],[me,`Perderam a nossa capital? Então lutaremos de onde estivermos. ${S[me][1]} voltará!`]])}
@@ -16,7 +16,7 @@ onFight=(a,d,st,won)=>{
   regionCheck();
   if(CFG.shake&&!CFG.calm){$('stage').classList.remove('shake');void $('stage').offsetWidth;$('stage').classList.add('shake')}
   $('vsa').src=face[a];$('vsd').src=face[d];$('vsan').textContent=S[a][4];$('vsdn').textContent=S[d][4];
-  $('vsr').textContent=`${S[st][1].toUpperCase()}: `+(a==me?(won?'VITÓRIA!':'DERROTA'):(won?'TERRITÓRIO PERDIDO':'DEFESA HEROICA!'));
+  $('vsr').textContent=`${S[st][1].toUpperCase()}: `+(a==me?(won?'Vitória!':'Derrota'):(won?'Território perdido':'Defesa heroica!'));
   $('vs').hidden=false;clearTimeout(vsT);setTimeout(()=>{$('vsa').src=faceOf(a);$('vsd').src=faceOf(d)},500);
     vsT=setTimeout(()=>$('vs').hidden=true,1700)};
 $('vs').addEventListener('click',()=>$('vs').hidden=true);
@@ -25,12 +25,12 @@ $('vs').addEventListener('click',()=>$('vs').hidden=true);
 const OPT={tac:['Batalhas',['Sempre táticas','Só nos ataques','Automáticas']],speed:['Ritmo da IA',['Lento','Normal','Rápido']],
   diff:['Dificuldade',['Fácil','Normal','Difícil']],clash:['Cenas de combate',['Desligadas','Ligadas']],shake:['Tremor de tela',['Desligado','Ligado']],
   q:['Qualidade dos efeitos',['Baixa','Média','Alta']],calm:['Efeitos fortes (clarão, confete)',['Ligados','Reduzidos']],big:['Texto grande',['Não','Sim']],
-  cb:['Modo daltônico',['Desligado','Ligado']],tf:['Letra dos títulos',['Cinzel','Almendra','Lilita']],uiz:['Tamanho da interface',['90%','100%','115%','130%']],confirm:['Confirmar fim do turno',['Não','Sim']]};
+  cb:['Modo daltônico',['Desligado','Ligado']],uiz:['Tamanho da interface',['90%','100%','115%','130%']],confirm:['Confirmar fim do turno',['Não','Sim']]};
 const setLang=()=>{CFG.lang=CFG.lang=='en'?'pt':'en';saveCfg();save();location.reload()}; // troca de idioma: a página recarrega com a partida salva
 let confirmNew=false,menuTab='jogo',instEv=null; // instEv: o navegador oferece instalar o jogo como aplicativo
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 if('serviceWorker' in navigator&&location.protocol!='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-const MTABS={jogo:['Jogo',['tac','speed','diff','confirm']],som:['Som',[]],tela:['Tela',['tf','clash','shake','q','calm']],acess:['Acessibilidade',['uiz','big','cb']]};
+const MTABS={jogo:['Jogo',['tac','speed','diff','confirm']],som:['Som',[]],tela:['Tela',['clash','shake','q','calm']],acess:['Acessibilidade',['uiz','big','cb']]};
 function drawMenu(focus){
   const opt=k=>`<div class="opt"><span>${OPT[k][0]}</span>${OPT[k][1].length==2&&/ligad|^Sim$|^Não$/i.test(OPT[k][1].join(' '))?`<button data-c="${k}" class="tog ${/^(Ligad|Sim)/.test(OPT[k][1][CFG[k]])?'on':''}" role="switch" aria-checked="${/^(Ligad|Sim)/.test(OPT[k][1][CFG[k]])}"><i></i>${OPT[k][1][CFG[k]]}</button>`:`<button data-c="${k}" class="cyc">${OPT[k][1][CFG[k]??0]}<i aria-hidden="true">›</i></button>`}</div>`; // opções de liga/desliga viram interruptor
   $('menuBox').innerHTML=`<button class="xclose" data-c="close" aria-label="Fechar (Esc)" data-help="Fechar (Esc)">${I('close')}</button><h2>Pausa</h2><div class="tabs" role="tablist">${Object.entries(MTABS).map(([k,[n]])=>`<button role="tab" aria-selected="${menuTab==k}" data-c="tab-${k}" class="${menuTab==k?'on':''}">${n}</button>`).join('')}</div><div class="mtab">`+
@@ -227,10 +227,10 @@ function showCampaign(){coach('camp','Cada medalha sobe de bronze a ouro; a gló
   REG.forEach(([n,st,b])=>{const k=st.filter(i=>owner[i]==me).length;M.push(['house',`Região ${n}`,k,st.length,`+${b} ouro/turno`,k>=st.length?3:k/st.length>=.5?2:k?1:0])});
   [['swords','Vitórias em batalha',stats.won,[3,10,25]],['star',`${TW[0].toUpperCase()+TW.slice(1)} conquistados`,stats.taken,[3,8,15]],['coin','Renda por turno',income(me),[10,20,35]]].forEach(([ic,t,v,T])=>{const lv=tier(v,T);M.push([ic,t,v,T[Math.min(2,lv)],lv>2?'nível máximo':`próximo: ${T[lv]}`,lv])});
   const glory=M.reduce((a,m)=>a+m[5],0),TN=['','bronze','prata','ouro'];
-  scr(`<div class="camp"><div class="cl">${heroOf(me)?`<img class="clh" src="${leadOf(me)}" alt="">`:`<img src="${face[me]}" alt="">`}<b>${S[me][4]}</b><small>${SCN[scn].n} · ${SCN[scn].y}</small>
+  scr(`<h2>Campanha</h2><div class="camp"><div class="cl">${heroOf(me)?`<img class="clh" src="${leadOf(me)}" alt="">`:`<img src="${face[me]}" alt="">`}<b>${S[me][4]}</b><small>${SCN[scn].n} · ${SCN[scn].y}</small>
       <div class="glory" data-help="Glória: soma dos níveis das medalhas">★ ${glory}<span>glória</span></div><div class="glory st" data-help="Estrelas ganhas nas batalhas: vencer, perder pouco e vencer rápido">★ ${stats.stars||0}<span>estrelas em batalha</span></div><p class="hint">${goalTxt(scn,me)}</p>
       <p class="hint">Turno ${turn} · ${stats.won} vitórias · ${stats.lost} derrotas</p></div>
-    <div class="cr"><h2>Campanha</h2><div class="crg"><div class="crm"><div class="medals">${M.map(([ic,t,v,mx,rw,lv])=>`<div class="medal t${lv}" data-help="${esc(`${t}: ${v}/${mx}${lv?` · ${TN[lv]}`:''}`)}"><div class="hx">${I(ic)}${lv?`<i>${'★'.repeat(lv)}</i>`:''}</div><b>${t}</b>${lv==3?'<i class="stamp"><b>✓</b>CUMPRIDO</i>':''}
+    <div class="cr"><div class="crg"><div class="crm"><div class="medals">${M.map(([ic,t,v,mx,rw,lv])=>`<div class="medal t${lv}" data-help="${esc(`${t}: ${v}/${mx}${lv?` · ${TN[lv]}`:''}`)}"><div class="hx">${I(ic)}${lv?`<i>${'★'.repeat(lv)}</i>`:''}</div><b>${t}</b>${lv==3?'<i class="stamp"><b>✓</b>Cumprido</i>':''}
         <div class="pb"><i style="width:${Math.min(100,v/Math.max(1,mx)*100)}%"></i></div><small>${v}/${mx} · ${rw}</small></div>`).join('')}</div>
       </div><div class="crh"><h3>Como o mapa mudou</h3>${histHTML()}
       <h3>Potências</h3><div class="pows">${pw.slice(0,6).map(([f,n,t],k)=>`<div class="${f==me?'me':''}"><em>${k+1}º</em>${img(f)}<span><b>${f==me?'Você':S[f][4]}</b><small>${n} ${n==1?TW1:TW} · ${t} tropas</small></span></div>`).join('')}</div>
@@ -243,7 +243,7 @@ function endStats(){const H=[...hist,owner],chg=S.map((_,i)=>{let c=0;for(let k=
 function showEnd(){const win=victory;win?sfx.fanfare():sfx.lose();if(win){cele={i:me,start:Date.now(),dur:6000,n:180};
   mood[me]={m:'smile',until:Date.now()+6e4}}
   const dl=daily&&!daily.done?(()=>{const sc=dScore(),r=dSave(sc);daily.done=true;Math.random=RND0;return`<p class="c"><b>Desafio do dia:</b> ${sc} pontos${r?' · novo recorde!':''}</p>`})():'';
-  scr(`<h2 class="big${win?'':' lost'}">${win?(goal&&!owner.every(o=>o==me)?'OBJETIVO CUMPRIDO':'BRASIL UNIFICADO'):'FIM DA CAMPANHA'}</h2>
+  scr(`<h2 class="big${win?'':' lost'}">${win?(goal&&!owner.every(o=>o==me)?'Objetivo cumprido':'Brasil unificado'):'Fim da campanha'}</h2>
     <div class="endg"><div class="endl">${win?`<img class="ending" src="${endCard()}" alt="">`:`<div class="row c">${heroOf(me)?`<img class="bhero lost" src="${leadOf(me)}" alt="${esc(S[me][4])}">`:`<img class="hero" src="${face[me]}" alt="">`}</div>`}
       <p class="c endh">${win?(goal&&!owner.every(o=>o==me)?`${S[me][4]} vence a ${SCN[scn].n}.`:`${S[me][4]} reúne ${TKEY=='brasil'?'as 27 províncias':'todos os '+TW} sob uma só bandeira.`):`O domínio de ${S[me][4]} caiu.`}</p>
       ${win?`<p class="c endtxt">${endText()}</p>`:''}<p class="c hint">${turn} turnos · ${stats.won} vitórias · ${stats.lost} derrotas · ${stats.taken} ${TW} tomados · ★ ${stats.stars||0}</p>${dl}</div>
@@ -298,7 +298,7 @@ const onScr=e=>{const k=e.target.closest('button')?.dataset.s;if(!k)return;sfx.s
   else if(k.startsWith('logf-'))showLog(0,k.slice(5));
   else if(k=='cards')showCards();
   else if(k=='achs')showAchs();
-  else if(k=='bconv'){if(lastRes&&!lastRes.conv){lastRes.conv=1;bCap=null;convince(lastRes.e)?(dropPris(lastRes.e),sfx.win(),seal('ALIADO',S[lastRes.e][4])):sfx.lose();
+  else if(k=='bconv'){if(lastRes&&!lastRes.conv){lastRes.conv=1;bCap=null;convince(lastRes.e)?(dropPris(lastRes.e),sfx.win(),seal('Aliado',S[lastRes.e][4])):sfx.lose();
     showBRes(lastRes);ui()}}
   else if(k=='lang')setLang()
   else if(k=='dshare'){const sc=dScore(),st=dStars(sc),t=`Terra Brasilis · Desafio do dia ${daily.d}\n${'★'.repeat(st)}${'☆'.repeat(3-st)} ${sc} pontos\n${S[me][4]} · ${nOwn(me)} ${nOwn(me)==1?TW1:TW} · ${stats.won} vitórias\n${location.origin+location.pathname}`;
@@ -357,7 +357,7 @@ function sealNext(){const pl=$('plaque');if(sealQ.length&&(pl&&!pl.hidden||!$('s
   el.innerHTML=`<div class="wax"><b>${t}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>`;document.body.appendChild(el);
     setTimeout(()=>sfx.stamp(),CFG.calm?0:240);
   setTimeout(()=>el.classList.add('out'),1500);setTimeout(()=>{el.remove();sealNext()},1850)}
-onDip=(k,f)=>seal(k=='ally'?'ALIANÇA':'PACTO',S[f][4]);
+onDip=(k,f)=>seal(k=='ally'?'Aliança':'Pacto',S[f][4]);
 // ---------- moedas do começo do turno voam até o ouro ----------
 let incPend=0;onIncome=g=>incPend=g;
 function coinFly(g){const t=[...$('bar').children].find(s=>/Ouro|Gold/.test(s.textContent));if(!t||CFG.calm||g<=0)return;
@@ -402,11 +402,11 @@ function startDaily(){coach('daily','Desafio do dia: 15 turnos. 10 pontos por te
 const dStars=sc=>sc>=150?3:sc>=90?2:sc>=40?1:0; // calibrado no simulador: a IA faz mediana 25 em 15 turnos
 function showDailyEnd(){const sc=dScore(),b=dBest(daily.d),rec=dSave(sc),st=dStars(sc);daily.done=true;
   Math.random=RND0;
-  scr(`<h2 class="big">DESAFIO DO DIA</h2>${starsH(st,true)}<p class="c">${daily.d} · ${S[me][4]} · ${daily.lim} turnos</p>
+  scr(`<h2 class="big">Desafio do dia</h2>${starsH(st,true)}<p class="c">${daily.d} · ${S[me][4]} · ${daily.lim} turnos</p>
     <div class="kpis k4"><div class="kpi"><b>${nOwn(me)}</b><span>${TW}</span></div><div class="kpi"><b>${stats.won}</b><span>vitórias</span></div><div class="kpi"><b>${sc}</b><span>pontos</span></div><div class="kpi"><b>${Math.max(b,sc)}</b><span>recorde de hoje</span></div></div>
     <p class="c">${rec?'Novo recorde de hoje!':`Seu recorde de hoje continua em ${b} pontos.`} Amanhã sai outro sorteio.</p>
     <div class="row c"><button data-s="close" class="end">Continuar jogando</button><button data-s="dshare">${I('scroll')}Copiar resultado</button><button data-s="title">Voltar ao título</button></div>`);
-      if(rec)seal('RECORDE',sc+' pontos');sfx.fanfare()}
+      if(rec)seal('Recorde',sc+' pontos');sfx.fanfare()}
 // ---------- conquistas: valem entre partidas, neste navegador ----------
 const ACH=[['v1','Primeira vitória','Vença uma batalha',()=>stats.won>=1],['v10','Veterano','Vença 10 batalhas',()=>stats.won>=10],
   ['s3','Vitória perfeita','Três estrelas numa batalha',()=>(stats.perf||0)>=1],['s20','Constelação','Junte 20 estrelas numa partida',()=>(stats.stars||0)>=20],
@@ -416,7 +416,7 @@ const ACH=[['v1','Primeira vitória','Vença uma batalha',()=>stats.won>=1],['v1
   ['col','Colecionador','Encontre 15 cartas diferentes',()=>Object.keys(colGot()).length>=15],['lend','Lenda','Tenha uma carta lendária na mão',()=>hand.some(h=>rarOf(h)=='l')],['duo','Mesa dividida','Jogue um turno inteiro no jogo a dois',()=>!!duo&&turn>1],
   ['day','Desafio aceito','Complete um desafio do dia',()=>!!daily?.done],['camp','Historiador','Vença uma campanha histórica',()=>victory&&TKEY!='brasil'],['firm','Inabalável','Vença sem perder nenhum território',()=>victory&&lastLoss<0]];
 const achGot=()=>{try{return JSON.parse(localStorage.getItem('tb-ach')||'{}')}catch{return{}}};
-function achCheck(){if(me<0||B)return;const g=achGot();let nw=0;ACH.forEach(([id,n,,ok])=>{if(!g[id]&&ok()){g[id]=dayKey();nw=1;note(`Conquista: ${n}`);seal('CONQUISTA',n)}});
+function achCheck(){if(me<0||B)return;const g=achGot();let nw=0;ACH.forEach(([id,n,,ok])=>{if(!g[id]&&ok()){g[id]=dayKey();nw=1;note(`Conquista: ${n}`);seal('Conquista',n)}});
   if(nw)try{localStorage.setItem('tb-ach',JSON.stringify(g))}catch{}}
 const starsH=(n,anim)=>`<div class="stars3${anim&&!CFG.calm?'':' quiet'}" role="img" aria-label="${n} de 3 estrelas">${[0,1,2].map(k=>`<i class="${k<n?'on':''}" style="--d:${.25+k*.22}s"></i>`).join('')}</div>`;
 // ---------- cartas: fontes, coleção e revelação (como em Samurai Warriors Empires) ----------
@@ -452,9 +452,9 @@ function rivalOffer(){if(me<0||over||B)return false;lastRival=turn;sfx.msg();coa
   else if(T=='atk'&&strength(f)>strength(me)*.8&&!(pact[f]>turn)){txt=`${N} exige ${pay} ouro de tributo. Se você recusar, ele promete guerra.`;
     ch=[['Pagar o tributo',`−${pay} ouro, pacto de 3 turnos`,pay,()=>{pact[f]=Math.max(pact[f]||0,turn+3)}],['Recusar',`${N} fica hostil por 4 turnos`,0,()=>{angry[f]=turn+4}]]}
   else if(T=='rec'&&big!=null&&!(ally[f]>turn)&&betray<=turn){txt=`${N} propõe aliança contra ${S[big][4]}, a maior potência do mapa.`;
-    ch=[['Aceitar a aliança','aliança e pacto de 8 turnos',0,()=>{ally[f]=pact[f]=Math.max(pact[f]||0,turn+8);stats.dip=(stats.dip||0)+1;seal('ALIANÇA',N)}],['Recusar','nada muda',0,()=>{}]]}
+    ch=[['Aceitar a aliança','aliança e pacto de 8 turnos',0,()=>{ally[f]=pact[f]=Math.max(pact[f]||0,turn+8);stats.dip=(stats.dip||0)+1;seal('Aliança',N)}],['Recusar','nada muda',0,()=>{}]]}
   else if(!(pact[f]>turn)&&betray<=turn){txt=`${N} propõe um pacto de não agressão por 5 turnos, sem custo.`;
-    ch=[['Aceitar o pacto','pacto de 5 turnos',0,()=>{pact[f]=Math.max(pact[f]||0,turn+5);stats.dip=(stats.dip||0)+1;seal('PACTO',N)}],['Recusar','nada muda',0,()=>{}]]}
+    ch=[['Aceitar o pacto','pacto de 5 turnos',0,()=>{pact[f]=Math.max(pact[f]||0,turn+5);stats.dip=(stats.dip||0)+1;seal('Pacto',N)}],['Recusar','nada muda',0,()=>{}]]}
   else{const g=pickR('c');txt=`${N} manda um presente para manter a paz entre vocês.`;ch=[['Aceitar o presente',`carta ${CARDS[g][0]}`,0,()=>giveCard(g,'Presente de '+N)]]}
   window.RVO={f,ch};const fx=t=>t.split(/,\s*/).map(q=>`<span class="${/[−-]|hostil/.test(q)?'bad':'good'}">${q}</span>`).join('');
   scr(`<h2>Mensageiro de ${N}</h2>${evBanner(sceneOf(owner.indexOf(f)>=0?owner.indexOf(f):f),f,'r')}<div class="evh">${heroOf(f)?'':`<img class="hero sm" src="${face[f]}" alt="">`}<div><p>${txt}</p><small>${tempOf(f)[0]} · ${nOwn(f)} ${nOwn(f)==1?TW1:TW} · ${strength(f)} tropas · seu ouro: ${gold[me]}</small></div></div><div class="evo">`+
@@ -474,7 +474,7 @@ const ACHI={v1:['swords',()=>stats.won,1],v10:['swords',()=>stats.won,10],s3:['s
 function showAchs(){const g=achGot(),n=ACH.filter(a=>g[a[0]]).length,pr=id=>{const q=ACHI[id];if(!q||me<0)return null;try{return[Math.min(q[2],Math.max(0,+q[1]()||0)),q[2]]}catch{return null}};
   /* cada conquista com o próprio ícone; as que faltam mostram o ícone apagado e quanto falta nesta partida */
   scr(`<h2>Conquistas</h2><p class="c">${n} de ${ACH.length} conquistadas neste navegador</p><div class="achs">${ACH.map(([id,nm,d])=>{const p=g[id]?null:pr(id),ic=ACHI[id]?.[0]||'crown';
-    return`<div class="ach${g[id]?' on':''}" data-help="${esc(d+(g[id]?' · conquistada em '+g[id]:''))}"><span class="sq">${I(ic)}</span><b>${nm}</b><small>${d}</small>${g[id]?'<i class="stamp">CONQUISTA</i>':p&&p[1]>1?`<span class="apb"><i style="width:${Math.round(p[0]/p[1]*100)}%"></i><u>${id=='reg'?p[0]+'%':p[0]+' de '+p[1]}</u></span>`:''}</div>`}).join('')}</div>
+    return`<div class="ach${g[id]?' on':''}" data-help="${esc(d+(g[id]?' · conquistada em '+g[id]:''))}"><span class="sq">${I(ic)}</span><b>${nm}</b><small>${d}</small>${g[id]?'<i class="stamp">Conquista</i>':p&&p[1]>1?`<span class="apb"><i style="width:${Math.round(p[0]/p[1]*100)}%"></i><u>${id=='reg'?p[0]+'%':p[0]+' de '+p[1]}</u></span>`:''}</div>`}).join('')}</div>
     <button data-s="${me<0?'title':'close'}" class="end sec">Voltar</button>`);diary('achs',1)}
 // ---------- diário de campanha: um só livro de couro com marcadores na lateral ----------
 const DIARY=[['camp','flag','Campanha',()=>showCampaign()],['army','swords','Exército',()=>showArmy()],['cou','house','Conselho',()=>showCouncil()],['dip','shield','Diplomacia',()=>showDip(window.dipF??-1)],
@@ -529,13 +529,13 @@ function histHTML(){const H=[...hist,owner.slice()];if(H.length<2)return'<p clas
     <p class="hleg">${fs.map(f=>`<span style="--c:hsl(${hue(f)},${f==me?80:45}%,${f==me?45:55}%)">${f==me?'Você':S[f][4]}</span>`).join('')}</p>`}
 function histDraw(){const c=$('hch');if(!c)return;const H=[...hist,owner.slice()],g=c.getContext('2d'),w=c.width,h=c.height,cnt=(arr,f)=>arr.reduce((a,o)=>a+(o==f),0);
   const peak=f=>Math.max(...H.map(a=>cnt(a,f))),fs=[...new Set(H.flat())].sort((a,b)=>(b==me)-(a==me)||peak(b)-peak(a)).slice(0,5),mx=Math.max(4,...fs.map(peak));
-  g.clearRect(0,0,w,h);g.strokeStyle='rgba(36,28,19,.18)';g.lineWidth=1;g.font='12px "Alegreya Sans",sans-serif';
-    g.fillStyle='#6e5d45';
+  g.clearRect(0,0,w,h);g.strokeStyle='rgba(150,182,167,.22)';g.lineWidth=1;g.font='12px '+FT;
+    g.fillStyle='#b4c2b2';
   for(let v=0;v<=mx;v+=Math.max(1,Math.ceil(mx/4))){const y=h-16-(h-30)*v/mx;g.beginPath();g.moveTo(26,y+.5);
     g.lineTo(w,y+.5);g.stroke();g.fillText(v,4,y-6)}
   const X=k=>26+(w-34)*k/Math.max(1,H.length-1),sl=+($('hsl')?.value||H.length)-1;
-  g.strokeStyle='rgba(36,28,19,.5)';g.setLineDash([3,3]);g.beginPath();g.moveTo(X(sl)+.5,8);g.lineTo(X(sl)+.5,h-16);
+  g.strokeStyle='rgba(240,207,98,.7)';g.setLineDash([3,3]);g.beginPath();g.moveTo(X(sl)+.5,8);g.lineTo(X(sl)+.5,h-16);
     g.stroke();g.setLineDash([]);
   [...fs].reverse().forEach(f=>{g.strokeStyle=`hsl(${hue(f)},${f==me?80:45}%,${f==me?45:55}%)`;g.lineWidth=f==me?3:1.5;g.beginPath();H.forEach((a,k)=>{const y=h-16-(h-30)*cnt(a,f)/mx;k?g.lineTo(X(k),y):g.moveTo(X(k),y)});g.stroke()});
-  g.fillStyle='#6e5d45';g.fillText('turno 1',26,h-2);g.textAlign='right';g.fillText('agora',w,h-2);g.textAlign='left'}
+  g.fillStyle='#b4c2b2';g.fillText('turno 1',26,h-2);g.textAlign='right';g.fillText('agora',w,h-2);g.textAlign='left'}
 document.addEventListener('input',e=>{if(e.target.id!='hsl')return;const H=[...hist,owner.slice()],k=+e.target.value-1;$('hmi').src=ownMap(H[k]);$('hst').textContent=k+1;histDraw()});

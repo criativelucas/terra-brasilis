@@ -11,7 +11,7 @@ function i18nBuild(){const m=new Map(Object.entries(EN));
 const MAB={jan:'Jan',fev:'Feb',mar:'Mar',abr:'Apr',mai:'May',jun:'Jun',jul:'Jul',ago:'Aug',set:'Sep',out:'Oct',nov:'Nov',dez:'Dec'},DIF={fácil:'Easy',média:'Medium',difícil:'Hard'};
 const RX=[ // frases em que o inglês muda a ordem das palavras: trocadas antes do dicionário
   [/\bTreino de (Infantaria|Cavalaria|Atiradores|Artilharia)/g,'$1 training'],[/\bVez do Jogador (\d)/g,"Player $1's turn"],[/\bComeço (fácil|média|difícil)/gi,(m,d)=>DIF[d.toLowerCase()]+' start'],
-  [/(\d+) de (\d+)\b/g,'$1 of $2'],[/\b(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro) de (\d{4})/g,'$1 $2'],
+  [/(\d+) de (\d+)\b/g,'$1 of $2'],[/^de (\d+)$/,'of $1'],[/\b(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro) de (\d{4})/g,'$1 $2'],
   [/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)(?:\/|\. )(\d{4})/g,(m,a,y)=>MAB[a]+' '+y],[/\bRegião (Norte|Nordeste|Sul|Sudeste|Centro-Oeste)\b/g,'$1 Region']];
 function tr(t){if(!I18N.on||typeof t!='string'||!/[A-Za-zÀ-ÿ]/.test(t)||I18N.out.has(t))return t;let c=I18N.cache.get(t);
   if(c!=null)return c;

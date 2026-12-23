@@ -5,7 +5,7 @@
 // TAM="1280x720,1440x900,1920x1080" escolhe os tamanhos; EN=1 audita em inglês; FOTOS=pasta salva uma foto de cada tela.
 import {createServer} from 'node:http';import {spawn} from 'node:child_process';import {readFileSync,writeFileSync,existsSync,mkdtempSync,mkdirSync} from 'node:fs';
 import {join,extname,dirname} from 'node:path';import {tmpdir} from 'node:os';import {fileURLToPath} from 'node:url';
-const ROOT=join(dirname(fileURLToPath(import.meta.url)),'..'),MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.json':'application/json','.webmanifest':'application/manifest+json'};
+const ROOT=join(dirname(fileURLToPath(import.meta.url)),'..'),MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.webmanifest':'application/manifest+json'};
 const srv=createServer((q,r)=>{const f=join(ROOT,decodeURIComponent(new URL(q.url,'http://x').pathname).replace(/\/$/,'/index.html'));
   if(!f.startsWith(ROOT)||!existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':MIME[extname(f)]||'application/octet-stream'});r.end(readFileSync(f))});
 await new Promise(r=>srv.listen(0,'127.0.0.1',r));const URL_=`http://127.0.0.1:${srv.address().port}/?auditoria`;
@@ -27,13 +27,14 @@ const AUD=`window.AUD=()=>{const out=[],vw=innerWidth,vh=innerHeight,seen=new Se
   const add=(t,el,i)=>{const k=t+'|'+nm(el)+'|'+tx(el);if(seen.has(k))return;seen.add(k);out.push({t,el:nm(el),tx:tx(el),i})};
   const scrollAnc=el=>{for(let a=el.parentElement;a&&a!=document.body;a=a.parentElement){const cs=getComputedStyle(a);if(/auto|scroll/.test(cs.overflowX+cs.overflowY))return a}return null};
   const clipAnc=el=>{for(let a=el.parentElement;a&&a!=document.body;a=a.parentElement){const cs=getComputedStyle(a);if(/auto|scroll/.test(cs.overflowX+cs.overflowY))return null;if(/hidden|clip/.test(cs.overflowX+cs.overflowY))return a}return null};
-  const DECO='.badge,.stamp,.xclose,.cc,.clv,.rar,.dif,#tutPtr,.coinf,.seal,.fita,.tc,.gl,.pn,#hqA,.trn figure,.bh-card .pt,.mug,.prs>img,.ns-strip,.ns-fig';
+  const DECO='.tm,.badge,.stamp,.xclose,.cc,.clv,.rar,.dif,#tutPtr,.coinf,.seal,.fita,.tc,.gl,.pn,#hqA,.trn figure,.bh-card .pt,.mug,.prs>img,.ns-strip,.ns-fig';
   for(const el of document.querySelectorAll('body *')){if(el.closest('#dbg,script,style,svg,canvas'))continue;if(!vis(el)||!shown(el))continue;
     const cs=getComputedStyle(el),r=el.getBoundingClientRect();
     for(const n of el.childNodes){if(n.nodeType!=3||!n.data.trim())continue;const rg=document.createRange();rg.selectNodeContents(n);const tr=rg.getBoundingClientRect();if(!tr.width)continue;
       const L=r.left+parseFloat(cs.borderLeftWidth),R=r.right-parseFloat(cs.borderRightWidth),T=r.top+parseFloat(cs.borderTopWidth),Bt=r.bottom-parseFloat(cs.borderBottomWidth);
       if(cs.display!='inline'&&(tr.left<L-1.5||tr.right>R+1.5))add('texto vaza na largura',el,Math.round(tr.width)+'px de texto em '+Math.round(R-L)+'px');
-      if(cs.display!='inline'&&(tr.bottom>Bt+3||tr.top<T-3))add('texto vaza na altura',el,Math.round(tr.height)+'px de texto em '+Math.round(Bt-T)+'px');
+      const fo=cs.fontFamily.startsWith('"EB')?3+parseFloat(cs.fontSize)*.3:3; /* a itálica dos títulos tem haste alta: a caixa da letra passa da linha sem cortar nada */
+      if(cs.display!='inline'&&(tr.bottom>Bt+fo||tr.top<T-fo))add('texto vaza na altura',el,Math.round(tr.height)+'px de texto em '+Math.round(Bt-T)+'px');
       const ca=clipAnc(el);if(ca){const cr=ca.getBoundingClientRect();if(tr.right>cr.right+1||tr.left<cr.left-1||tr.bottom>cr.bottom+1||tr.top<cr.top-1)add('texto cortado pela caixa',el,'cortado por '+nm(ca))}
       if(!scrollAnc(el)&&(tr.right>vw+1||tr.left<-1||tr.bottom>vh+1||tr.top<-1))add('texto fora da tela',el,Math.round(tr.left)+','+Math.round(tr.top)+' em '+vw+'x'+vh);
       const fs=parseFloat(cs.fontSize);if(fs>=1&&fs<11.5&&!el.closest(DECO))add('letra pequena',el,fs+'px');

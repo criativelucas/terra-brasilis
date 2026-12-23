@@ -48,11 +48,11 @@ function endText(){const L=LN(me),full=owner.every(o=>o==me);
   if(L.f&&TKEY=='brasil'&&full)return L.f;
   return `Sob ${S[me][4]}, ${TKEY=='brasil'?'o Brasil':'a região'} entra numa nova era: ${TRAIT_END[S[me][5]]||'a paz volta às províncias'}.`}
 function endCard(){const[c,g]=mk(480,210);g.textBaseline='top';
-  try{g.filter='sepia(.7) saturate(1.2)'}catch{}g.drawImage(cv,0,0,cv.width,cv.height,0,-40,480,361);
+  try{g.filter='saturate(.7) brightness(.8)'}catch{}g.drawImage(cv,0,0,cv.width,cv.height,0,-40,480,361);
     g.filter='none';
-  const gr=g.createLinearGradient(0,0,480,0);gr.addColorStop(0,'rgba(30,18,12,.88)');gr.addColorStop(.65,'rgba(30,18,12,.25)');
+  const gr=g.createLinearGradient(0,0,480,0);gr.addColorStop(0,'rgba(6,22,25,.94)');gr.addColorStop(.65,'rgba(6,22,25,.3)');
     g.fillStyle=gr;g.fillRect(0,0,480,210);
-  g.fillStyle='#1a1220';g.fillRect(16,20,170,170);g.fillStyle='#d8b878';g.fillRect(18,22,166,166);g.imageSmoothingEnabled=false;
+  g.fillStyle='#061417';g.fillRect(16,20,170,170);g.fillStyle='#b9994c';g.fillRect(18,22,166,166);g.fillStyle='#143639';g.fillRect(21,25,160,160);g.imageSmoothingEnabled=false;
     g.drawImage(fcv[me],21,25,160,160);
   g.fillStyle=`hsl(${hue(me)},65%,45%)`;g.fillRect(202,152,256,8);emblem(g,202,170,me,'#f3e7cf');
   scriptT(g,S[me][4],202,30,30,'left',260);g.font=FONT(10);g.fillStyle='#f3e7cf';g.textAlign='left';
