@@ -8,7 +8,7 @@ function talk(lines,then){ /* lines: [[índice do líder ou -1 para narrador, te
   talkCur={lines,k:0,then,c:0,full:''};$('talk').hidden=false;document.body.classList.add('talking');
     /* a ficha some durante a fala */$('tut').hidden=true;$('tutPtr').hidden=true;closeCmd();talkShow()}
 function talkShow(){const T=talkCur,[f,txt]=T.lines[T.k],el=$('talk'),side=f<0?'nar':T.k%2?'r':'l';
-  el.innerHTML=`<div class="tbox ${side}${f>=0&&heroOf(f)?' hh':''}">${f>=0?(heroOf(f)?`<img class="tph" src="${heroOf(f)}" alt="">`:`<img class="tp" src="${face[f]}" alt="">`)+`<b class="tn">${S[f][4]}</b>`:''}<p class="tt"></p><i class="tc">▼</i></div><small class="tskip">Clique ou Enter para seguir · Esc pula</small>`;
+  el.innerHTML=`<div class="tbox ${side}${f>=0&&heroOf(f)?' hh':''}">${f>=0?(heroOf(f)?`<img class="tph" src="${leadOf(f)}" alt="">`:`<img class="tp" src="${face[f]}" alt="">`)+`<b class="tn">${S[f][4]}</b>`:''}<p class="tt"></p><i class="tc">▼</i></div><small class="tskip">Clique ou Enter para seguir · Esc pula</small>`;
   const p=el.querySelector('.tt');T.full=txt;T.c=0;clearInterval(T.iv);sfx.page();
   if(CFG.calm){T.c=txt.length;p.textContent=txt;return}
   T.iv=setInterval(()=>{T.c+=2;p.textContent=txt.slice(0,T.c);if(T.c>=txt.length)clearInterval(T.iv)},18)}

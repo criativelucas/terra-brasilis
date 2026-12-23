@@ -302,11 +302,10 @@ const codes=v=>v.split(' ').map(u=>ix[u]);
 const SCN=TH.SCN.map(s=>({...s,sub:s.sub&&Object.fromEntries(Object.entries(s.sub).map(([k,v])=>[ix[k],v])),bonus:s.bonus&&Object.fromEntries(Object.entries(s.bonus).map(([k,v])=>[ix[k],v])),
   own:s.own&&Object.fromEntries(Object.entries(s.own).map(([k,v])=>[ix[k],codes(v)])),play:s.play&&Object.fromEntries(Object.entries(s.play).map(([k,v])=>[ix[k],codes(v)]))}));
 
-// câmera: o mapa plano (810x790) vira um tabuleiro visto de cima e de frente
-const SW=W*C,SH=H*C,K=.35,HS=520,YB=578,F1=1/(1+K);
-const proj0=(sx,sy)=>{const t=1-sy/SH,sc=1/(1+K*t);return[SW/2+(sx-SW/2)*sc,YB-HS*t*sc/F1,sc]};
-const unproj0=(x,y)=>{const g=(YB-y)/HS*F1;if(g<0||g>F1)return null;const t=g/(1-K*g),sc=1/(1+K*t);return[SW/2+(x-SW/2)/sc,(1-t)*SH,sc]};
-// câmera do mapa: a cena acima (810x610) é ampliada e deslocada para a tela; proj/unproj já incluem a câmera
+// o mapa é plano, visto de cima: 1 unidade = 1 pixel do desenho (js/map.js); PS leva para a cena que a câmera amplia
+const SW=W*C,SH=H*C,PS=.66;
+const proj0=(sx,sy)=>[sx*PS,sy*PS,PS],unproj0=(x,y)=>[x/PS,y/PS,PS];
+// câmera do mapa: a cena acima é ampliada e deslocada para a tela; proj/unproj já incluem a câmera
 const MC={cx:405,cy:330,z:1,tx:405,ty:330,tz:1,fz:1,t:0,ok:0};let RS=1; // RS: pixels de canvas por pixel de tela
 const cvW=()=>cv.width/RS,cvH=()=>cv.height/RS; // tamanho do canvas em pixels de tela: o mapa pensa nele e desenha em RS vezes mais pixels (tela retina nítida)
 const proj=(sx,sy)=>{const p=proj0(sx,sy);return[cvW()/2+(p[0]-MC.cx)*MC.z,cvH()/2+(p[1]-MC.cy)*MC.z,p[2]*MC.z]};

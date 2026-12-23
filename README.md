@@ -36,9 +36,12 @@ Depois acesse http://localhost:8765.
 | `js/portraits.js` | retratos 24x24 gerados por código |
 | `js/map.js` | mapa em perspectiva, rotas, zoom |
 | `js/battle-rules.js` | grade tática, unidades, elite, alcance e dano |
-| `js/battle-art.js` | terrenos e sprites das unidades |
+| `js/battle-art.js` | sprites das unidades e objetos do campo |
+| `js/battle-view.js` | campo de batalha visto de cima |
+| `js/battle-hud.js` | HUD da batalha |
 | `js/battle.js` | rodadas, IA de campo, cena de combate |
-| `js/hq.js` | quartel-general isométrico |
+| `js/hq3d.js` | palácio 3D do quartel (WebGL2, filtro pixel art, dia, noite e chuva) |
+| `js/hq.js` | salas do quartel: cartas, formação, treino, generais, economia, diplomacia |
 | `js/screens.js` | menu, salvamento, telas, tutorial, diplomacia |
 | `js/ui.js` | painel lateral e cliques |
 | `js/music.js` | trilha chiptune |

@@ -27,7 +27,7 @@ const AUD=`window.AUD=()=>{const out=[],vw=innerWidth,vh=innerHeight,seen=new Se
   const add=(t,el,i)=>{const k=t+'|'+nm(el)+'|'+tx(el);if(seen.has(k))return;seen.add(k);out.push({t,el:nm(el),tx:tx(el),i})};
   const scrollAnc=el=>{for(let a=el.parentElement;a&&a!=document.body;a=a.parentElement){const cs=getComputedStyle(a);if(/auto|scroll/.test(cs.overflowX+cs.overflowY))return a}return null};
   const clipAnc=el=>{for(let a=el.parentElement;a&&a!=document.body;a=a.parentElement){const cs=getComputedStyle(a);if(/auto|scroll/.test(cs.overflowX+cs.overflowY))return null;if(/hidden|clip/.test(cs.overflowX+cs.overflowY))return a}return null};
-  const DECO='.badge,.stamp,.xclose,.cc,.clv,.rar,.dif,#tutPtr,.coinf,.seal,.fita,.tc,.gl,.pn';
+  const DECO='.badge,.stamp,.xclose,.cc,.clv,.rar,.dif,#tutPtr,.coinf,.seal,.fita,.tc,.gl,.pn,#hqA,.trn figure,.bh-card .pt,.mug,.prs>img,.ns-strip,.ns-fig';
   for(const el of document.querySelectorAll('body *')){if(el.closest('#dbg,script,style,svg,canvas'))continue;if(!vis(el)||!shown(el))continue;
     const cs=getComputedStyle(el),r=el.getBoundingClientRect();
     for(const n of el.childNodes){if(n.nodeType!=3||!n.data.trim())continue;const rg=document.createRange();rg.selectNodeContents(n);const tr=rg.getBoundingClientRect();if(!tr.width)continue;
@@ -37,10 +37,10 @@ const AUD=`window.AUD=()=>{const out=[],vw=innerWidth,vh=innerHeight,seen=new Se
       const ca=clipAnc(el);if(ca){const cr=ca.getBoundingClientRect();if(tr.right>cr.right+1||tr.left<cr.left-1||tr.bottom>cr.bottom+1||tr.top<cr.top-1)add('texto cortado pela caixa',el,'cortado por '+nm(ca))}
       if(!scrollAnc(el)&&(tr.right>vw+1||tr.left<-1||tr.bottom>vh+1||tr.top<-1))add('texto fora da tela',el,Math.round(tr.left)+','+Math.round(tr.top)+' em '+vw+'x'+vh);
       const fs=parseFloat(cs.fontSize);if(fs>=1&&fs<11.5&&!el.closest(DECO))add('letra pequena',el,fs+'px');
-      if(el.closest('button,.chips>span,.kpi span,.tst span')&&!el.closest('small,.why,.endr,.card')&&n.data.trim().length<=22&&!/\\n/.test(n.data)){const ls=new Set([...rg.getClientRects()].map(q=>Math.round(q.top)));if(ls.size>1)add('rótulo quebra linha',el,ls.size+' linhas')}}
+      if(el.closest('button,.chips>span,.kpi span,.tst span')&&!el.closest('small,.why,.endr,.kt,.glist')&&n.data.trim().length<=22&&!/\\n/.test(n.data)){const ls=new Set([...rg.getClientRects()].map(q=>Math.round(q.top)));if(ls.size>1)add('rótulo quebra linha',el,ls.size+' linhas')}}
     if(cs.textOverflow=='ellipsis'&&el.scrollWidth>el.clientWidth+1)add('reticências cortam o texto',el,el.scrollWidth+'px em '+el.clientWidth+'px');
     if(/^(BUTTON|IMG)$/.test(el.tagName)&&!el.closest(DECO)){const ca=clipAnc(el);if(ca){const cr=ca.getBoundingClientRect();if(r.right>cr.right+2||r.left<cr.left-2||r.bottom>cr.bottom+2||r.top<cr.top-2)add('elemento cortado pela caixa',el,'cortado por '+nm(ca))}
-      if(!scrollAnc(el)&&!el.closest('#hand,#bmk')&&(r.right>vw+1||r.left<-1||r.bottom>vh+1||r.top<-1))add('elemento fora da tela',el,Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.width)+'x'+Math.round(r.height))}
+      if(!scrollAnc(el)&&!el.closest('#bmk,#hqL')&&(r.right>vw+1||r.left<-1||r.bottom>vh+1||r.top<-1))add('elemento fora da tela',el,Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.width)+'x'+Math.round(r.height))}
     if(el.tagName=='BUTTON'&&!el.closest(DECO)&&!el.closest('.fan')&&cs.position!='absolute'){ /* cartas do leque se sobrepõem de propósito */for(const s of el.parentElement.children){if(s==el||s.tagName!='BUTTON'||s.closest(DECO)||!vis(s)||getComputedStyle(s).position=='absolute')continue;const q=s.getBoundingClientRect();
       const ix=Math.min(r.right,q.right)-Math.max(r.left,q.left),iy=Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top);if(ix>3&&iy>3&&el.compareDocumentPosition(s)&4)add('botões encavalados',el,'com '+tx(s))}}}
   for(const w of document.querySelectorAll('#card:not(.book),#menuBox')){if(!vis(w)||!shown(w))continue;if(w.scrollHeight>w.clientHeight+4)add('janela precisa rolar',w,(w.scrollHeight-w.clientHeight)+'px a mais')}
@@ -59,8 +59,7 @@ const S=[ // [nome, código que monta a tela]
   ['mapa: marchar','sel=ix.BA;marching=true;ui();await W_(400);marching=false'],
   ['mapa: menu de comandos','sel=ix.BA;ui();mapCmd(ix.BA);await W_(400)'],
   ['mapa: menu do rival','closeCmd();mapCmd(ix.PE);await W_(400);closeCmd()'],
-  ['mapa: cartas abertas','hand=["grito","polvora","bandeira","missa","levas","alforria"];handOpen=true;ui();await W_(500)'],
-  ['mapa: placa do turno','handOpen=false;ui();summ={turn,inc:15,lost:[ix.AL],atk:2,danger:1,ev:[[owner[ix.PE],ix.PE,ix.AL,1,1],[owner[ix.MG],ix.MG,ix.GO,0,0]]};plaque("me");await W_(500)'],
+  ['mapa: placa do turno','ui();summ={turn,inc:15,lost:[ix.AL],atk:2,danger:1,ev:[[owner[ix.PE],ix.PE,ix.AL,1,1],[owner[ix.MG],ix.MG,ix.GO,0,0]]};plaque("me");await W_(500)'],
   ['mercado','$("plaque").hidden=true;showMarket();await W_(300)'],
   ['diário: campanha','showCampaign();await W_(500)'],
   ['diário: exército','showArmy();await W_(300)'],
@@ -84,6 +83,11 @@ const S=[ // [nome, código que monta a tela]
   ['diálogo','scr();talk([[me,"Soldados da Bahia! Hoje o Recôncavo decide a independência. Ninguém recua, ninguém se rende."]],()=>{});await W_(1500)'],
   ['carta nova','while(talkCur)talkNext(true);await W_(200);giveCard("lanceiros","Revolução Farroupilha");await W_(900)'],
   ['quartel: visão','await W_(2600);openHQ();await W_(1200)'],
+  ['quartel: cartas','hand=["grito","fortal","bandeira","missa","levas","dupla","moeda"];enterRoom("car");await W_(500)'],
+  ['quartel: usar carta','hqAct("kc","fortal");await W_(400)'],
+  ['quartel: mascate','hqAct("suit","loja");await W_(300)'],
+  ['quartel: prisioneiros','hq.pris=[{f:ix.GO,t:1},{f:ix.PE,t:2}];enterRoom("gen");hqAct("gtab","pri");await W_(300)'],
+  ['quartel: estado-maior','hqAct("gtab","aid");await W_(300);hqAct("gtab","gen")'],
   ['quartel: tropas','showRoom("bar");await W_(300)'],
   ['quartel: tesouraria','showRoom("tes");await W_(300)'],
   ['quartel: sala de guerra','showRoom("war");await W_(300)'],

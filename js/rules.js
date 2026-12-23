@@ -6,7 +6,7 @@ const trait=(i,t)=>S[i][5]==t?S[i][6]:0;
 const nOwn=f=>owner.reduce((a,o)=>a+(o==f),0);
 // a IA ganha doutrinas conforme cresce: Guerrilha com 4 estados, Logística com 7
 let duo=null; // jogo a dois no mesmo computador: {p:[jogador 1, jogador 2], ctx:{facção: estado guardado de quem não está jogando agora}}
-const isHum=f=>f==me||!!duo&&duo.p.includes(f),hctx=f=>f==me?{pact,angry,betray,hq}:duo?.ctx?.[f]||null; // relações e quartel vistos por um jogador humano
+const isHum=f=>f==me||!!duo&&duo.p.includes(f),hctx=f=>f==me?{pact,angry,betray,hq,eff}:duo?.ctx?.[f]||null; // relações e quartel vistos por um jogador humano
 const docOn=(f,id)=>{const h=isHum(f)?hctx(f)?.hq:null;return h?!!h.doc[id]:id=='gue'?nOwn(f)>=4:id=='log'?nOwn(f)>=7:false};
 const inc=i=>3+trait(i,'gold')+(gs(i)[2]>70?1:0)+(port[i]?1:0)+(boost[i]||0)+resInc(i), cost=i=>S[i][5]=='rec'||docOn(owner[i],'log')?1:2, fcost=()=>hq.doc.eng?2:3;
 // doutrinas do quartel-general: id, nome, efeito, custo
@@ -14,38 +14,57 @@ const DOC=[['log','Logística','Recrutar custa 1 de ouro em todos os seus estado
 const roll=()=>.7+Math.random()*.6;
 const AGG=[[1.6,.45],[1.3,.6],[1.1,.8]],TRUCE=[8,6,4]; // por dificuldade: vantagem exigida, chance de atacar, turnos de trégua com o jogador
 let owner,troops,gold,me,sel,moved,turn,over,marching,logs,onStory=()=>{},onFight=()=>{},onMarch=()=>{},tactical=null,raids=[]; // raids: ataques da IA ao jogador, à espera da defesa tática
-// cartas de estratégia: id -> [nome, tipo, custo em Comando, alvo, descrição, ícone]
-const CARDS={marcha:['Marcha forçada','mapa',1,'own','Um território seu que já marchou pode marchar de novo neste turno.','horse'],
-  requis:['Requisição','mapa',1,'none','Ouro de guerra: +4, mais 1 por território seu.','coin'],
-  levas:['Leva de voluntários','mapa',2,'own','+5 tropas num território seu.','flag'],
-  palic:['Paliçada','mapa',1,'own','Ergue um nível de forte de graça (até o nível 2).','wall'],
-  sabot:['Sabotagem','mapa',2,'enemy','Agentes queimam paióis: o território inimigo perde um terço das tropas.','bomb'],
-  panfl:['Panfletos','mapa',3,'enemyAdj','Território inimigo vizinho com até 4 tropas troca de lado e se junta a você.','scroll'],
-  embax:['Embaixada','mapa',2,'enemy','Pacto de não agressão de graça por 4 turnos com o dono do território.','dove'],
-  correio:['Correio a cavalo','mapa',1,'none','Compre 2 cartas.','letter'],
-  embosc:['Emboscada','batalha',1,'none','Nesta rodada, suas unidades em mata ou vila causam +40% de dano.','tree'],
-  fogo:['Ataque de fogo','batalha',2,'foe','Incendeia uma unidade inimiga: ela perde 40% das tropas.','fire'],
-  reforco:['Reforços','batalha',2,'none','+2 tropas em cada unidade sua no campo.','plus'],
-  carga:['Toque de carga','batalha',1,'none','Nesta rodada, suas unidades andam +2 casas.','horn']};
-Object.assign(CARDS,{ // cartas da história do Brasil: vêm de acontecimentos, batalhas, conselho, regiões, rivais e do líder (como em Samurai Warriors Empires)
-  grito:['Grito do Ipiranga','mapa',2,'none','+1 tropa em cada território seu e +1 de Comando.','crown'],
-  tropeiros:['Rota de tropeiros','mapa',1,'own','O território passa a render +1 ouro por turno, para sempre.','horse'],
-  quilombo:['Quilombo','mapa',2,'own','+4 tropas e um nível de forte num território seu.','tree'],
-  bloqueio:['Bloqueio naval','mapa',2,'coast','Território inimigo no litoral perde 40% das tropas.','boat'],
-  alforria:['Cartas de alforria','mapa',1,'none','+2 tropas nos 3 territórios seus de fronteira mais fracos.','letter'],
-  bandeira:['Bandeirantes','mapa',3,'enemyAdj6','Território inimigo vizinho com até 6 tropas passa para você, sem luta.','flag'],
-  engenho:['Safra do engenho','mapa',1,'none','+2 ouro por território seu com açúcar ou café (mínimo 3).','coin'],
-  imprensa:['Imprensa livre','mapa',2,'none','+1 de Comando agora e compre 2 cartas.','scroll'],
-  jangada:['Jangadeiros','mapa',1,'ownCoast','Porto de graça num território seu no litoral.','boat'],
-  missa:['Missa campal','batalha',1,'none','+25 de moral em todas as suas unidades; quem fugia volta à luta.','cross'],
-  polvora:['Pólvora de Ipanema','batalha',2,'none','Nesta rodada, atiradores, jagunços e artilharia causam +40% de dano.','bomb'],
-  lanceiros:['Lanceiros Negros','batalha',2,'none','Nesta rodada, sua cavalaria anda +2 e causa +30% de dano.','spear'],
-  barricada:['Barricadas','batalha',1,'none','Nesta rodada, suas unidades recebem 25% menos dano.','wall']});
-const CRAR={sabot:'r',embax:'r',fogo:'r',reforco:'r',panfl:'r',tropeiros:'r',quilombo:'r',bloqueio:'r',imprensa:'r',jangada:'r',polvora:'r',grito:'l',bandeira:'l',lanceiros:'l'},
-  rarOf=id=>CRAR[id]||'c',RARN={c:'Comum',r:'Rara',l:'Lendária'},cardsOf=r=>Object.keys(CARDS).filter(k=>rarOf(k)==r); // raridade: lendárias só por fontes especiais
-const SIGC={SP:'bandeira',RJ:'grito',RS:'lanceiros',BA:'alforria',PE:'imprensa',MG:'tropeiros',GO:'tropeiros',SC:'barricada',AL:'quilombo',MA:'quilombo',CE:'jangada'},
+/* cartas: usadas só no quartel-general, nunca dentro da batalha. id -> [nome, naipe, custo em Comando, alvo, descrição, ícone] */
+const SUITS={est:['Estratégia','flag','Golpes no mapa neste turno'],tro:['Tropas','swords','Recrutamento e reforço'],for:['Formações','shield','Uma por vez: vale em todas as batalhas por 3 turnos'],def:['Defesa','wall','Protege as suas cidades'],imp:['Império','crown','Ouro, política e diplomacia']};
+const CARDS={marcha:['Marcha forçada','est',1,'own','Um território seu que já marchou pode marchar de novo neste turno.','horse'],
+  dupla:['Duas frentes','est',2,'none','Neste turno você pode tomar 2 lugares seguidos: depois da próxima conquista, o exército segue livre para marchar.','swords'],
+  sabot:['Sabotagem','est',2,'enemy','Agentes queimam paióis: o território inimigo perde um terço das tropas.','bomb'],
+  bloqueio:['Bloqueio naval','est',2,'coast','Território inimigo no litoral perde 40% das tropas.','boat'],
+  discor:['Discórdia','est',2,'rival','Dois rivais brigam: o território escolhido e o vizinho dele de outro dono perdem um terço das tropas.','fire'],
+  panfl:['Panfletos','est',3,'enemyAdj','Território inimigo vizinho com até 4 tropas troca de lado e se junta a você.','scroll'],
+  bandeira:['Bandeirantes','est',3,'enemyAdj6','Território inimigo vizinho com até 6 tropas passa para você, sem luta.','flag'],
+  levas:['Leva de voluntários','tro',2,'own','+5 tropas num território seu.','flag'],
+  mercen:['Mercenários','tro',1,'own','+9 tropas num território seu, por 6 ouro.','coin'],
+  reforco:['Reforços','tro',2,'own','+3 tropas num território seu e em até 3 vizinhos seus.','plus'],
+  guarda:['Guarda Nacional','tro',2,'none','+2 tropas em até 5 territórios seus de fronteira, os mais fracos primeiro.','shield'],
+  veter:['Veteranos','tro',1,'own','Os regimentos do território ganham +3 de experiência e +2 tropas.','star'],
+  alforria:['Cartas de alforria','tro',1,'none','+2 tropas nos 3 territórios seus de fronteira mais fracos.','letter'],
+  quilombo:['Quilombo','tro',2,'own','+4 tropas e um nível de forte num território seu.','tree'],
+  grito:['Grito do Ipiranga','tro',2,'none','+1 tropa em cada território seu e +1 de Comando.','crown'],
+  carga:['Toque de carga','for',1,'none','Todas as suas unidades andam +1 casa.','horn'],
+  barricada:['Barricadas','for',1,'none','Suas unidades recebem 20% menos dano.','wall'],
+  embosc:['Emboscada','for',1,'none','Suas unidades em mata ou vila causam +30% de dano.','tree'],
+  missa:['Missa campal','for',1,'none','Suas unidades começam a batalha com +20 de moral.','cross'],
+  polvora:['Pólvora de Ipanema','for',2,'none','Atiradores, jagunços e canoeiros causam +20% de dano.','bomb'],
+  canhao:['Bateria de canhões','for',2,'none','A artilharia alcança +1 casa e causa +20% de dano.','fort'],
+  fogo:['Ataque de fogo','for',2,'none','O inimigo entra em cada batalha com 15% menos tropas.','fire'],
+  lanceiros:['Lanceiros Negros','for',2,'none','A cavalaria anda +1 casa e causa +25% de dano.','spear'],
+  palic:['Paliçada','def',1,'own','Ergue um nível de forte de graça (até o nível 2).','wall'],
+  fortal:['Praça-forte','def',2,'own','Escolha uma cidade sua: ela não pode ser atacada nem tomada até o seu próximo turno.','fort'],
+  jangada:['Jangadeiros','def',1,'ownCoast','Porto de graça num território seu no litoral.','boat'],
+  tregua:['Trégua geral','def',3,'none','Nenhum rival ataca você até o seu próximo turno.','dove'],
+  requis:['Requisição','imp',1,'none','Ouro de guerra: +4, mais 1 por território seu.','coin'],
+  moeda:['Casa da Moeda','imp',1,'none','A renda do próximo turno vem em dobro.','coin'],
+  engenho:['Safra do engenho','imp',1,'none','+2 ouro por território seu com açúcar ou café (mínimo 3).','coin'],
+  tropeiros:['Rota de tropeiros','imp',1,'own','O território passa a render +1 ouro por turno, para sempre.','horse'],
+  correio:['Correio a cavalo','imp',1,'none','Compre 2 cartas.','letter'],
+  imprensa:['Imprensa livre','imp',2,'none','+1 de Comando agora e compre 2 cartas.','scroll'],
+  anistia:['Anistia','imp',1,'none','+15 de lealdade em todos os seus generais.','heart'],
+  embax:['Embaixada','imp',2,'enemy','Pacto de não agressão de graça por 4 turnos com o dono do território.','dove']};
+const CRAR={sabot:'r',embax:'r',fogo:'r',reforco:'r',panfl:'r',tropeiros:'r',quilombo:'r',bloqueio:'r',imprensa:'r',jangada:'r',polvora:'r',dupla:'r',discor:'r',veter:'r',canhao:'r',fortal:'r',grito:'l',bandeira:'l',lanceiros:'l',tregua:'l'},
+  rarOf=id=>CRAR[id]||'c',RARN={c:'Comum',r:'Rara',l:'Lendária'},cardsOf=r=>Object.keys(CARDS).filter(k=>rarOf(k)==r),suitOf=id=>CARDS[id][1]; // raridade: lendárias só por fontes especiais
+const SIGC={SP:'bandeira',RJ:'grito',RS:'lanceiros',BA:'alforria',PE:'imprensa',MG:'tropeiros',GO:'tropeiros',SC:'barricada',AL:'quilombo',MA:'quilombo',CE:'jangada',PB:'fortal',PR:'veter',MT:'dupla',PA:'canhao'},
   REGC=['quilombo','jangada','tropeiros','grito','lanceiros']; // carta do líder e carta de cada região (na ordem de REG)
 const sigCard=f=>SIGC[S[f][0]]||REGC[REG.findIndex(([,st])=>st.includes(f))]||'missa';
+/* efeitos em vigor: dupla (turno), fort {território: turno}, treg (turno), moeda (turno), form [carta, até o turno]. Valem até o turno anotado, inclusive */
+const HANDMAX=10;let eff={};
+const fmOn=(f=me)=>{const e=hctx(f)?.eff?.form;return e&&e[1]>=turn?e[0]:''},safeT=t=>{const e=hctx(owner[t])?.eff;return!!e&&(e.treg>=turn||e.fort?.[t]>=turn)};
+/* política do império: um caminho em cada eixo; muda de graça uma vez por turno */
+const POL={imp:['Impostos','coin',[['Brandos','Renda −15%. Lealdade dos generais +2 por turno.'],['Justos','Sem efeito extra.'],['Pesados','Renda +25%. Lealdade dos generais −3 por turno.']]],
+  com:['Comércio','boat',[['Mercado interno','+1 ouro a cada 3 territórios seus.'],['Portos abertos','+2 ouro por porto seu.'],['Fomento agrícola','+1 ouro por território com monopólio de recurso.']]],
+  mil:['Exército','swords',[['Voluntários','Sem efeito extra.'],['Alistamento','+1 tropa por turno em até 3 fronteiras. Lealdade −1 por turno.'],['Guarda local','+10% de defesa em todos os territórios. Renda −1 a cada 4 territórios.']]]};
+const polOf=k=>hq?.pol?.[k]??(k=='imp'?1:0);
+const polGold=t=>{const n=nOwn(me);return[-.15,0,.25][polOf('imp')]*Math.max(0,t)+[n/3|0,port.filter((p,i)=>p&&owner[i]==me).length*2,owner.filter((o,i)=>o==me&&resOf(i)&&mono(me,resOf(i))).length][polOf('com')]-(polOf('mil')==2?n/4|0:0)};
 const POSTS={com:['Comércio','política'],mil:['Guerra','liderança'],est:['Estratégia','astúcia'],dip:['Diplomacia','política']}; // cargos dos generais
 let hand=[],cmd=0,posts={},boost=[]; // mão de cartas, pontos de Comando, cargos (cargo -> território do general), renda extra por território
 const postOk=k=>posts[k]>=0&&owner[posts[k]]==me&&loyOf(posts[k])>=30; // general descontente não cumpre o cargo
@@ -57,10 +76,11 @@ const TEMP={atk:['Belicoso','ataca mais cedo e com menos vantagem; só firma pac
 const tempOf=f=>TEMP[S[f][5]]||TEMP.def,tk=f=>S[f][5]||'def';
 const strength=f=>owner.reduce((a,o,i)=>a+(o==f?troops[i]:0),0);
 const dipCost=(k,f)=>Math.ceil(DIP[k][1]*(postOk('dip')?.5:1)*(f!=null&&tk(f)=='gold'?.7:1));
-function drawCards(n){for(let k=0;k<n&&hand.length<6;k++){const p=cardsOf(Math.random()<.12?'r':'c');
+function drawCards(n){for(let k=0;k<n&&hand.length<HANDMAX;k++){const p=cardsOf(Math.random()<.12?'r':'c');
   hand.push(p[Math.random()*p.length|0])}} // o sorteio do turno traz quase só comuns
-function cardOk(id,t){const c=CARDS[id];if(!c||cmd<c[2]||c[1]!='mapa')return false;
-  if(c[3]=='own')return t>=0&&owner[t]==me&&(id!='marcha'||moved.has(t))&&(id!='palic'||fort[t]<2);
+function cardOk(id,t){const c=CARDS[id];if(!c||cmd<c[2]||id=='mercen'&&gold[me]<6)return false;
+  if(c[3]=='own')return t>=0&&owner[t]==me&&(id!='marcha'||moved.has(t))&&(id!='palic'||fort[t]<2)&&(id!='fortal'||!safeT(t));
+  if(c[3]=='rival')return t>=0&&owner[t]!=me&&adj[t].some(j=>owner[j]!=me&&owner[j]!=owner[t]);
   if(c[3]=='enemy')return t>=0&&owner[t]!=me&&(id!='embax'||!(pact[owner[t]]>turn));
   if(c[3]=='enemyAdj')return t>=0&&owner[t]!=me&&troops[t]<=4+cardLv(id)-1&&!(pact[owner[t]]>turn)&&adj[t].some(j=>owner[j]==me);
   if(c[3]=='enemyAdj6')return t>=0&&owner[t]!=me&&troops[t]<=6+2*(cardLv(id)-1)&&!(pact[owner[t]]>turn)&&adj[t].some(j=>owner[j]==me);
@@ -87,6 +107,19 @@ function playCard(id,t){const c=CARDS[id],k_=cardLv(id)-1;cmd-=c[2];hand.splice(
   if(id=='bandeira'){const was=owner[t];owner[t]=me;fort[t]=0;moved.add(t);note(`Bandeirantes tomam ${S[t][1]} de ${S[was][4]}!`)}
   if(id=='engenho'){const k=owner.filter((o,i)=>o==me&&['acu','caf'].includes(resOf(i))).length,g=Math.max(3,(2+k_)*k);
     gold[me]+=g;note(`Safra do engenho: +${g} ouro`)}
+  if(id=='dupla'){eff.dupla=turn;note('Duas frentes: a próxima conquista não cansa o exército')}
+  if(id=='discor'){const v=adj[t].filter(j=>owner[j]!=me&&owner[j]!=owner[t]).sort((p,q)=>troops[q]-troops[p])[0];
+    for(const i of[t,v]){troops[i]=Math.max(1,troops[i]-Math.ceil(troops[i]*(1/3+.1*k_)));burn[i]=turn}note(`Discórdia: ${S[t][1]} e ${S[v][1]} brigam e perdem tropas`)}
+  if(id=='mercen'){gold[me]-=6;troops[t]+=9+2*k_;note(`Mercenários: +${9+2*k_} tropas em ${S[t][1]}`)}
+  if(id=='reforco'){const b=[t,...adj[t].filter(j=>owner[j]==me).slice(0,3)];b.forEach(i=>troops[i]+=3+k_);note(`Reforços: +${3+k_} tropas em ${b.map(i=>S[i][0]).join(', ')}`)}
+  if(id=='guarda'){const b=owner.map((o,i)=>o==me&&adj[i].some(j=>owner[j]!=me)?i:-1).filter(i=>i>=0).sort((p,q)=>troops[p]-troops[q]).slice(0,5);
+    b.forEach(i=>troops[i]+=2+k_);note(`Guarda Nacional: +${2+k_} tropas em ${b.map(i=>S[i][0]).join(', ')}`)}
+  if(id=='veter'){troops[t]+=2;xp[t]=xp[t].map(v=>v+3+k_);note(`Veteranos em ${S[t][1]}: +${3+k_} de experiência`)}
+  if(id=='fortal'){(eff.fort=eff.fort||{})[t]=turn+(k_>1);note(`Praça-forte: ${S[t][1]} não pode ser tomada até o seu próximo turno`)}
+  if(id=='tregua'){eff.treg=turn;note('Trégua geral: ninguém ataca você até o próximo turno')}
+  if(id=='moeda'){eff.moeda=turn;note('Casa da Moeda: a próxima renda vem em dobro')}
+  if(id=='anistia'){owner.forEach((o,i)=>{if(o==me&&i!=me)loy[i]=Math.min(100,loyOf(i)+15+5*k_)});note(`Anistia: +${15+5*k_} de lealdade em todos os generais`)}
+  if(c[1]=='for'){eff.form=[id,turn+2+k_];note(`Formação ${c[0]}: vale em todas as batalhas até o turno ${turn+2+k_}`)}
   if(id=='imprensa'){cmd++;drawCards(2+(k_>0));note('Imprensa livre: +1 de Comando e 2 cartas')}
   if(id=='jangada'){buildPort(t);troops[t]+=2*k_;note(`Jangadeiros: porto em ${S[t][1]}`)}
   stats.cards=(stats.cards||0)+1;cardUsed(id);
@@ -119,18 +152,17 @@ function convince(e,from){const ch=.3+gs(me)[2]/300-(strength(e)>strength(me)?.1
     check();return true} // general capturado convencido: leva um território junto
 // ---------- cartas que evoluem e combos ----------
 const cardLv=id=>1+((cardUse[id]||0)>=2)+((cardUse[id]||0)>=5),RN=['','','II','III'],cname=id=>CARDS[id][0]+(cardLv(id)>1?' '+RN[cardLv(id)]:'');
-const THEME={mar:['bloqueio','jangada','embax','correio'],povo:['alforria','quilombo','levas','panfl','imprensa','grito'],ouro:['requis','engenho','tropeiros','sabot','palic'],guerra:['embosc','fogo','reforco','carga','missa','polvora','lanceiros','barricada']},
-  THN={mar:'Senhores do mar',povo:'Povo em armas',ouro:'Cofres cheios',guerra:'Ofensiva geral'},themeOf=id=>Object.keys(THEME).find(k=>THEME[k].includes(id));
+const THN={est:'Ofensiva geral',tro:'Povo em armas',for:'Disciplina',def:'Muralha viva',imp:'Cofres cheios'};
 function cardUsed(id){const a=cardLv(id);cardUse[id]=(cardUse[id]||0)+1;if(cardLv(id)>a)note(`${CARDS[id][0]} sobe para o nível ${RN[cardLv(id)]}`); // usar a carta a deixa mais forte
-  const th=themeOf(id);if(cmb.turn!=turn)cmb={turn,th:{}};cmb.th[th]=(cmb.th[th]||0)+1;if(cmb.th[th]!=2)return null;
-    /* duas cartas do mesmo tema no turno: combo */
-  cmd++;if(th=='mar'){gold[me]+=3;drawCards(1)}if(th=='ouro')gold[me]+=5;
-  if(th=='povo')owner.map((o,i)=>o==me&&adj[i].some(j=>owner[j]!=me)?i:-1).filter(i=>i>=0).slice(0,4).forEach(i=>troops[i]++);
-  note(`Combo ${THN[th]}: +1 de Comando${{mar:', +3 ouro e uma carta',ouro:', +5 ouro',povo:', +1 tropa em até 4 fronteiras',guerra:', +1 tropa em cada unidade'}[th]}`);
+  const th=suitOf(id);if(cmb.turn!=turn)cmb={turn,th:{}};cmb.th[th]=(cmb.th[th]||0)+1;if(cmb.th[th]!=2)return null;
+    /* duas cartas do mesmo naipe no turno: combo */
+  cmd++;if(th=='est')drawCards(1);if(th=='imp')gold[me]+=5;if(th=='for')gold[me]+=3;
+  if(th=='tro'||th=='def')owner.map((o,i)=>o==me&&adj[i].some(j=>owner[j]!=me)?i:-1).filter(i=>i>=0).slice(0,4).forEach(i=>troops[i]++);
+  note(`Combo ${THN[th]}: +1 de Comando${{est:' e uma carta',imp:' e +5 ouro',for:' e +3 ouro',tro:' e +1 tropa em até 4 fronteiras',def:' e +1 tropa em até 4 fronteiras'}[th]}`);
     return th}
 let hist=[],evts=[],burn=[],lastLoss=-9,onNote=()=>{},scn=0,goal=null,victory=false,fort,stats,endShown,hq,xp,port,pact,ally,trib,angry,betray,perk={},tld=[],price={},priceOld={},onTurn=()=>{}; // xp: experiência dos 6 regimentos de cada estado; pact/ally/trib/angry: facção -> turno em que acaba // hq: treino por tipo de unidade, doutrinas, turno do último imposto // fort: nível do forte por estado (0-2), +20% defesa cada
 let onDip=()=>{},onIncome=()=>{},onDuoUpkeep=null; // ganchos da interface: tratado firmado, renda do turno, troca de jogador
-function reset(sc=0){scn=sc;duo=null;loy={};aides=[];cardUse={};cmb={turn:0,th:{}};hist=[];hand=[];cmd=0;
+function reset(sc=0){scn=sc;duo=null;loy={};aides=[];cardUse={};cmb={turn:0,th:{}};hist=[];hand=[];cmd=0;eff={};
   posts={com:-1,mil:-1,est:-1,dip:-1};boost=S.map(()=>0);evts=[];burn=S.map(()=>-9);lastLoss=-9;goal=null;
   victory=false;owner=S.map((_,i)=>i);troops=S.map(()=>4+Math.floor(Math.random()*5));gold=S.map(()=>6);
   const own=SCN[sc].own||{},bon=SCN[sc].bonus||{};for(const f in own)own[f].forEach(i=>{owner[i]=+f;troops[i]+=3+(bon[f]||0)});
@@ -157,13 +189,13 @@ function dipAct(k,f){
     angry[f]=turn+4;note(`${S[f][4]} recusa o tributo e jura vingança`);return false}
   const[n,,d]=DIP[k];gold[me]-=dipCost(k,f);pact[f]=Math.max(pact[f]||0,turn+d);if(k=='ally')ally[f]=turn+d;
     note(`${n} ${k=='ally'?'firmada':'firmado'} com ${S[f][4]}`);stats.dip=(stats.dip||0)+1;onDip(k,f);return true}
-const income=f=>(f==me?postGold()+(aideOn('gold')?3:0)+(aideOn('port')?port.filter((p,i)=>p&&owner[i]==me).length:0)-aides.length:0)+ // oficiais: bônus e soldo de 1 ouro cada
+const income=f=>{const t=income0(f);return f==me?t+Math.round(polGold(t)):t},income0=f=>(f==me?postGold()+(aideOn('gold')?3:0)+(aideOn('port')?port.filter((p,i)=>p&&owner[i]==me).length:0)-aides.length:0)+ // oficiais: bônus e soldo de 1 ouro cada
   (SCN[scn].sub?.[f]&&owner.includes(f)?SCN[scn].sub[f]:0)+owner.reduce((a,o,i)=>a+(o==f?inc(i):0),0)+ // sub: reforços da Corte por turno
   REG.reduce((a,[,st,b])=>a+(st.every(i=>owner[i]==f)?b:0),0);
-const defOf=i=>trait(i,'def')+.2*fort[i]+(docOn(owner[i],'gue')?.15:0)+(owner[i]==me&&aideOn('def')?.1:0);
+const defOf=i=>trait(i,'def')+.2*fort[i]+(docOn(owner[i],'gue')?.15:0)+(owner[i]==me&&aideOn('def')?.1:0)+(owner[i]==me&&polOf('mil')==2?.1:0);
 function fight(a,b,n){ // n tropas de a atacam b; devolve true se conquistou
   if(me>=0&&(owner[a]==me||owner[b]==me)){const t=n+troops[b];if(!stats.bigB||t>stats.bigB.n)stats.bigB={n:t,st:b,turn}} // maior batalha da partida
-  const pa=n*(1+trait(a,'atk'))*roll(), pd=troops[b]*(1+defOf(b))*roll()+1;
+  const pa=n*(1+trait(a,'atk'))*roll()*(fmOn(owner[a])?1.15:1), pd=troops[b]*(1+defOf(b))*roll()*(fmOn(owner[b])?1.15:1)+1; // formação ativa também ajuda no combate automático
   troops[a]-=n;
   if(pa>pd){burn[b]=turn;if(owner[b]==me)lastLoss=turn;xp[a]=xp[a].map(v=>v+1);xp[b]=[...xp[a]];fort[b]=0;
     owner[b]=owner[a];troops[b]=Math.max(1,Math.round(n*(1-.7*pd/pa)));return true}
@@ -186,8 +218,8 @@ function ai(f){
     if(!fs.length){const to=adj[i].find(j=>foes(j).length)??adj[i][0];troops[to]+=troops[i]-1;troops[i]=1;
       continue}
     const j=fs[0],H=hctx(owner[j]); // H: o dono é um jogador humano (pactos e trégua valem para os dois no jogo a dois)
-    if(troops[i]-1>troops[j]*(1+defOf(j))*need+1&&Math.random()<chance*Math.min(1,.3+turn/10)*(H&&(H.betray>turn||H.angry[f]>turn)?1.5:1) // agressão cresce com os turnos
-      &&!(H&&(turn<(TKEY=='brasil'?TRUCE[CFG.diff]:2)||H.pact[f]>turn))){ // trégua inicial e pactos poupam o jogador
+    if(troops[i]-1>troops[j]*(1+defOf(j))*need+1&&Math.random()<chance*Math.min(1,.3+turn/10)*(H&&(H.betray>turn||H.angry[f]>turn)?1.5:1)*(H?.hq.pris?.some(q=>q.f==f)?.5:1) // agressão cresce com os turnos
+      &&!(H&&(turn<(TKEY=='brasil'?TRUCE[CFG.diff]:2)||H.pact[f]>turn||safeT(j)))){ // trégua inicial e pactos poupam o jogador
       if(isHum(owner[j])&&tactical&&!CFG.tac){raids.push({from:i,to:j,f,hum:owner[j]});continue} // no jogo a dois, quem espera a vez também defende na batalha tática
       const was=owner[j],won=fight(i,j,troops[i]-1);evts.push({f,a:i,b:j,won,was});
       if(won)(was==me?note:say)(`${S[f][4]} tomou ${was==me?S[j][1]+' de você!':S[j][0]}`);
@@ -196,13 +228,13 @@ function ai(f){
 function say(t){logs.unshift(me>=0?calShort(turn)+' · '+t:t);logs.length=Math.min(logs.length,80)}
 function note(t){say(t);onNote(t)} // vai para a crônica e aparece como aviso na tela
 const setGoal=()=>{goal=SCN[scn].play?.[me]||null};
-function freshHuman(){loy={};aides=[];cardUse={};hand=[];cmd=0;posts={com:-1,mil:-1,est:-1,dip:-1};stats={won:0,lost:0,taken:0};
+function freshHuman(){loy={};aides=[];cardUse={};hand=[];cmd=0;eff={};posts={com:-1,mil:-1,est:-1,dip:-1};stats={won:0,lost:0,taken:0};
   hq={tech:{inf:0,cav:0,ati:0,art:0},doc:{},tax:0};pact={};ally={};trib={};angry={};betray=0;moved=new Set} // segundo jogador começa do zero
 function startAs(f){me=f;setGoal();gold[me]+=6;troops[me]+=3;hand=[sigCard(f)];drawCards(2);cmd=cmdMax()} // começa com a carta do seu líder // pequena vantagem na capital de quem joga
 function odds(a,b,n){ // chance de vencer e tropas que sobram, pelos mesmos dados do combate automático
-  let w=0,left=0;const A=n*(1+trait(a,'atk')),Dd=troops[b]*(1+defOf(b));
+  let w=0,left=0;const A=n*(1+trait(a,'atk'))*(fmOn(owner[a])?1.15:1),Dd=troops[b]*(1+defOf(b));
   for(let k=0;k<300;k++){const pa=A*roll(),pd=Dd*roll()+1;if(pa>pd){w++;left+=Math.max(1,Math.round(n*(1-.7*pd/pa)))}}return[w/300,w?Math.round(left/w):0]}
-const danger=i=>owner[i]==me&&adj[i].some(j=>owner[j]!=me&&!(pact[owner[j]]>turn)&&troops[j]-1>troops[i]*(1+defOf(i))*1.2+1); // vizinho capaz de tomar o território
+const danger=i=>owner[i]==me&&!safeT(i)&&adj[i].some(j=>owner[j]!=me&&!(pact[owner[j]]>turn)&&troops[j]-1>troops[i]*(1+defOf(i))*1.2+1); // vizinho capaz de tomar o território
 function check(){const n=owner.filter(o=>o==me).length;
   if(n==N){over='O Brasil é seu!';victory=true}else if(goal&&goal.every(i=>owner[i]==me)){over='Objetivo cumprido!';
     victory=true}else if(!n)over='Seu domínio caiu.'}
@@ -231,13 +263,16 @@ function upkeep(){ /* começo do turno de quem joga: cargos, reforços, cartas, 
   [...help].slice(0,3).forEach(i=>troops[i]++);if(help.size)note(`Reforço aliado: +1 tropa em ${Math.min(3,help.size)} estado(s)`);
   {const own=owner.map((o,i)=>o==me&&i!=me?i:-1).filter(i=>i>=0);for(const k in loy)if(owner[k]!=me)delete loy[k];
     /* lealdade: cargo e paz sobem; perigo e derrotas descem */
-    for(const i of own){loy[i]=Math.max(0,Math.min(100,loyOf(i)+1+(Object.values(posts).includes(i)?2:0)-(danger(i)?4:0)-(lastLoss>=turn-1?5:0)));
+    for(const i of own){loy[i]=Math.max(0,Math.min(100,loyOf(i)+1+(Object.values(posts).includes(i)?2:0)+[2,0,-3][polOf('imp')]-(polOf('mil')==1?1:0)-(danger(i)?4:0)-(lastLoss>=turn-1?5:0)));
       if(loy[i]<20&&Math.random()<.35){owner[i]=i;troops[i]=Math.max(3,Math.ceil(troops[i]*.6));fort[i]=0;
         delete loy[i];note(`${S[i][4]} se rebela: ${S[i][1]} declara independência!`);onStory('revolt',i)}}
+    if(polOf('mil')==1)own.concat(me).filter(i=>owner[i]==me&&adj[i].some(j=>owner[j]!=me)).sort((p,q)=>troops[p]-troops[q]).slice(0,3).forEach(i=>troops[i]++);
+    if(hq.pris)hq.pris=hq.pris.filter(q=>owner.includes(q.f)&&(turn-q.t<6||(note(`${S[q.f][4]} foge da prisão e volta para as suas tropas`),false)));
     if(aideOn('rec')){const b=own.concat(me).filter(i=>owner[i]==me).sort((p,q)=>danger(q)-danger(p))[0];
       if(b!=null)troops[b]+=2}if(aideOn('card'))drawCards(1);
     if(gold[me]+income(me)<0&&aides.length){note(`${aides.pop()} deixa o estado-maior: falta ouro para o soldo`)}}
-  {const g=income(me);gold[me]+=g;onNote(`${duo?S[me][4]+': ':''}Turno ${turn+1}: +${g} ouro`);onIncome(g)}moved.clear()}
+  {const g=income(me)*(eff.moeda==turn?2:1);gold[me]+=g;onNote(`${duo?S[me][4]+': ':''}Turno ${turn+1}: +${g} ouro`);onIncome(g)}moved.clear()}
+const frontUse=()=>eff.dupla==turn?(eff.dupla=0,note('Duas frentes: o exército segue livre, tome o segundo lugar'),true):false,freeArmy=(from,to)=>{moved.delete(from);moved.delete(to);marching=false;sel=to;check()};
 function act(to){ // marcha de sel para to
   const n=+(document.getElementById('n')?.value||troops[sel]-1),from=sel;
   if(owner[to]!=me&&pact[owner[to]]>turn){const vf=owner[to];pact={};ally={};betray=turn+5;note('Traição! Pactos rompidos, vizinhos enfurecidos');
@@ -245,6 +280,6 @@ function act(to){ // marcha de sel para to
   if(owner[to]==me){troops[from]-=n;troops[to]+=n;onMarch(from,to)}
   else if(tactical&&CFG.tac<2){marching=false;return tactical(from,to,n)}
   else{const was=owner[to],won=fight(from,to,n);
-    say(won?`Você conquistou ${S[to][1]} de ${S[was][4]}`:`Derrota em ${S[to][1]}`);onFight(me,was,to,won)}
+    say(won?`Você conquistou ${S[to][1]} de ${S[was][4]}`:`Derrota em ${S[to][1]}`);onFight(me,was,to,won);if(won&&frontUse())return freeArmy(from,to)}
   moved.add(from).add(to);marching=false;sel=to;check()}
 

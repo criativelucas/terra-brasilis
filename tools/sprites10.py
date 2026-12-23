@@ -1,6 +1,6 @@
 # Folha gerada com 10 poses (2 linhas de 5, fundo magenta) -> folha de animação do jogo, com 15 quadros.
 # Poses esperadas: parado, respirando, andar 1-4, preparo do golpe, golpe, ferido, caído.
-# Uso: python3 tools/sprites10.py folha.jpg <tipo>    (tipo: inf cav ati can jag lan ld)
+# Uso: python3 tools/sprites10.py folha.jpg <tipo>    (tipo: inf cav ati art can jag lan ld)
 # Saída: assets/units/<tipo>.png (quadros de 78x72, pés na linha 70) e a entrada do tipo em assets/sprites.json.
 # O azul do uniforme continua azul: o jogo troca esse tom pela cor de cada facção. Precisa de Pillow.
 import sys, json
@@ -47,9 +47,17 @@ def cells(im, m):
     return out
 
 
-def meas(al):
+# pixels da folha para cada pixel do jogo: medido pela largura do rosto, para toda tropa ter a cabeça do mesmo tamanho
+ESC = {'inf': .188, 'ati': .17, 'can': .166, 'ld': .184, 'cav': .218, 'lan': .218, 'art': .215, 'jag': .218}
+
+
+def meas(al, kind=''):
     """centro do tronco (parte de cima da figura) e pé de trás (canto esquerdo embaixo)"""
     p = al.load(); w, h = al.size
+    if kind in ('art', 'jag'):  # canhão e canoa: quem fica parado é a roda ou o casco
+        a, b = (.86, 1) if kind == 'art' else (.7, .9)
+        lo = [x for y in range(int(h * a), int(h * b)) for x in range(w) if p[x, y]]
+        return (max(lo) - 24 if kind == 'art' else (min(lo) + max(lo)) / 2), min(lo)
     top = [x for y in range(0, int(h * .65)) for x in range(w) if p[x, y]]
     bot = [x for y in range(int(h * .85), h) for x in range(w) if p[x, y]]
     return (sum(top) / len(top) if top else w / 2), (min(bot) if bot else 0)
@@ -59,16 +67,15 @@ def build(src, kind):
     im = Image.open(src).convert('RGB'); m = mask_of(im); bx = cells(im, m)
     assert len(bx) == 10, len(bx)
     raw = [(im.crop(b), m.crop(b)) for b in bx]
-    ih = raw[0][1].size[1]; iw = raw[0][1].size[0]
-    s = min(60 / ih, 74 / iw)  # a mesma escala nas dez poses, pela pose parada
+    s = ESC[kind]
     frs = []; idle_back = None
     for i, (rgb, al) in enumerate(raw):
         w, h = rgb.size; nw, nh = max(1, round(w * s)), max(1, round(h * s))
         r2 = rgb.resize((nw, nh), Image.BOX); a2 = al.resize((nw, nh), Image.BOX).point(lambda v: 255 if v > 128 else 0)
-        cx, back = meas(a2)
+        cx, back = meas(a2, kind)
         if i == 0: dx = round(FW / 2 - cx); idle_back = back + dx
-        elif i == 7: dx = round(idle_back - back)          # golpe: o pé de trás fica onde estava, o corpo avança
-        elif i == 9: dx = round((FW - nw) / 2)               # caído: centrado
+        elif i == 7 and kind not in ('art', 'jag'): dx = round(idle_back - back)          # golpe: o pé de trás fica onde estava, o corpo avança
+        elif i == 9: dx = round((FW - nw) / 2)              # caído: centrado
         else: dx = round(FW / 2 - cx)
         fr = Image.new('RGBA', (FW, FH), (0, 0, 0, 0)); p = r2.convert('RGBA'); p.putalpha(a2)
         fr.alpha_composite(p, (dx, BASE - nh)); frs.append(fr)
@@ -77,9 +84,15 @@ def build(src, kind):
     q = strip.quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
     P = []
     for i, f in enumerate(frs):
-        c = q.crop((i * FW, 0, (i + 1) * FW, FH)).convert('RGBA'); c.putalpha(f.getchannel('A')); P.append(defringe(c))
+        c = q.crop((i * FW, 0, (i + 1) * FW, FH)).convert('RGBA'); c.putalpha(f.getchannel('A')); c = defringe(c); px = c.load()
+        for y in range(FH):  # sobra de magenta presa entre raios da roda, rédeas e dedos
+            for x in range(FW):
+                r, g, b, a = px[x, y]
+                if a and min(r, b) - g > 26 and abs(r - b) < 70: px[x, y] = (58, 36, 30, 255)
+        P.append(c)
     I0, I1, W1, W2, W3, W4, WU, ST, HU, FA = P
-    mid = shift(HU, 0, 2) if kind in ('cav', 'lan', 'can') else tilt(HU, 35, .95)  # canoa e cavalo não giram: afundam e caem
+    if kind == 'jag': I0 = shift(I1, 0, 1)  # parado: sempre ajoelhado, só sobe e desce com a água
+    mid = shift(HU, 0, 2) if kind in ('cav', 'lan', 'jag', 'art') else tilt(HU, 35, .95)  # canoa e cavalo não giram: afundam e caem
     seq = [I0, I1, W1, W2, W3, W4, WU, ST, shift(ST, 2, 0), HU, shift(HU, -2, 0), HU, mid, FA, FA]
     st = Image.new('RGBA', (FW * len(seq), FH), (0, 0, 0, 0))
     for i, f in enumerate(seq): st.alpha_composite(f, (i * FW, 0))

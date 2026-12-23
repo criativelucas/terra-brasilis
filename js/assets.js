@@ -1,5 +1,6 @@
 // folhas de sprite opcionais: se existir assets/sprites.json, troca retratos e unidades pela arte dele (formato no README)
-const HEROP={},heroOf=i=>S[i]&&(HEROP[S[i][4]]||HEROP[S[i][0]])||null; // meio-corpo do líder em pixel art (assets/hero), a arte grande dos menus
+const HEROP={},heroOf=i=>S[i]&&(HEROP[S[i][4]]||HEROP[S[i][0]])||null; // meio-corpo do líder em pixel art (assets/hero)
+const leadOf=i=>heroOf(i)?.replace('/hero/','/lead/').replace('.png','.webp')||null; // o mesmo recorte em tamanho grande, para as telas cheias
 fetch('assets/sprites.json').then(r=>r.ok?r.json():null).then(m=>{if(!m)return;Object.entries(m.portraits||{}).forEach(([k,src])=>HEROP[k]=src.replace('assets/faces/','assets/hero/'));
   const load=src=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src});
   return Promise.all([
@@ -11,6 +12,6 @@ fetch('assets/sprites.json').then(r=>r.ok?r.json():null).then(m=>{if(!m)return;O
       g.fillStyle='rgba(255,255,255,.18)';g.fillRect(0,0,W,H/24);g.drawImage(im,0,0);
       CUSTOM.face=CUSTOM.face||new Set;CUSTOM.face.add(i);face[i]=FACE.blink[i]=FACE.smile[i]=FACE.angry[i]=c.toDataURL()}),
     ...Object.entries(m.units||{}).map(async([t,o])=>{const im=await load(o.src||o);if(im)CUSTOM.units[t]={im,frames:o.frames||2,tags:o.tags,dur:o.dur}})
-  ]).then(()=>{SPR.clear();ICON.clear();if(HQ)renderHQ();ui()})}).catch(()=>{});
+  ]).then(()=>{SPR.clear();ICON.clear();if(HQ)renderHQ();if(picking()){delete $('card').dataset.k;showSetup()}ui()})}).catch(()=>{});
 
 setTimeout(()=>BGL.forEach(bgImg),3000); // cenários de combate carregam enquanto se joga no mapa

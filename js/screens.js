@@ -45,7 +45,7 @@ function drawMenu(focus){
   $('menuBox').querySelector(`[data-c="${focus||'close'}"]:not(.xclose)`)?.focus()}
 function menu(open){confirmNew=false;if(open&&$('menu').hidden)sfx.page();$('menu').hidden=!open;if(open)drawMenu()}
 $('menuBtn').addEventListener('click',()=>menu(true));
-document.addEventListener('keydown',e=>{if(e.key!='Escape')return;if($('menu').hidden&&!$('screen').hidden){$('card').querySelector('.xclose')?.click();return} /* janela aberta: Esc fecha, se ela tem X */if(marching&&$('menu').hidden&&$('screen').hidden){marching=false;return ui()}menu($('menu').hidden)});
+document.addEventListener('keydown',e=>{if(e.key!='Escape')return;if($('menu').hidden&&!$('screen').hidden){$('card').querySelector('.xclose')?.click();return} /* janela aberta: Esc fecha, se ela tem X */if(HQ&&$('menu').hidden)return HQ.room?leaveRoom():closeHQ(); /* quartel: sala, palácio, mapa */if(marching&&$('menu').hidden&&$('screen').hidden){marching=false;return ui()}menu($('menu').hidden)});
 $('menu').addEventListener('click',e=>{if(e.target.id=='menu')return menu(false);
   const k=e.target.closest('button')?.dataset.c;if(!k)return;sfx.sel();
   if(k=='close')return menu(false);
@@ -63,7 +63,7 @@ $('menu').addEventListener('input',e=>{if(e.target.id=='mus'){CFG.mus=+e.target.
 
 // ---------- salvar ----------
 const SAVE='tb-save'+(TKEY=='brasil'?'':'-'+TKEY),saveOf=k=>{try{return JSON.parse(localStorage.getItem('tb-save'+(k=='brasil'?'':'-'+k)))}catch{return null}};
-const snap=()=>({loy,aides,cardUse,lastRival,hist,price,priceOld,perk,tld,hand,cmd,posts,boost,scn,owner,troops,gold,me,turn,logs,fort,stats,hq,xp,port,pact,ally,trib,angry,betray,moved:[...moved],duo,daily});
+const snap=()=>({loy,aides,cardUse,lastRival,hist,price,priceOld,perk,tld,hand,eff,cmd,posts,boost,scn,owner,troops,gold,me,turn,logs,fort,stats,hq,xp,port,pact,ally,trib,angry,betray,moved:[...moved],duo,daily});
 function save(){if(me<0||B||raids.length)return;try{over?localStorage.removeItem(SAVE):localStorage.setItem(SAVE,JSON.stringify(snap()))}catch{}}
 // salvamentos com nome: 3 espaços por modo de jogo, além do salvamento automático
 const mapThumb=()=>{if(B||HQ)return null;const[c,g]=mk(176,132);g.drawImage(cv,0,0,cv.width,cv.height,0,0,176,132);
@@ -127,7 +127,7 @@ const bookTabs=()=>''; // os marcadores do diário ficam na lateral do livro (di
 function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));undoS=[];summ=null;if(!d||d.owner.length!=N)return false;
   reset(d.scn||0);({owner,troops,gold,me,turn,logs,fort,stats}=d);duo=d.duo||null;daily=d.daily||null;
     loy=d.loy||{};aides=d.aides||[];cardUse=d.cardUse||{};lastRival=d.lastRival??-9;Math.random=RND0;setGoal();
-    moved=new Set(d.moved);sel=me;if(d.hq)hq=d.hq;hq.tech.art??=0;if(d.xp)xp=d.xp;if(d.hand){hand=d.hand;
+    moved=new Set(d.moved);sel=me;if(d.hq)hq=d.hq;hq.tech.art??=0;if(d.xp)xp=d.xp;eff=d.eff||{};if(d.hand){hand=d.hand;
     cmd=d.cmd;posts=d.posts;boost=d.boost}council=null;if(d.port)port=d.port;pact=d.pact||{};ally=d.ally||{};
     trib=d.trib||{};angry=d.angry||{};betray=d.betray||0;perk=d.perk||{};tld=d.tld||[];hist=d.hist||[];if(d.price){price=d.price;
     priceOld=d.priceOld||{...price}}linkPorts();return true}catch{return false}}
@@ -158,7 +158,7 @@ function dipHTML(f,where){ // cartão de diplomacia com um líder rival; where='
     (pact[f]>turn?'<p><i>Atacar agora é traição: rompe todos os pactos e enfurece os vizinhos.</i></p>':'')}
 const traitTxt=i=>({atk:`+${S[i][6]*100}% ataque`,def:`+${S[i][6]*100}% defesa`,gold:`+${S[i][6]} ouro por turno`,rec:'recrutamento pela metade'})[S[i][5]];
 const scr=h=>{setTimeout(bmkPos,0); /* marcadores só acompanham o diário */if(!h&&resQ&&!B&&!over){const r=resQ;resQ=null;return showBRes(r)} /* resultado de batalha que esperava a vez */if(h&&$('screen').hidden)sfx.page();
-  $('screen').hidden=!h;$('screen').classList.remove('title');$('card').className='';if(h){$('card').innerHTML=h;
+  $('screen').hidden=!h;$('screen').classList.remove('title','pickv');if(picking()){document.body.classList.remove('picking');delete $('card').dataset.k;mapFit()}$('card').className='';if(h){$('card').innerHTML=h;
   $('card').scrollTop=0;
   const xt=$('card').querySelector('[data-x],[data-s=close],[data-s=title]'); /* janela que dá para fechar ganha o X vermelho; Esc faz o mesmo */
   if(xt)$('card').insertAdjacentHTML('afterbegin',`<button class="xclose" data-s="${xt.dataset.s}" aria-label="Fechar (Esc)" data-help="Fechar (Esc)">${I('close')}</button>`);
@@ -188,29 +188,27 @@ function showCamps(){ // cada campanha abre num mapa próprio, só da região da
 $('armyBtn').addEventListener('click',()=>{if(me>=0&&!B&&!HQ)showArmy()});
 $('councilBtn').addEventListener('click',()=>{if(me>=0&&!B&&!HQ&&!over)showCouncil()});
 addEventListener('hashchange',()=>location.reload()); // trocar de teatro recarrega o jogo com o mapa novo
-function showSetup(){const SC=SCN[scnI],pl=(SC.play?Object.keys(SC.play).map(Number):S.map((_,j)=>j)).filter(j=>!(duoPick==2&&j==duoP1));
-  if(!pl.includes(pickI))pickI=pl[0];
-  reset(scnI);sel=pickI;const i=pickI,s=S[i],reg=REG.find(r=>r[1].includes(i)),own=owner.filter(o=>o==i).length;
-  scr(`<h2>${duoPick?`Jogador ${duoPick}: escolha seu líder`:TKEY=='brasil'?'Escolha seu líder':TH.nome}</h2><p class="c">${SC.d}</p>
-    <div class="pick"><div class="pgrid" role="listbox" aria-label="Líderes">${pl.map(j=>`<button data-s="pick-${j}" class="${j==i?'on':''}" role="option" aria-selected="${j==i}" style="--rc:${RCOL[REG.findIndex(r=>r[1].includes(j))]||'#8d8576'}" data-help="${esc(S[j][4]+' · '+S[j][1]+' · começo '+DIFN[difOf(j)].toLowerCase())}">${img(j,S[j][4])}<span>${S[j][0]}</span><i class="dif">${[1,2,3].map(q=>`<u class="${q<=difOf(j)?'on':''}"></u>`).join('')}</i></button>`).join('')}</div>
-    <figure class="pfig"><img class="pmap" src="${regionMap(i)}" alt="Mapa com ${s[1]} em destaque">${heroOf(i)?`<img src="${heroOf(i)}" alt="${s[4]}" onerror="this.src='${face[i]}'">`:`<img class="fb" src="${face[i]}" alt="${s[4]}">`}<figcaption><b>${s[4]}</b><span>${s[1]}</span></figcaption></figure>
-    <div class="pinfo"><div class="phead"><img class="hero" src="${face[i]}" alt="${s[4]}"><div><h3>${s[4]}</h3><p>${s[1]}${reg?' · '+reg[0]:''}${own>1?` · começa com ${own} ${TW}`:''}</p><button data-s="enc-${i}" class="mini">Ficha histórica</button></div><img class="rmap" src="${regionMap(i)}" alt="Mapa com ${s[1]} em destaque"></div>
-      <div class="pgoal"><b>Objetivo</b><p>${goalTxt(scnI,i)}</p></div>
-      <dl class="kv"><dt>${s[7]}</dt><dd>${traitTxt(i)}</dd><dt>Começo</dt><dd>${DIFN[difOf(i)]} · ${adj[i].length} vizinho${adj[i].length>1?'s':''}</dd><dt>Carta inicial</dt><dd>${CARDS[sigCard(i)][0]}</dd><dt>Terreno</dt><dd>${BIO[BOF[i]].nome}${resOf(i)?' · Recurso: '+RESN[resOf(i)][0]:''}</dd></dl>
-      <details class="pmore"><summary>Fronteiras e região</summary><p>Fronteiras: ${adj[i].map(j=>S[j][0]).join(', ')}${reg?`<br>Região completa rende +${reg[2]} ouro por turno`:''}</p></details>
-      <div class="pcfg">${SCN.length>1?`<div class="opt"><span>Cenário</span><button data-s="scn" class="cyc">${SC.n} (${SC.y})<i aria-hidden="true">›</i></button></div>`:''}
-      <div class="opt"><span>Dificuldade</span><button data-s="diff" class="cyc">${OPT.diff[1][CFG.diff]}<i aria-hidden="true">›</i></button></div></div>
-      <div class="row pfoot"><button data-s="go" class="end">${duoPick==1?'Escolher o Jogador 2':'Iniciar'}</button><button data-s="rand">Sortear</button><button data-s="title" class="sec">Voltar</button></div></div></div>`);
-  $('card').classList.add('wide');$('card').querySelector('.pgrid .on')?.scrollIntoView({block:'nearest'});
-    ui()}
-const RMAP={};
-function regionMap(i){const k=TKEY+i+'-'+scnI;if(RMAP[k])return RMAP[k]; /* mapa plano: o líder em destaque, vizinhos em tom claro */
-  const[c,g]=mk(W,H),im=g.createImageData(W,H),d=im.data,own=new Set(owner.map((o,j)=>o==i?j:-1).filter(j=>j>=0)),nb=new Set([...own].flatMap(j=>adj[j]));
-  const mine=hsl2rgb(hue(i)/360,.72,.5),edge=hsl2rgb(hue(i)/360,.8,.28);
-  for(let q=0;q<W*H;q++){const v=cell[q];let col=v<0?(v==-2?[118,108,88]:[38,66,104]):own.has(v)?mine:nb.has(v)?[214,198,160]:[168,156,130];
-    if(v>=0&&own.has(v)&&[q-1,q+1,q-W,q+W].some(z=>!own.has(cell[z])))col=edge;
-    d[q*4]=col[0];d[q*4+1]=col[1];d[q*4+2]=col[2];d[q*4+3]=255}
-  g.putImageData(im,0,0);return RMAP[k]=c.toDataURL()}
+/* escolha de nação: o mapa vivo ao fundo voa até a terra do líder, que entra recortado à direita; a fila de retratos fica embaixo */
+function showSetup(){const SC=SCN[scnI],pl=(SC.play?Object.keys(SC.play).map(Number):S.map((_,j)=>j)).filter(j=>!(duoPick==2&&j==duoP1)),key=[scnI,duoPick,CFG.lang,CFG.diff].join();
+  if(!pl.includes(pickI))pickI=pl[0];const i=pickI,s=S[i],c=$('card');sel=-1;
+  if(!picking()||c.dataset.k!=key){reset(scnI);sel=-1;
+    scr(`<div class="ns"><i class="ns-sh"></i><div class="ns-fig"></div>
+      <div class="ns-rib"><h2>${duoPick?`Jogador ${duoPick}: escolha seu líder`:TKEY=='brasil'?'Escolha seu líder':TH.nome}</h2><p>${SC.d}</p></div>
+      <div class="ns-opt">${SCN.length>1?`<button data-s="scn" data-help="Troca o cenário de início"><small>Cenário</small><b>${SC.n} · ${SC.y}</b></button>`:''}<button data-s="diff" data-help="Troca a dificuldade"><small>Dificuldade</small><b>${OPT.diff[1][CFG.diff]}</b></button></div>
+      <div class="ns-info"></div>
+      <div class="ns-strip"><button data-s="prev" class="ar" aria-label="Líder anterior">${I('back')}</button><div class="ns-row" role="listbox" aria-label="Líderes">${pl.map(j=>`<button data-s="pick-${j}" role="option" style="--fc:${css(fcol(j))}" data-help="${esc(S[j][4]+' · '+S[j][1])}" aria-label="${esc(S[j][4]+', '+S[j][1])}"><i>${img(j,S[j][4])}</i><span>${S[j][0]}</span></button>`).join('')}</div><button data-s="next" class="ar" aria-label="Próximo líder">${I('fwd')}</button></div>
+      <div class="ns-bar"><button data-s="title">${I('back')}Voltar</button><button data-s="rand">${I('star')}Sortear</button><p>Setas trocam de líder. Clique também vale no mapa. Enter confirma.</p><button data-s="go" class="end">${duoPick==1?'Escolher o Jogador 2':'Iniciar'}${I('play')}</button></div></div>`);
+    $('screen').classList.add('pickv');document.body.classList.add('picking');c.dataset.k=key;mapFit()}
+  const own=owner.map((o,j)=>o==i?j:-1).filter(j=>j>=0),reg=REG.find(r=>r[1].includes(i)),sc_=sigCard(i),q=k=>c.querySelector(k),df=difOf(i);
+  q('.ns').style.setProperty('--fc',css(fcol(i)));q('.ns').style.setProperty('--fd',css(fcol(i),.42));
+  q('.ns-fig').innerHTML=`<i class="bn"></i><img src="${leadOf(i)||face[i]}" alt="${esc(s[4])}">`;
+  q('.ns-info').innerHTML=`<div class="nm"><img src="${crest(i)}" alt=""><div><b>${s[4]}</b><p>${s[1]}${reg?' · '+reg[0]:''}</p></div></div>
+    <dl><div><dt>${s[7]}</dt><dd>${traitTxt(i)}</dd></div><div><dt>Objetivo</dt><dd>${goalTxt(scnI,i)}</dd></div>
+      <div><dt>Começo</dt><dd><span class="df">${'★'.repeat(df)}${'☆'.repeat(3-df)}</span> ${DIFN[df]} · ${adj[i].length} vizinho${adj[i].length>1?'s':''}</dd></div><div><dt>Terra</dt><dd>${BIO[BOF[i]].nome}${resOf(i)?' · '+RESN[resOf(i)][0]:''}</dd></div></dl>
+    <figure data-help="${esc(CARDS[sc_][4])}"><img src="${cardArt(sc_)}" alt=""><figcaption><small>Carta inicial</small>${CARDS[sc_][0]}</figcaption></figure><button data-s="enc-${i}">${I('scroll')}Ficha histórica</button>`;
+  c.querySelectorAll('.ns-row button').forEach(b=>{const on=b.dataset.s=='pick-'+i;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);if(on){const r=b.parentNode;r.scrollTo({left:b.offsetLeft+b.offsetWidth/2-r.clientWidth/2,behavior:r._ok?'smooth':'instant'});r._ok=1}});
+  mapShow(own.length?own:[i]);ui()}
+addEventListener('keydown',e=>{if(!picking()||$('screen').hidden)return;const k={ArrowLeft:'prev',ArrowRight:'next'}[e.key];if(k){e.preventDefault();$('card').querySelector(`[data-s=${k}]`)?.click()}});
 function showHelp(){scr(`<h2>Como jogar</h2>
   <p><b>Dominação do Brasil:</b> conquiste os 27 estados. <b>Campanhas históricas:</b> cada guerra tem mapa próprio e um objetivo para cada lado.</p>
   <p><b>Turno:</b> clique num ${TW1} seu, recrute com ouro, escolha quantas tropas enviar e marche para um vizinho. Cada ${TW1} marcha uma vez por turno.</p>
@@ -229,7 +227,7 @@ function showCampaign(){coach('camp','Cada medalha sobe de bronze a ouro; a gló
   REG.forEach(([n,st,b])=>{const k=st.filter(i=>owner[i]==me).length;M.push(['house',`Região ${n}`,k,st.length,`+${b} ouro/turno`,k>=st.length?3:k/st.length>=.5?2:k?1:0])});
   [['swords','Vitórias em batalha',stats.won,[3,10,25]],['star',`${TW[0].toUpperCase()+TW.slice(1)} conquistados`,stats.taken,[3,8,15]],['coin','Renda por turno',income(me),[10,20,35]]].forEach(([ic,t,v,T])=>{const lv=tier(v,T);M.push([ic,t,v,T[Math.min(2,lv)],lv>2?'nível máximo':`próximo: ${T[lv]}`,lv])});
   const glory=M.reduce((a,m)=>a+m[5],0),TN=['','bronze','prata','ouro'];
-  scr(`<div class="camp"><div class="cl">${heroOf(me)?`<img class="clh" src="${heroOf(me)}" alt="">`:`<img src="${face[me]}" alt="">`}<b>${S[me][4]}</b><small>${SCN[scn].n} · ${SCN[scn].y}</small>
+  scr(`<div class="camp"><div class="cl">${heroOf(me)?`<img class="clh" src="${leadOf(me)}" alt="">`:`<img src="${face[me]}" alt="">`}<b>${S[me][4]}</b><small>${SCN[scn].n} · ${SCN[scn].y}</small>
       <div class="glory" data-help="Glória: soma dos níveis das medalhas">★ ${glory}<span>glória</span></div><div class="glory st" data-help="Estrelas ganhas nas batalhas: vencer, perder pouco e vencer rápido">★ ${stats.stars||0}<span>estrelas em batalha</span></div><p class="hint">${goalTxt(scn,me)}</p>
       <p class="hint">Turno ${turn} · ${stats.won} vitórias · ${stats.lost} derrotas</p></div>
     <div class="cr"><h2>Campanha</h2><div class="crg"><div class="crm"><div class="medals">${M.map(([ic,t,v,mx,rw,lv])=>`<div class="medal t${lv}" data-help="${esc(`${t}: ${v}/${mx}${lv?` · ${TN[lv]}`:''}`)}"><div class="hx">${I(ic)}${lv?`<i>${'★'.repeat(lv)}</i>`:''}</div><b>${t}</b>${lv==3?'<i class="stamp"><b>✓</b>CUMPRIDO</i>':''}
@@ -246,7 +244,7 @@ function showEnd(){const win=victory;win?sfx.fanfare():sfx.lose();if(win){cele={
   mood[me]={m:'smile',until:Date.now()+6e4}}
   const dl=daily&&!daily.done?(()=>{const sc=dScore(),r=dSave(sc);daily.done=true;Math.random=RND0;return`<p class="c"><b>Desafio do dia:</b> ${sc} pontos${r?' · novo recorde!':''}</p>`})():'';
   scr(`<h2 class="big${win?'':' lost'}">${win?(goal&&!owner.every(o=>o==me)?'OBJETIVO CUMPRIDO':'BRASIL UNIFICADO'):'FIM DA CAMPANHA'}</h2>
-    <div class="endg"><div class="endl">${win?`<img class="ending" src="${endCard()}" alt="">`:`<div class="row c">${heroOf(me)?`<img class="bhero lost" src="${heroOf(me)}" alt="${esc(S[me][4])}">`:`<img class="hero" src="${face[me]}" alt="">`}</div>`}
+    <div class="endg"><div class="endl">${win?`<img class="ending" src="${endCard()}" alt="">`:`<div class="row c">${heroOf(me)?`<img class="bhero lost" src="${leadOf(me)}" alt="${esc(S[me][4])}">`:`<img class="hero" src="${face[me]}" alt="">`}</div>`}
       <p class="c endh">${win?(goal&&!owner.every(o=>o==me)?`${S[me][4]} vence a ${SCN[scn].n}.`:`${S[me][4]} reúne ${TKEY=='brasil'?'as 27 províncias':'todos os '+TW} sob uma só bandeira.`):`O domínio de ${S[me][4]} caiu.`}</p>
       ${win?`<p class="c endtxt">${endText()}</p>`:''}<p class="c hint">${turn} turnos · ${stats.won} vitórias · ${stats.lost} derrotas · ${stats.taken} ${TW} tomados · ★ ${stats.stars||0}</p>${dl}</div>
     <div class="endr2">${endStats()}<h3>Como o mapa mudou</h3>${histHTML()}</div></div>
@@ -256,19 +254,22 @@ function showEnd(){const win=victory;win?sfx.fanfare():sfx.lose();if(win){cele={
 const EVBG={'Contrabando de armas':'costa','Missa na matriz':'cidade','Revolta local':'cidade','Febre amarela':'cidade','Engenheiros militares':'cidade','Mascate na estrada':'cidade'}; // cena pintada de cada acontecimento; o resto usa o bioma do estado
 const sceneOf=i=>{const b=typeof BOF!='undefined'&&BOF[i];return b?b+(hash(i,turn)%2?'2':''):'cidade'};
 /* faixa de cena: a pintura do lugar com o líder em pé (meio-corpo), à direita ou à esquerda */
-const evBanner=(bg,who,side='r')=>`<div class="evb ${side}" style="background-image:url(assets/bg/${bg}.png)">${who!=null&&heroOf(who)?`<span class="evp" style="background-image:url(${heroOf(who)})" role="img" aria-label="${esc(S[who][4])}"></span>`:''}</div>`;
+const evBanner=(bg,who,side='r')=>`<div class="evb ${side}" style="background-image:url(assets/bg/${bg}.png)">${who!=null&&heroOf(who)?`<span class="evp" style="background-image:url(${leadOf(who)})" role="img" aria-label="${esc(S[who][4])}"></span>`:''}</div>`;
 function showEvent(){ // escolha de início de turno: [título, texto, [[opção, custo em ouro, efeito]]]
   const own=owner.map((o,i)=>o==me?i:-1).filter(i=>i>=0),st=own[Math.random()*own.length|0],n=S[st][1],no=()=>{};
   const E=[['Safra de café',`Colheita farta em ${n}.`,[['Vender a safra (+6 ouro)',0,()=>gold[me]+=6],['Alimentar as tropas (+3 tropas)',0,()=>troops[st]+=3]]],
     ['Voluntários da pátria',`Homens de ${n} querem se alistar.`,[['Aceitar (+4 tropas)',0,()=>troops[st]+=4],['Cobrar dispensa (+5 ouro)',0,()=>gold[me]+=5]]],
     ['Revolta local',`Motim nas ruas de ${n}.`,[['Negociar (−4 ouro)',4,no],['Reprimir (−2 tropas)',0,()=>troops[st]=Math.max(1,troops[st]-2)]]],
     ['Febre amarela',`Um surto atinge os quartéis de ${n}.`,[['Quarentena (−3 ouro)',3,no],['Seguir marcha (perde um terço das tropas)',0,()=>troops[st]=Math.max(1,Math.round(troops[st]*.67))]]],
-    ['Engenheiros militares',`Oferecem erguer um forte em ${n}.`,[['Construir (−3 ouro, +20% defesa)',3,()=>fort[st]=Math.min(2,fort[st]+1)],['Recusar',0,no]]],
+    ['Engenheiros militares',`Oferecem erguer um forte em ${n}.`,[['Construir (−3 ouro, +20% defesa)',3,()=>fort[st]=Math.min(2,fort[st]+1)],['Guardar o projeto (−2 ouro, carta Praça-forte)',2,()=>giveCard('fortal','Engenheiros militares')],['Recusar',0,no]]],
     ['Contrabando de armas',`Um navio sem bandeira ancora perto de ${n}.`,[['Comprar (−5 ouro, +5 tropas)',5,()=>troops[st]+=5],['Denunciar (+2 ouro)',0,()=>gold[me]+=2],['Só a pólvora (−3 ouro, carta Pólvora de Ipanema)',3,()=>giveCard('polvora','Contrabando de armas')]]],
     ['Mascate na estrada',`Um mascate abre o baú de mercadorias em ${n}.`,[['Carta rara (−7 ouro)',7,()=>giveCard(pickR('r'),'Mascate')],['Carta comum (−3 ouro)',3,()=>giveCard(pickR('c'),'Mascate')],['Seguir viagem',0,no]]],
     ['Missa na matriz',`O vigário de ${n} reza pelos soldados.`,[['Pedir a bênção (carta Missa campal)',0,()=>giveCard('missa','Missa na matriz')],['Recolher o dízimo (+3 ouro)',0,()=>gold[me]+=3]]],
-    ['Mapa dos sertões',`Um sertanista de ${n} conhece caminhos que ninguém mais conhece.`,[['Contratar a bandeira (−8 ouro, carta Bandeirantes)',8,()=>giveCard('bandeira','Mapa dos sertões')],['Vender o mapa (+4 ouro)',0,()=>gold[me]+=4]]]];
-  EVT=E[Math.random()*E.length|0];sel=st;const EIC={'Safra de café':'r_caf','Voluntários da pátria':'swords','Revolta local':'warn','Febre amarela':'warn','Engenheiros militares':'shield','Contrabando de armas':'anchor','Mascate na estrada':'coin','Missa na matriz':'star','Mapa dos sertões':'flag'};
+    ['Mapa dos sertões',`Um sertanista de ${n} conhece caminhos que ninguém mais conhece.`,[['Contratar a bandeira (−8 ouro, carta Bandeirantes)',8,()=>giveCard('bandeira','Mapa dos sertões')],['Vender o mapa (+4 ouro)',0,()=>gold[me]+=4]]],
+    ['Batedores da fronteira',`Batedores voltam a ${n} com as estradas do inimigo de cor.`,[['Traçar o ataque (carta Duas frentes)',0,()=>giveCard('dupla','Batedores da fronteira')],['Vender as notícias (+4 ouro)',0,()=>gold[me]+=4]]],
+    ['Companhia estrangeira',`Soldados sem pátria acampam perto de ${n} e pedem contrato.`,[['Assinar (−4 ouro, carta Mercenários)',4,()=>giveCard('mercen','Companhia estrangeira')],['Mandar embora',0,no]]],
+    ['Mestre de armas',`Um veterano de ${n} quer ensinar a tropa a lutar em linha.`,[['Treinar a formação (−2 ouro, carta de formação)',2,()=>{const F=Object.keys(CARDS).filter(k=>suitOf(k)=='for'&&rarOf(k)!='l');giveCard(F[Math.random()*F.length|0],'Mestre de armas')}],['Pôr nas trincheiras (+2 tropas)',0,()=>troops[st]+=2]]]];
+  EVT=E[Math.random()*E.length|0];sel=st;const EIC={'Safra de café':'r_caf','Voluntários da pátria':'swords','Revolta local':'warn','Febre amarela':'warn','Engenheiros militares':'shield','Contrabando de armas':'anchor','Mascate na estrada':'coin','Missa na matriz':'star','Mapa dos sertões':'flag','Batedores da fronteira':'eye','Companhia estrangeira':'swords','Mestre de armas':'shield'};
     /* evento: medalhão do tema e opções com ganho e perda */
   const fx=t=>t.split(/,\s*/).map(q=>`<span class="${/[−-]|perde/.test(q)?'bad':'good'}">${q}</span>`).join('');
   scr(`<h2>${EVT[0]}</h2>${evBanner(EVBG[EVT[0]]||sceneOf(st),me)}<div class="evh"><span class="medal1">${I(EIC[EVT[0]]||'scroll')}</span><div><p>${EVT[1]}</p><small>${S[st][1]} · ${troops[st]} tropas · ouro em caixa ${gold[me]}</small></div></div><div class="evo">`+
@@ -297,7 +298,7 @@ const onScr=e=>{const k=e.target.closest('button')?.dataset.s;if(!k)return;sfx.s
   else if(k.startsWith('logf-'))showLog(0,k.slice(5));
   else if(k=='cards')showCards();
   else if(k=='achs')showAchs();
-  else if(k=='bconv'){if(lastRes&&!lastRes.conv){lastRes.conv=1;bCap=null;convince(lastRes.e)?(sfx.win(),seal('ALIADO',S[lastRes.e][4])):sfx.lose();
+  else if(k=='bconv'){if(lastRes&&!lastRes.conv){lastRes.conv=1;bCap=null;convince(lastRes.e)?(dropPris(lastRes.e),sfx.win(),seal('ALIADO',S[lastRes.e][4])):sfx.lose();
     showBRes(lastRes);ui()}}
   else if(k=='lang')setLang()
   else if(k=='dshare'){const sc=dScore(),st=dStars(sc),t=`Terra Brasilis · Desafio do dia ${daily.d}\n${'★'.repeat(st)}${'☆'.repeat(3-st)} ${sc} pontos\n${S[me][4]} · ${nOwn(me)} ${nOwn(me)==1?TW1:TW} · ${stats.won} vitórias\n${location.origin+location.pathname}`;
@@ -327,7 +328,7 @@ const onScr=e=>{const k=e.target.closest('button')?.dataset.s;if(!k)return;sfx.s
     if(ok&&b.dataset.k=='ally')storyAlly(+b.dataset.f);showDip(window.dipF);ui()}
   else if(k.startsWith('perk-')){const[,kk,id]=k.split('-'),p=lastRes.perks[+kk];(perk[p.st+'-'+p.j]=perk[p.st+'-'+p.j]||[]).push(id);
     note(`${p.n}: ${PERKS.find(q=>q[0]==id)[1]}`);lastRes.perks.splice(+kk,1);showBRes(lastRes)}
-  else if(k=='bfree'){if(bCap!=null&&gold[me]>=10){gold[me]-=10;pact[bCap]=Math.max(pact[bCap]||0,turn+4);
+  else if(k=='bfree'){if(bCap!=null&&gold[me]>=10){gold[me]-=10;pact[bCap]=Math.max(pact[bCap]||0,turn+4);dropPris(bCap);
     note(`${S[bCap][4]} libertado: pacto até o turno ${turn+4}`)}bCap=null;scr();ui()}
   else if(k.startsWith('sv-')){try{localStorage.setItem(SLOT(k.slice(3)),JSON.stringify({...snap(),nome:$('svname').value.trim()||`Turno ${turn}`,quando:Date.now(),thumb:mapThumb()}));
     note('Partida salva')}catch{note('Não foi possível salvar: armazenamento do navegador cheio ou bloqueado')}showSaves('close')}
@@ -338,25 +339,7 @@ const onScr=e=>{const k=e.target.closest('button')?.dataset.s;if(!k)return;sfx.s
   else if(k.startsWith('go-')){sel=+k.slice(3);marching=false;mapSee(sel,true,1.8);scr();ui()}
   else if(k=='saves')showSaves('title');
   else if(k=='tut'){tut=0;scr();ui()}
-  else if(k=='hq-dip'){const b=e.target.closest('button');dipAct(b.dataset.k,+b.dataset.f)?sfx.win():sfx.lose();
-    save();showRoom(HQ.room);ui()}
-  else if(k.startsWith('hq-')){const[,a,id]=k.split('-');
-    if(a=='map')return closeHQ();
-    if(a=='go'){if(id=='cam'){$('room').hidden=true;HQ.zoom=null;return showCampaign()}HQ.zoom={room:id,start:Date.now()-500,dir:1};
-      return showRoom(id)} // aba: troca de sala sem voltar
-    if(a=='ghelp'){HQ.ghelp=!HQ.ghelp;return showRoom('gen')}
-    if(a=='close'){$('room').hidden=true;const z=HQ.zoom={room:HQ.room,start:Date.now(),dir:-1};setTimeout(()=>{if(HQ&&HQ.zoom===z)HQ.zoom=null},340);
-      return ui()}
-    if(a=='doc'){gold[me]-=DOC.find(d=>d[0]==id)[3];hq.doc[id]=1;note('Doutrina adotada: '+DOC.find(d=>d[0]==id)[1])}
-    if(a=='tech'){if(!(id in hq.tech))return;gold[me]-=6+4*hq.tech[id];hq.tech[id]++;note(`${UT[id][0]} treinada: nível ${hq.tech[id]}`)}
-    if(a=='hon'){if(gold[me]<4||hq.hon?.[id]==turn)return;gold[me]-=4;(hq.hon=hq.hon||{})[id]=turn;loy[id]=Math.min(100,loyOf(+id)+15);
-      note(`${S[id][4]} é honrado diante da tropa: lealdade +15`)}
-    if(a=='aide'){if(!hireAide(AIDES[+id][0]))return}
-    if(a=='fire'){const n=AIDES[+id][0];aides=aides.filter(x=>x!=n);note(`${n} deixa o estado-maior`)}
-    if(a=='card'){const c=id=='r'?9:4;if(gold[me]<c||hq.cb?.[id]==turn)return;gold[me]-=c;(hq.cb=hq.cb||{})[id]=turn;
-      giveCard(pickR(id),'Mascate do quartel')}
-    if(a=='tax'){gold[me]+=Math.ceil(income(me)/2);hq.tax=turn;note(`Imposto de guerra: +${Math.ceil(income(me)/2)} ouro`)}
-    sfx.win();save();renderHQ();showRoom(HQ.room);ui()} // a cena reflete a compra: estandarte, soldado novo
+  else if(k.startsWith('hq-')){const[,a,id]=k.split('-');hqAct(a,id)}
   else if(k.startsWith('hev-')){const H=window.HEV,[nm,,c,fn]=H.ch[+k.slice(4)];gold[me]-=c;fn();note(`${H.title}: ${nm.toLowerCase()}`);
     sfx.win();scr();ui()}
   else if(k.startsWith('ev')){const[l,c,fn]=EVT[2][+k[2]];gold[me]-=c;fn();note(`${EVT[0]}: ${l.split(' (')[0].toLowerCase()}`);
@@ -388,10 +371,10 @@ function turnStart(){if(incPend&&!over){coinFly(incPend);incPend=0}if(duo&&duo.p
   evtDue=false;duoScreen()}} // começo do turno: moedas e, no jogo a dois, a vez de quem joga
 // ---------- jogo a dois no mesmo computador ----------
 let duoPick=0,duoP1=-1;
-function ctxSave(){duo.ctx[me]={loy,aides,cardUse,hand,cmd,posts,stats,hq,pact,ally,trib,angry,betray,moved:[...moved],sel,cdone:!!(council&&council.turn==turn&&council.done)}}
+function ctxSave(){duo.ctx[me]={loy,aides,cardUse,hand,eff,cmd,posts,stats,hq,pact,ally,trib,angry,betray,moved:[...moved],sel,cdone:!!(council&&council.turn==turn&&council.done)}}
 function ctxLoad(f){const c=duo.ctx[f];delete duo.ctx[f];me=f;({hand,cmd,posts,stats,hq,pact,ally,trib,angry,betray}=c);
-  loy=c.loy||{};aides=c.aides||[];cardUse=c.cardUse||{};moved=new Set(c.moved);sel=c.sel>=0&&owner[c.sel]==f?c.sel:owner.indexOf(f);
-  council=null;if(c.cdone){council=makeCouncil();council.done=true}undoS=[];marching=false;aim=null;setGoal();
+  loy=c.loy||{};aides=c.aides||[];cardUse=c.cardUse||{};eff=c.eff||{};moved=new Set(c.moved);sel=c.sel>=0&&owner[c.sel]==f?c.sel:owner.indexOf(f);
+  council=null;if(c.cdone){council=makeCouncil();council.done=true}undoS=[];marching=false;setGoal();
     regDone=new Set;regionCheck(true)}
 function duoPass(){duo.own0=owner.map(o=>o==duo.p[0]);ctxSave();ctxLoad(duo.p[1]);duo.ev=Math.random()<.35;
   ui();duoScreen()}
@@ -440,23 +423,23 @@ const starsH=(n,anim)=>`<div class="stars3${anim&&!CFG.calm?'':' quiet'}" role="
 let COL=null,tacOn=0;const colGot=()=>{if(!COL)try{COL=JSON.parse(localStorage.getItem('tb-cards')||'{}')}catch{COL={}}return COL};
 function colAdd(id){const g=colGot();if(g[id])return;g[id]=dayKey();try{localStorage.setItem('tb-cards',JSON.stringify(g))}catch{}}
 const pickR=r=>{const p=cardsOf(r);return p[Math.random()*p.length|0]};
-const cardHTML=(id,cls='')=>{const c=CARDS[id];return`<div class="card ${c[1]=='batalha'?'bat':'map'} r-${rarOf(id)} ${cls}"><span class="cc">${c[2]}</span><img src="${cardArt(id)}" alt=""><b>${cname(id)}</b>${cardLv(id)>1?`<i class="clv">${RN[cardLv(id)]}</i>`:''}<small>${c[4]}</small><i class="rar">${RARN[rarOf(id)]} · ${c[1]=='batalha'?'batalha':'mapa'}</i></div>`};
-function giveCard(id,why='',quiet){if(!CARDS[id]||me<0)return;coach('cards','Cartas vêm do líder, de acontecimentos, batalhas, conselho, regiões, rivais e do mascate do quartel. A coleção fica no livro, aba Cartas.');
-  if(hand.length>=8){const k=hand.findIndex(h=>rarOf(h)=='c');hand.splice(k>=0?k:0,1)}hand.push(id);colAdd(id);
+function giveCard(id,why='',quiet){if(!CARDS[id]||me<0)return;coach('cards','Cartas ficam no Gabinete do quartel-general, e só lá são usadas. Vêm do líder, de acontecimentos, batalhas, conselho, regiões, rivais e do mascate.');
+  if(hand.length>=HANDMAX+2){const k=hand.findIndex(h=>rarOf(h)=='c');hand.splice(k>=0?k:0,1)}hand.push(id);colAdd(id);
   note(`Nova carta: ${CARDS[id][0]}${why?' · '+why:''}`);if(!quiet&&!B){sealQ.push({card:id,why});if(!sealOn)sealNext()}}
-const EVCARD={missa:'Acontecimento: Missa na matriz',bandeira:'Acontecimento: Mapa dos sertões',polvora:'Acontecimento: Contrabando de armas; conselho (Arsenal real)'};
+const EVCARD={fortal:'Acontecimento: Engenheiros militares',dupla:'Acontecimento: Batedores da fronteira',mercen:'Acontecimento: Companhia estrangeira',missa:'Acontecimento: Missa na matriz',bandeira:'Acontecimento: Mapa dos sertões',polvora:'Acontecimento: Contrabando de armas; conselho (Arsenal real)'};
 function srcOf(id){const r=rarOf(id),L=[];
-  if(r=='c')L.push('Sorteio de cada turno','Mascate: acontecimento e Sala de Guerra do quartel','Espólio de batalhas e conquistas');
-  if(r=='r')L.push('Vitória com 2 estrelas','Mascate: acontecimento e Sala de Guerra do quartel','Conselho dos generais (Mapa dos sertões)','Rivais negociantes oferecem em troca de ouro');
-  if(r=='l')L.push('Às vezes, vitória com 3 estrelas');
+  if(r=='c')L.push('Sorteio de cada turno','Mascate: na estrada e no Gabinete do quartel','Espólio de batalhas e conquistas');
+  if(r=='r')L.push('Vitória com 2 estrelas','Mascate: na estrada e no Gabinete do quartel','Conselho dos generais (Mapa dos sertões)','Rivais negociantes oferecem em troca de ouro');
+  if(r=='l')L.push('Às vezes, vitória com 3 estrelas','Às vezes, no baú do mascate do Gabinete');
+  if(suitOf(id)=='for'&&r!='l')L.push('Acontecimento: Mestre de armas');
   const ld=Object.entries(SIGC).filter(([,v])=>v==id).map(([c])=>S[ix[c]]?.[4]||c);if(ld.length)L.push('Carta inicial de '+ld.join(', '));
   REGC.forEach((v,k)=>{if(v==id&&REG[k])L.push(`Região ${REG[k][0]} completa; líderes de lá começam com ela`)});
   Object.entries(TCARD).forEach(([t,v])=>{if(v==id)L.push('Acontecimento histórico: '+t)});if(EVCARD[id])L.push(EVCARD[id]);
     return L}
 function showCards(sel){const g=colGot(),ids=Object.keys(CARDS),cur=CARDS[sel]?sel:ids.find(k=>g[k])||ids[0],n=ids.filter(k=>g[k]).length,got=!!g[cur];
-  const mini=k=>`<button data-s="cardv-${k}" class="cmini r-${rarOf(k)}${g[k]?'':' lock'}${k==cur?' on':''}" data-help="${g[k]?esc(CARDS[k][0]):'Carta ainda não encontrada'}">${g[k]?`<img src="${cardArt(k)}" alt="">`:'<span>?</span>'}</button>`;
-  scr(`<h2>Cartas</h2>${bookTabs('cards')}<div class="pages"><div class="pg"><h3>Coleção: ${n} de ${ids.length}</h3>${['l','r','c'].map(r=>`<p class="hint">${RARN[r]}s</p><div class="cgridc">${cardsOf(r).map(mini).join('')}</div>`).join('')}<span class="pn">1</span></div>
-    <div class="pg"><div class="cview">${got?cardHTML(cur,'big'):`<div class="card big lockc r-${rarOf(cur)}"><b>?</b><small>Ainda não encontrada</small></div>`}</div><h3>Como conseguir</h3><ul class="srcl">${srcOf(cur).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>${me>=0&&got?`<p class="hint">Na sua mão: ${hand.filter(h=>h==cur).length}</p>`:''}<span class="pn">2</span></div></div>
+  const mini=k=>`<button data-s="cardv-${k}" class="cmini s-${suitOf(k)} r-${rarOf(k)}${g[k]?'':' lock'}${k==cur?' on':''}" data-help="${g[k]?esc(CARDS[k][0]):'Carta ainda não encontrada'}">${g[k]?`<img src="${cardArt(k)}" alt="">`:'<span>?</span>'}</button>`;
+  scr(`<h2>Cartas</h2>${bookTabs('cards')}<div class="pages"><div class="pg"><h3>Coleção: ${n} de ${ids.length}</h3>${Object.entries(SUITS).map(([s,[n]])=>`<p class="hint">${n}</p><div class="cgridc">${ids.filter(k=>suitOf(k)==s).map(mini).join('')}</div>`).join('')}<span class="pn">1</span></div>
+    <div class="pg"><div class="cview">${got?cardHTML(cur,'big'):`<div class="kt big lockc s-${suitOf(cur)} r-${rarOf(cur)}"><b>?</b><small>Ainda não encontrada</small></div>`}</div><h3>Como conseguir</h3><ul class="srcl">${srcOf(cur).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>${me>=0&&got?`<p class="hint">Na sua mão: ${hand.filter(h=>h==cur).length}</p>`:''}<span class="pn">2</span></div></div>
     ${me<0?'<button data-s="title" class="end sec">Voltar ao título</button>':'<button data-s="close" class="end sec">Fechar o livro</button>'}`);
       diary('cards',0)}
 // ---------- rivais tomam iniciativa: mensageiros propõem, exigem ou vendem ----------
@@ -514,16 +497,15 @@ document.addEventListener('keydown',e=>{ // atalhos: clicam o botão corresponde
   if(k=='c')return $('campBtn').click();
   if(k=='x')return $('armyBtn').click();
   if(k=='v')return $('councilBtn').click();
-  if(k=='escape'&&(aim||B?.aim)){aim=null;if(B)B.aim=null;return ui()}
   if(me>=0&&!B&&!HQ&&!aiShow&&!cam){const dv={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]}[k]; // teclado no mapa
     if(dv){e.preventDefault();const from=marching&&hov>=0?hov:sel,cand=marching?adj[sel]:S.map((_,j)=>j),[fx_,fy]=from>=0?proj(...px(from)):[405,305];
       let best=-1,bs=1e9;cand.forEach(j=>{if(j==from)return;const[jx,jy]=proj(...px(j)),dx=jx-fx_,dy=jy-fy,al=dx*dv[0]+dy*dv[1];if(al<=0)return;const sc=Math.hypot(dx,dy)+Math.abs(dx*dv[1]-dy*dv[0])*1.5;if(sc<bs){bs=sc;best=j}});
       if(best>=0){if(marching)hov=best;else sel=best;sfx.sel();ui()}return}
     if(k=='enter'&&marching&&adj[sel].includes(hov)){e.preventDefault();if(tryAct(hov))hov=-1;return ui()}}
-  if(HQ&&/^[1-6]$/.test(k)){const tk=HQTABS[+k-1][0];if(tk=='cam')return showCampaign();HQ.zoom={room:tk,start:Date.now()-500,dir:1};return showRoom(tk)} // atalhos das salas
+  if(HQ&&/^[1-7]$/.test(k))return enterRoom(HQTABS[+k-1][0]);
   if(k=='q')return HQ?closeHQ():openHQ();
   const a=B?{e:B.prep?'bstart':'bend',a:'bauto',z:'bcancel',w:'bwait'}[k]:{e:'end',m:'march',r:'rec',f:'fort',z:'undo',n:'next'}[k];
-  if(a)document.querySelector(`#cmd:not([hidden]) [data-a="${a}"]:not(:disabled), aside [data-a="${a}"]:not(:disabled), #hud [data-a="${a}"]:not(.off)`)?.click()});
+  if(a)document.querySelector(`#cmd:not([hidden]) [data-a="${a}"]:not(:disabled), aside [data-a="${a}"]:not(:disabled), #bhud [data-a="${a}"]:not(:disabled), #hud [data-a="${a}"]:not(.off)`)?.click()});
 
 
 function showKeys(){const K=(k,t)=>`<div class="kr"><span>${k.split(' ').map(q=>`<kbd>${q}</kbd>`).join(' ')}</span><em>${t}</em></div>`;
