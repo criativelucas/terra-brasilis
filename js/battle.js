@@ -39,6 +39,7 @@ const startBattle=(from,to,n,ps)=>{tutEv('battle'); // ps: lado do jogador (0 at
   banner(`${KIND[kind][0]}: ${ps?'defenda':'ataque'} ${S[to][1]}.`,ps?'#d0452f':'#e2a83c');
   B.prep=true; /* preparação: o jogador posiciona as tropas antes da rodada 1 */setTimeout(()=>{if(B&&!B.auto)showBrief()},700);
     setTimeout(()=>coach('prep','Arraste o campo para mover a câmera e use a roda para aproximar. Posicione as tropas nas casas azuis e comece.'),1600);
+  setTimeout(clashWarm,900);
   const b0=B;setTimeout(()=>{if(B===b0)camTo(ps?GW-1-a0:a0,GH>>1,zDef())},1300); /* no celular, casas maiores para o dedo */let lf=0;
     (function loop(t){if(B!==b0)return;requestAnimationFrame(loop);if(document.hidden||t-lf<1000/[15,40,60][CFG.q]-2)return;lf=t;drawBattle()})(performance.now())};
 let bCap=null; // general inimigo capturado na última batalha (pode ser libertado na tela de resultado)
@@ -163,141 +164,17 @@ function hit(a,t,back){noSnap(); // aplica o dano na hora; a cena de combate é 
   if(crit&&!quick()){B.punch={x:t.x,y:t.y,start:now};B.shakeA=14;B.pops.push({x:t.x,y:t.y-.5,txt:'Crítico!',until:now+1000,big:1})} /* golpe crítico: zoom rápido e tremor forte */a.hits++;
     a.atkT=t.hurtT=Date.now();(B.rings=B.rings||[]).push({x:t.x,y:t.y,start:Date.now()});
   a.lunge={dx:Math.sign(t.x-a.x),dy:Math.sign(t.y-a.y),until:Date.now()+180};t.flash=Date.now()+220;
-  B.pops.push({x:t.x,y:t.y,txt:'-'+d,until:Date.now()+800,big:crit});sfx.strike(a.type,dist(a,t)>1);
+  B.pops.push({x:t.x,y:t.y,txt:'-'+d,until:Date.now()+800,big:crit});if(!CFG.clash||quick())sfx.strike(a.type,dist(a,t)>1); /* com a cena ligada, o som sai na hora do golpe (js/clash.js) */
   B.fxs.push({a:[a.x,a.y],t:[t.x,t.y],shot:dist(a,t)>1,start:Date.now()});puff(OX+t.x*CS+CS/2,OY+t.y*CS+CS/2-6,'rgba(255,230,120,A)',8,150);
     if(t.hp<=0)puff(OX+t.x*CS+CS/2,OY+t.y*CS+CS-10,'rgba(214,190,140,A)',10,60);if(t.hp<=0&&t.ld)banner(`O comandante de ${S[t.side?B.was:B.af][4]} caiu!`,t.side==B.ps?'#d0452f':'#e2a83c');
     B.shake=Date.now()+(crit?320:160);if(!crit)B.shakeA=8;if(t.hp<=0)t.dead=Date.now()+200;
-  const ang=back?'frente':angleOf(a,t);if(!back&&ang!='frente'&&a.side==B.ps)coach('bflank','Flanco e retaguarda: atacar pelo lado dá +15% de dano e pelas costas +30%, e a moral do alvo cai mais. A ponta da seta da unidade mostra para onde ela está virada.');
+  const ang=back?'frente':angleOf(a,t);if(a.side==B.ps){const c=B.ct=B.ct||{fl:0,re:0,cr:0};c.cr+=crit;c.fl+=ang=='flanco';c.re+=ang=='retaguarda'}
+  if(!back&&ang!='frente'&&a.side==B.ps)coach('bflank','Flanco e retaguarda: atacar pelo lado dá +15% de dano e pelas costas +30%, e a moral do alvo cai mais. A ponta da seta da unidade mostra para onde ela está virada.');
     if(!back&&ang!='frente'&&!quick())B.pops.push({x:t.x,y:t.y-.35,txt:ang=='retaguarda'?'Pelas costas!':'Flanco!',until:now+900});
   shake(t,Math.round(d/Math.max(1,t.max)*85)+8+(ang=='retaguarda'?18:ang=='flanco'?8:0));if(t.hp<=0)B.units.forEach(v=>{if(v.hp>0&&v.side==t.side&&(t.ld||dist(v,t)<=2))shake(v,t.ld?40:15)});
   if(back)return d;
   a.done=true;const d1=t.hp>0&&!t.flee&&t.type!='art'&&dist(a,t)<=rgOf(t)?hit(t,a,true):0;
-  if(CFG.clash&&!quick()){const dur=CLASH/(B.busy?bFast:1);B.clash={a,t,ha0,ht0,d0:d,d1,crit,ang,shot:dist(a,t)>1,start:Date.now(),until:Date.now()+dur,dur}}}
-// ---------- cena de combate: painel largo com cenário do lugar, os dois regimentos frente a frente, retratos e placar ----------
-const CLASH=2900;
-const hx2=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixc=(a,b,t)=>{const A=hx2(a),Bc=hx2(b);return`rgb(${A.map((v,i)=>Math.round(v+(Bc[i]-v)*t)).join(',')})`};
-const BGI={},BGL=new Set(['ama','ser','cer','sud','sul','mata','pampa','cidade','pantanal','costa','serra','rio','ama2','ser2','cer2','sud2','sul2','mata2','pampa2']), /* cenários pintados que existem em assets/bg */
-  bgImg=k=>{if(!k||!BGL.has(k))return null;let im=BGI[k];if(!im){im=BGI[k]=new Image();im.src=`assets/bg/${k}.png`}return im.complete&&im.naturalWidth?im:null},
-  bgKey=u=>{const t=u&&B.T[u.y]?.[u.x],bk=BOF[B.to],has=k=>BGL.has(k); /* o cenário de cada golpe sai do chão onde está o defensor */
-    if(B.kind=='cerco'||fxOn('cidade')||(t&&'WDTLRPK'.includes(t)))return'cidade';
-    if(t=='v'||t=='Q')return has('vila')?'vila':bk;
-    if(t&&'wba'.includes(t))return(fxOn('litoral')||fxOn('baia')||fxOn('ilhas'))&&has('costa')?'costa':(fxOn('pantanal')||fxOn('lagoas'))&&has('pantanal')?'pantanal':has('rio')?'rio':bk;
-    if(t=='m')return B.bio.mesa?bk:has('serra')?'serra':bk;
-    if(has(bk+'2')&&(t=='f'||hash(u.x,u.y)%3==0))return bk+'2'; // mata usa a segunda pintura do bioma; no aberto, uma casa em três também
-    return bk};
-function clashBG(u){ /* cenário da cena de combate: a pintura do lugar, com noite e chuva por cima; sem ela, o desenhado em código (céu em faixas, serras, mata e clareira) */
-  const bk=bgKey(u),im=bgImg(bk),key=[B.to,B.kind,B.night?1:0,B.wx||'',bk,im?1:0].join();B.cbgs=B.cbgs||{};if(B.cbgs[key])return B.cbgs[key];
-  if(im){const[c,g]=mk(im.width,im.height);g.drawImage(im,0,0);
-    if(B.night){g.fillStyle='rgba(8,14,46,.52)';g.fillRect(0,0,c.width,c.height);g.fillStyle='rgba(255,230,170,.06)';g.fillRect(0,c.height*.55,c.width,c.height*.45)}
-    else if(B.wx=='rain'){g.fillStyle='rgba(60,72,88,.38)';g.fillRect(0,0,c.width,c.height)}
-    return B.cbgs[key]=c}
-  const W=480,H=210,[c,g]=mk(W,H),bio=B.bio,sd=strSeed(B.mapName||bio.nome)%997,hz=Math.round(H*.5),stone=B.kind=='cerco'||fxOn('cidade'),
-    sk=B.night?['#0b1430','#3a4a7a']:B.wx=='rain'?['#5d6c7c','#b4bfc9']:['#3f7cc4','#f1e2bd'],R=(a,b,w,h,col)=>{g.fillStyle=col;g.fillRect(a,b,w,h)};
-  const N=9;for(let k=0;k<N;k++){const y0=Math.round(hz*k/N),y1=Math.round(hz*(k+1)/N);R(0,y0,W,y1-y0+1,mixc(sk[0],sk[1],k/(N-1))); // céu: faixas com pontilhado na emenda
-    if(k<N-1){g.fillStyle=mixc(sk[0],sk[1],(k+1)/(N-1));for(let x_=k%2;x_<W;x_+=2)g.fillRect(x_,y1-1,1,1);for(let x_=k%2+1;x_<W;x_+=4)g.fillRect(x_,y1-2,1,1)}}
-  if(B.night){for(let k=0;k<90;k++)R(hash(k,sd)%W,hash(sd,k)%(hz-24),1,1,k%5?'#c9d6f0':'#fff');R(380,24,12,12,'#f6e7b0');R(385,22,11,11,mixc(sk[0],sk[1],.1))}
-  else if(B.wx!='rain'){R(70,30,16,16,'#fff6cf');R(68,32,20,12,'#fff6cf');R(72,28,12,20,'#fff6cf')}
-  for(let k=0;k<6;k++){const cx=hash(k,sd+3)%W,cy=12+hash(sd,k+9)%(hz*.45|0),cw_=30+hash(k,9)%40,top=B.night?'rgba(170,190,230,.2)':B.wx=='rain'?'#7d8b99':'#fbf6ea',bot=B.night?'rgba(120,140,190,.15)':B.wx=='rain'?'#66737f':'#d9d2c4';
-    R(cx,cy,cw_,6,top);R(cx+6,cy-5,cw_-14,5,top);R(cx+12,cy-8,cw_-26,3,top);R(cx+3,cy+6,cw_-6,2,bot)}
-  const ridge=(x_,base,amp,f,s)=>base-amp*(.55*Math.sin(x_*f+s)+.3*Math.sin(x_*f*2.3+s*1.7)+.15*Math.sin(x_*f*5.1+s*.3));
-  const amp=5+bio.m*1.8,layer=(base,a,f,s,col,top)=>{for(let x_=0;x_<W;x_++){const y=Math.round(ridge(x_,base,a,f,s));R(x_,y,1,hz-y+3,col);R(x_,y,1,1,top)}};
-  layer(hz-30,amp*1.25,.017,sd,mixc(bio.mc[1],sk[1],.68),mixc(bio.mc[0],sk[1],.55)); // serras: quanto mais longe, mais apagadas pelo ar
-  layer(hz-18,amp*.95,.026,sd*1.4,mixc(bio.mc[1],sk[1],.45),mixc(bio.mc[0],sk[1],.35));
-  layer(hz-8,amp*.6,.041,sd*1.9,mixc(bio.mc[1],sk[1],.22),mixc(bio.mc[2],sk[1],.18));
-  const water=fxOn('rio')||fxOn('baia')||fxOn('litoral')||fxOn('ilhas')||fxOn('lagoas')||fxOn('pantanal');
-  if(water){R(0,hz-6,W,9,B.night?'#1d3f6a':'#4f9fd6');for(let k=0;k<30;k++)R(hash(k,sd+5)%W,hz-5+hash(sd,k)%7,4+k%4,1,'rgba(255,255,255,.55)')}
-  if(stone){const wy=hz-34; /* muralha da cidade ao fundo, com torres, porta e telhados */
-    for(let k=0;k<11;k++){const hx=6+k*44+hash(k,sd)%14;R(hx,wy-10-hash(sd,k)%8,20,12,'#b8553e');R(hx+2,wy-12-hash(sd,k)%8,16,3,'#d0704e');R(hx,wy-1-hash(sd,k)%8,20,2,'#8e3b2a')}
-    R(0,wy,W,34,'#9d968a');for(let y=wy+4;y<hz;y+=6)for(let x_=(y/6%2)*6;x_<W;x_+=12)R(x_,y,1,5,'#857e73');R(0,wy,W,1,'#c9c2b4');R(0,hz-4,W,4,'rgba(0,0,0,.15)');
-    for(let x_=0;x_<W;x_+=10)R(x_,wy-4,6,4,'#9d968a');[70,228,386].forEach(t=>{R(t,wy-24,26,58,'#a8a194');R(t,wy-24,26,2,'#cfc8ba');R(t+20,wy-24,6,58,'rgba(0,0,0,.12)');for(let k=0;k<4;k++)R(t+k*7,wy-29,4,5,'#a8a194');R(t+10,wy-12,6,9,'#3a2e24')});
-    R(222,hz-18,36,18,'#4a3424');R(224,hz-16,32,16,'#6b4a30');R(239,hz-16,2,16,'#4a3424')}
-  else{const dk=mixc(bio.gd,'#0c1018',.45),md=mixc(bio.gd,sk[1],.15); /* mata em silhueta atrás das árvores do bioma */
-    for(let x_=0;x_<W;x_++){const y=Math.round(hz-14-6*Math.abs(Math.sin(x_*.09+sd))-4*Math.abs(Math.sin(x_*.23+sd*.7)));R(x_,y,1,hz-y+6,dk);if(hash(x_,sd)%5==0)R(x_,y,1,1,md)}
-    const u=1.8,q=(a,b,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(a*u),Math.round(b*u),Math.max(1,Math.ceil(w*u)),Math.max(1,Math.ceil(h*u)))};
-    const n=Math.round(7+bio.f*.8);for(let k=0;k<n;k++){const a=(hash(k,sd+11)%(W/u))-4,b=hz/u-7+(hash(sd,k+3)%3)*.6;tree(q,bio.tree,a,b,k)}}
-  const gr=stone?['#8f877b','#857d71']:bio.g,gd=stone?'#6f685e':bio.gd,gl=stone?'#b3ab9d':bio.gl; // chão: base, manchas, clareira no meio e tufos
-  R(0,hz+4,W,H-hz-4,gr[0]);for(let k=0;k<160;k++){const y=hz+6+hash(k,sd+7)%(H-hz-6),x_=hash(sd,k+21)%W;R(x_,y,6+k%9,2,k%3?gr[1]:mixc(gr[0],gd,.4))}
-  const cy0=hz+(H-hz)*.42,ry=(H-hz)*.3,rx=W*.36,cl=stone?'#a39b8e':mixc(gr[0],'#e9d9a6',.35); /* clareira onde os regimentos se enfrentam: elipse em degraus de pixel */
-  for(let y=-ry;y<=ry;y+=2){const w=Math.round(rx*Math.sqrt(1-(y/ry)**2));R(W/2-w,Math.round(cy0+y),w*2,2,cl)}
-  for(let y=-ry;y<=ry;y+=2){const w=Math.round(rx*Math.sqrt(1-(y/ry)**2));for(let s of[-1,1])for(let k=0;k<w*.12;k+=2)R(W/2+s*(w-k)-1,Math.round(cy0+y),1,2,mixc(cl,gr[0],.5))}
-  if(stone){for(let k=-14;k<=14;k++){const x0=W/2+k*6,x1=W/2+k*46;g.strokeStyle='rgba(60,52,44,.3)';g.lineWidth=1;g.beginPath();g.moveTo(x0,hz+4);g.lineTo(x1,H);g.stroke()}}
-  else for(let k=0;k<110;k++){const y=hz+6+((hash(k,sd+7)%1000)/1000)**.7*(H-hz-8),s=1+Math.round((y-hz)/(H-hz)*2),x_=hash(sd,k+21)%W;
-    R(x_,y-s*2,1,s*2,gd);R(x_-s,y-s,1,s,gd);R(x_+s,y-s,1,s,gd);R(x_+1,y-s*2,1,1,gl)} // tufos de capim em V
-  R(0,hz+4,W,1,'rgba(0,0,0,.18)');
-  for(let k=0;k<14;k++){const a=k/13;g.fillStyle=`rgba(8,10,20,${.22*(1-a)})`;g.fillRect(k*2,0,2,H);g.fillRect(W-k*2-2,0,2,H)} // escurece as bordas
-  if(B.night)R(0,0,W,H,'rgba(10,20,60,.32)');else if(B.wx!='rain')R(0,0,W,hz,'rgba(255,200,120,.06)');
-  return B.cbgs[key]=c}
-function drawClash(now){ // faixa de cinema: cenário, os dois regimentos, bustos nos cantos e o placar embaixo. Tempos: ataque .10–.34, revide .56–.80
-  const c=B.clash,p=(now-c.start)/c.dur,cw=cvW(),ch=cvH();
-  const L_=c.a.side==0?c.a:c.t,R_=L_==c.a?c.t:c.a; /* quem é do lado 0 fica à esquerda, como no mapa */
-  const pw=cw,ph=Math.min(cw*.42,ch*.76),U=Math.min(pw/1200,ph/520),inA=Math.min(1,p/.07),outA=p>.93?Math.max(0,1-(p-.93)/.07):1,al=Math.min(inA,outA),
-    op=1-(1-al)**3; /* a faixa abre do meio para fora e fecha no fim */
-  const shk=(()=>{if(CFG.calm||!CFG.shake)return 0;for(const t of[.34,.80])if(p>t&&p<t+.06)return(c.crit&&t==.34?9:4)*U*(Math.floor(now/30)%2?1:-1);return 0})();
-  x.save();x.fillStyle=`rgba(6,6,12,${.72*al})`;x.fillRect(0,0,cw,ch);
-  const cy=ch*.5,ix=0,iw=pw,ih=ph,iy=cy-ph/2,vh=ph*op;
-  x.beginPath();x.rect(0,cy-vh/2,cw,vh);x.clip();x.translate(shk,0);
-  x.imageSmoothingEnabled=false;{const bg=clashBG(c.t),k=Math.max(iw/bg.width,ih/bg.height),bw=bg.width*k,bh=bg.height*k;x.drawImage(bg,ix+(iw-bw)/2,iy+(ih-bh)*(bg.width>400?1:.5),bw,bh)} // pintura alinhada pela base: o chão fica à vista, o céu é que corta
-  if(B.wx=='rain'&&!CFG.calm){x.fillStyle='rgba(200,215,235,.45)';for(let k=0;k<110;k++){const rx=ix+((hash(k,3)%1000)/1000*iw+now*.9)%iw,ry=iy+((hash(5,k)%1000)/1000*ih+now*1.4)%ih;x.fillRect(rx,ry,2*U,12*U)}}
-  const hb=ih*.25,hy=iy+ih-hb; // altura e topo da faixa do placar
-  // os dois regimentos na clareira
-  const gy=iy+ih*.66,sh=ih*.2,sw=sh*130/120,lx=ix+iw*.39,rx=ix+iw*.61,gap=rx-lx-sw*.85;
-  const SL=[[0,0,1],[-.62,-.13,.92],[.5,-.19,.9],[-.18,-.3,.86],[-1.05,.05,.96]];
-  const side=(u,anchor,dir)=>{const isA=u==c.a,f=u.side?B.was:B.af,mine=u.side==B.ps,s0=isA?.10:.56,hitT=isA?.34:.80,myHit=isA?.80:.34,
-      acts=isA||c.d1>0,ranged=c.shot||u.type=='art',h0=isA?c.ha0:c.ht0,dmg=isA?c.d1:c.d0,hp=p>myHit?h0-dmg:h0,
-      n0=h0>0?Math.min(5,Math.ceil(h0/2)):0,n1=hp>0?Math.min(5,Math.ceil(hp/2)):0;
-    let off=0,fr=Math.floor(now/220)%2,st=['parado',now+u.ph*1000];
-    if(acts&&p>s0&&p<hitT+.1){const q=(p-s0)/(hitT+.1-s0);
-      if(ranged){fr=q>.6&&q<.9?4:0;st=q>.45?['golpe',(q-.45)/.55*animLen(u,'golpe')]:st;if(q>.62)off=-dir*Math.max(0,10-(q-.62)*44)*U}
-      else{off=(q<.55?q/.55:Math.max(0,1-(q-.75)/.25))*gap*dir;fr=q<.55?2+Math.floor(now/80)%2:4;st=q<.55?['andar',now]:['golpe',(q-.55)/.45*animLen(u,'golpe')]}}
-    const hurt=dmg>0&&p>myHit&&p<myHit+.1;if(dmg>0&&p>myHit&&p<myHit+.15)st=['dano',(p-myHit)*CLASH];if(dmg>0&&p>myHit&&p<myHit+.12)off-=dir*(Math.floor(now/40)%2?12:4)*U;
-    SL.slice(0,n0).map((s,k)=>[s,k]).sort((a,b_)=>a[0][1]-b_[0][1]).forEach(([[sx,sy,ss],k])=>{const fallen=k>=n1&&p>myHit,fp=fallen?Math.min(1,(p-myHit)/.16):0,
-        X=anchor+sx*sw*dir+off,Y=gy+sy*sh,W_=sw*ss,H_=sh*ss,ql=animLen(u,'queda'),sp=sprite(u,f,mine,fallen?animFr(u,'queda',(p-myHit)*CLASH,0):animFr(u,st[0],st[1],fr));
-      x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.ellipse(X,Y-2*U,W_*.32,H_*.06,0,0,7);x.fill();
-      x.save();x.globalAlpha=1-fp*.75;x.translate(X,Y);x.rotate(ql?0:-fp*dir*1.45);x.scale(dir,1);x.drawImage(sp,-W_/2,-H_,W_,H_);
-      if(hurt&&!fallen&&!CFG.calm){x.globalCompositeOperation='lighter';x.drawImage(sp,-W_/2,-H_,W_,H_)}x.restore();
-      const t1=s0+(hitT-s0)*.6;
-      if(acts&&ranged&&!fallen&&p>t1&&p<t1+(hitT-s0)*.2){x.fillStyle='#ffd23f';x.fillRect(X+dir*W_*.45-8*U,Y-H_*.6,16*U,16*U);x.fillStyle='#fff';x.fillRect(X+dir*W_*.45-4*U,Y-H_*.6+4*U,8*U,8*U)} // clarão do disparo
-      if(acts&&ranged&&p>t1&&p<hitT+.16){const q=(p-t1)/(hitT+.16-t1);x.fillStyle=`rgba(230,230,230,${.6*(1-q)})`;x.fillRect(X+dir*(W_*.45+q*40*U)-14*U,Y-H_*.66-q*40*U,26*U+q*18*U,18*U+q*14*U)}});
-    return{u,f,mine,h0,hp,dmg,myHit,isA}};
-  const SLd=side(L_,lx,1),SRd=side(R_,rx,-1);
-  // projétil, golpe e estilhaço no alvo
-  [[c.a,c.t,.10,.34,true],[c.t,c.a,.56,.80,c.d1>0]].forEach(([au,tu,s0,hitT,go])=>{if(!go)return;
-    const ranged=c.shot||au.type=='art',ax=au==L_?lx+sw*.4:rx-sw*.4,tx=tu==L_?lx:rx,y=gy-sh*.5,t1=s0+(hitT-s0)*.65;
-    if(ranged&&p>t1&&p<hitT){const q=(p-t1)/(hitT-t1),X=ax+(tx-ax)*q,Y=y-(au.type=='art'?Math.sin(q*Math.PI)*sh*.9:0);
-      if(au.type=='art'){x.fillStyle='#22140c';x.beginPath();x.arc(X,Y,9*U,0,7);x.fill();x.fillStyle='#8a8a94';x.fillRect(X-3*U,Y-4*U,3*U,3*U)}
-      else{x.strokeStyle='#fff3c0';x.lineWidth=4*U;x.beginPath();x.moveTo(X,Y);x.lineTo(X-(tx-ax)*.08,Y);x.stroke()}}
-    if(p>hitT&&p<hitT+.12){const q=(p-hitT)/.12;x.save();
-      if(ranged){x.fillStyle=`rgba(255,200,80,${1-q})`;x.beginPath();x.arc(tx,y,12*U+q*60*U,0,7);x.fill()}
-      else{x.strokeStyle=`rgba(255,255,255,${1-q})`;x.lineWidth=8*U;x.beginPath();x.arc(tx,y,sh*.55,-2.6+q*1.8,-1.2+q*1.8);x.stroke();x.lineWidth=5*U;x.beginPath();x.arc(tx,y+10*U,sh*.42,-2.2+q*1.8,-.8+q*1.8);x.stroke()}
-      for(let i=0;i<12;i++){const an=i*.524,r=20*U+q*80*U;x.fillStyle=i%2?'#ffd23f':'#fff';x.fillRect(tx+Math.cos(an)*r-3*U,y+Math.sin(an)*r-3*U,6*U,6*U)}x.restore()}});
-  // números de dano sobre quem apanhou
-  [SLd,SRd].forEach((s,k)=>{if(!(s.dmg>0&&p>s.myHit))return;const q=p-s.myHit,X=k?rx:lx,Y=gy-sh*1.2-q*90*U,z=q<.04?1.7-q/.04*.7:1;
-    x.save();x.translate(X,Y);x.scale(z,z);x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.font=`italic 800 ${Math.round(66*U)}px ${FTI}`;
-    x.lineWidth=7*U;x.strokeStyle='#0a1416';x.strokeText(s.dmg,0,4*U);x.strokeText(s.dmg,0,0);x.fillStyle='#fff8e6';x.fillText(s.dmg,0,0);
-    if(s.isA===false&&c.crit){x.font=`italic 800 ${Math.round(30*U)}px ${FTI}`;x.lineWidth=6*U;x.strokeText('Crítico!',0,-44*U);x.fillStyle='#ff8a5c';x.fillText('Crítico!',0,-44*U)}
-    if(!s.hp&&q>.1){x.font=`italic 800 ${Math.round(28*U)}px ${FTI}`;x.lineWidth=6*U;x.strokeText('Derrotado',0,48*U);x.fillStyle='#ff6a4c';x.fillText('Derrotado',0,48*U)}x.restore()});
-  // placar: faixa escura com fio claro, bustos grandes nos cantos, nome, vida e o confronto no meio
-  x.fillStyle='rgba(6,22,25,.9)';x.fillRect(ix,hy,iw,hb);x.fillStyle='rgba(232,220,192,.55)';x.fillRect(ix,hy,iw,2*U);
-  const slide=Math.max(0,1-p/.12),bs=ih*.62,bot=iy+ih;
-  [[SLd,1],[SRd,-1]].forEach(([s,dir])=>{const f=s.f,bu=BUST[f]||fhd[f],bxc=(dir>0?ix+bs*.42:ix+iw-bs*.42)-dir*slide*bs*.6;
-    if(bu){x.save();x.translate(bxc,bot);x.scale(BUST[f]?dir:-dir,1);x.imageSmoothingEnabled=false;x.drawImage(bu,-bs/2,-bs,bs,bs);x.restore()}});
-  const fs=n=>`400 ${Math.round(n*U*.9)}px ${FT}`,txt=(t,X,Y,al_,col,sz,ow=5)=>{x.font=fs(sz);x.textAlign=al_;x.lineJoin='round';x.lineWidth=ow*U;x.strokeStyle='#071619';x.strokeText(t,X,Y);x.fillStyle=col;x.fillText(t,X,Y)};
-  x.textBaseline='middle';
-  [[SLd,1],[SRd,-1]].forEach(([s,dir])=>{const u=s.u,inner=dir>0?ix+bs*.82:ix+iw-bs*.82,outer=dir>0?ix+iw*.37:ix+iw*.63,a0=dir>0?'left':'right',a1=dir>0?'right':'left',
-      shown=p>s.myHit?Math.max(s.hp,s.h0-s.dmg*Math.min(1,(p-s.myHit)/.1)):s.h0,y1=hy+hb*.27,y2=hy+hb*.56,y3=hy+hb*.8,bw=Math.abs(outer-inner);
-    txt(nmOf(u),inner,y1,a0,'#fff8e6',26);
-    txt('Vida',inner,y2,a0,'#b4c2b2',15,3);txt(`${Math.max(0,Math.ceil(shown))}/${u.max}`,outer,y2,a1,s.dmg&&p>s.myHit?'#ff9a7a':'#fff8e6',24);
-    const bx0=Math.min(inner,outer),bh=10*U;x.fillStyle='#efe6cf';x.fillRect(bx0-2*U,y3-bh/2-2*U,bw+4*U,bh+4*U);x.fillStyle='#0a1c1f';x.fillRect(bx0,y3-bh/2,bw,bh);
-    const fw=bw*Math.max(0,shown)/u.max,fx=dir>0?bx0:bx0+bw-fw;x.fillStyle=s.mine?'#4f9ae6':'#e0483a';x.fillRect(fx,y3-bh/2,fw,bh);x.fillStyle='rgba(255,255,255,.35)';x.fillRect(fx,y3-bh/2,fw,3*U)});
-  const ex_=(u,o,isA)=>isA||c.d1>0?Math.max(1,Math.round(est(u,o,!isA))):null,dv=u=>Math.round((tdef(B.T[u.y]?.[u.x])-1)*100),
-    rows=[['Dano',ex_(L_,R_,L_==c.a),ex_(R_,L_,R_==c.a)],['Crítico',L_==c.a?'20%':'—',R_==c.a?'20%':'—'],['Defesa',(dv(L_)>=0?'+':'')+dv(L_)+'%',(dv(R_)>=0?'+':'')+dv(R_)+'%']];
-  rows.forEach(([lb,a,b_],k)=>{const yy=hy+hb*(.25+k*.25),cx=ix+iw/2;txt(lb,cx,yy,'center','#b4c2b2',16,3);
-    txt(a??'—',cx-iw*.055,yy,'right',a==null?'#8a8296':'#fff8e6',22);txt(b_??'—',cx+iw*.055,yy,'left',b_==null?'#8a8296':'#fff8e6',22)});
-  if(c.ang&&c.ang!='frente'){const t=c.ang=='retaguarda'?'Pelas costas +30%':'Pelo flanco +15%';x.font=fs(20);const w=x.measureText(t).width+40*U,yy=iy+30*U;
-    x.fillStyle='rgba(6,22,25,.9)';x.fillRect(ix+iw/2-w/2,yy-17*U,w,34*U);x.fillStyle='#e0483a';x.fillRect(ix+iw/2-w/2,yy+15*U,w,2*U);txt(t,ix+iw/2,yy,'center','#ffd9a0',20)}
-  x.restore();
-  // bordas da faixa: fio claro, fio escuro, fio claro (fora do recorte, acompanham a abertura)
-  if(vh>4){x.save();[[cy-vh/2,-1],[cy+vh/2,1]].forEach(([yy,d])=>{x.fillStyle='#14101c';x.fillRect(0,yy-(d>0?0:6*U),cw,6*U);x.fillStyle='#e8dcc0';x.fillRect(0,yy+(d>0?1:-3)*U,cw,2*U);x.fillRect(0,yy+(d>0?4:-6)*U,cw,1*U)});x.restore()}}
+  if(CFG.clash&&!quick()){const dur=CLASH*(d1>0?1:.64)/(B.busy?bFast:1);B.clash={a,t,ha0,ht0,d0:d,d1,crit,ang,shot:dist(a,t)>1,start:Date.now(),until:Date.now()+dur,dur}}}
 async function aiSide(sd,ms){
   const b0=B,ldr=B.units.find(u=>u.side==sd&&u.ld),pk=S[sd?B.was:B.af][5],press=()=>B.round>=4||ldr.hp<ldr.max/2||(B.round>=2&&total(sd)<total(1-sd)),wait=()=>sleep(quick()?0:ms*SPD[CFG.speed]/bFast+clashLeft());
   if(!B.pw[sd]&&sd!=B.ps&&pk!='gold'&&press()){usePower(sd);await sleep(quick()?60:1750/bFast);if(B!==b0)return}
@@ -373,25 +250,25 @@ function bFinish(){document.body.classList.remove('clashing');tutEv('bdone');clo
   if(ps)say(won?`${S[af][4]} tomou ${S[to][0]} de você!`:`Você repeliu ${S[af][4]} em ${S[to][0]}`);
   else{say(won?`Você conquistou ${S[to][1]} de ${S[was][4]}`:a?`Recuo em ${S[to][1]}`:`Derrota em ${S[to][1]}`);
     if(won&&frontUse()){moved.delete(from);moved.delete(to)}else moved.add(from).add(to)}
-  sel=to;B=null;check();tacOn=1;onFight(af,was,to,won);tacOn=0;
+  achBattle(R);sel=to;B=null;check();tacOn=1;onFight(af,was,to,won);tacOn=0;
   setTimeout(()=>{if(!over&&!B){if($('screen').hidden)showBRes(R);else resQ=R}},1300); // se outra janela abriu (acontecimento, mensageiro), o resultado espera ela fechar // depois do painel de confronto
   ps?nextRaid():ui()}
 let lastRes=null,resQ=null;
+const winOf=i=>leadOf(i)?.replace('/lead/','/win/')||null; // o líder comemorando
+function resScr(win,h,cls=''){const im=win?winOf(me):leadOf(me);scr(`${im?`<div class="rhero${win?'':' lost'}" style="--h:${Math.round(hue(me)%360)}"><img src="${im}" alt="${esc(S[me][4])}"></div>`:''}<div class="rmain">${h}</div>`);$('card').classList.add('res',...(cls?[cls]:[]))} // resultado: o líder ocupa a esquerda inteira e sai por cima da moldura
 function showBRes(R){lastRes=R; /* resultado: estrelas e placar à esquerda; melhorias dos regimentos à direita, como ficha de evolução */
   const st=R.stars||0,PIC={mov:'boot',def:'shield',rev:'swords'},why=R.win?['','vitória','boa vitória: poucas perdas ou rapidez','vitória perfeita: poucas perdas e rapidez'][st]:'derrota não dá estrelas';
-  const hero=leadOf(me),L_=`<div class="brl${hero?' hashero':''}">${hero?`<img class="bhero${R.win?'':' lost'}" src="${hero}" alt="${esc(S[me][4])}">`:''}<div class="brc">${starsH(st,!R.seen)}<p class="c">${KIND[R.kind][0]} de ${S[R.to][1]} · ${why}</p>
+  const L_=`<div class="brl">${starsH(st,!R.seen)}<p class="c">${KIND[R.kind][0]} de ${S[R.to][1]} · ${why}</p>
     <div class="vsr"><figure class="me"><img src="${face[me]}" alt=""><b>Você</b><span>−${R.l0}</span><small>suas perdas</small></figure><em>×</em>
-      <figure class="them"><img src="${face[R.e]}" alt=""><b>${S[R.e][4]}</b><span>−${R.l1}</span><small>perdas do rival</small></figure></div>
-    <div class="chips c">${R.vg?`<span>${I('coin')}Vilas tomadas +${R.vg} ouro</span>`:''}${R.best?`<span>${I('star')}Destaque: ${R.best}</span>`:''}${R.lv.map(l=>`<span>${I('up')}${l}</span>`).join('')}</div>
-    ${R.card?`<div class="spoil"><span>Espólio da batalha</span>${cardHTML(R.card,'mini2')}</div>`:''}
-</div></div>`, /* o meio-corpo do seu líder ao lado das estrelas; na derrota, apagado */
+      <figure class="them"><img src="${face[R.e]}" alt=""><b>${S[R.e][4]}</b><span>−${R.l1}</span><small>perdas do rival</small></figure></div></div>`,
+    CH_=`<div class="chips c">${R.vg?`<span>${I('coin')}Vilas tomadas +${R.vg} ouro</span>`:''}${R.best?`<span>${I('star')}Destaque: ${R.best}</span>`:''}${R.lv.map(l=>`<span>${I('up')}${l}</span>`).join('')}</div>`,
+    SP_=R.card?`<div class="spoil"><h3>Espólio da batalha</h3>${cardHTML(R.card,'mini2')}</div>`:'',
     CAP=`${R.cap?`<div class="box safe"><b>${I('check')}${S[R.e][4]} foi capturado</b><p>Resgate de 10 ouro recebido.</p><button data-s="bfree">Libertar e firmar pacto<small>devolve os 10 ouro · pacto de 4 turnos</small></button>${R.conv?'':`<button data-s="bconv">Convidar a mudar de lado<small>~${Math.round(Math.min(.95,Math.max(.05,.3+gs(me)[2]/300-(strength(R.e)>strength(me)?.15:0)))*100)}% de chance · traz um ${TW1} vizinho</small></button>`}</div>`:''}
     ${R.paid!=null?`<div class="box threat"><b>${I('warn')}Seu comandante foi capturado</b><p>Resgate pago: ${R.paid} ouro.</p></div>`:''}`,
     R_=R.perks.length||R.cap||R.paid!=null?`<div class="brr">${R.perks.length?`<h3>Melhoria de regimento</h3><p class="hint">Escolha uma melhoria para cada regimento que subiu de nível.</p>${R.perks.map((p,k)=>{const lv=lvl(xp[p.st]?.[p.j]||0);
       return`<div class="upg"><figure><img src="${icon(p.type||'inf',me,true,false)}" alt=""><figcaption>${p.n}</figcaption><span class="lvp" aria-label="nível ${lv}">${[1,2,3].map(q=>`<i class="${q<=lv?'on':''}"></i>`).join('')}</span></figure>
         <div class="upo">${PERKS.map(([id,nm,d])=>{const on=perk[p.st+'-'+p.j]?.includes(id);return`<button data-s="perk-${k}-${id}" class="${on?'on':''}" ${on?'disabled':''} data-help="${d}"><span class="sq">${I(PIC[id])}</span><b>${nm}</b><small>${d}</small></button>`}).join('')}</div></div>`}).join('')}`:''}${CAP}</div>`:'';
-  scr(`<h2 class="big${R.win?'':' lost'}">${R.win?'Vitória':'Derrota'}</h2><div class="bres${R_?' two':''}">${L_}${R_}</div><div class="bresf"><button data-s="close" class="end">Continuar</button></div>`);
-    if(R_)$('card').classList.add('wide');
+  resScr(R.win,`<h2 class="big${R.win?'':' lost'}">${R.win?'Vitória':'Derrota'}</h2>${L_}${SP_&&!R_?'':CH_}${SP_||R_?`<div class="bres${SP_&&R_?' two':''}${SP_&&!R_?' solo':''}">${SP_}${R_||CH_}</div>`:''}<div class="bresf"><button data-s="close" class="end">Continuar</button></div>`);
   if(!R.seen&&!CFG.calm)for(let k=0;k<st;k++)setTimeout(()=>sfx.coin(k*3),380+k*220);R.seen=1}
 function hudAt(e){const[px,py]=bPt(e);return(B.hud||[]).find(a=>px>=a.x&&py>=a.y&&px<a.x+a.w&&py<a.y+a.h)}
 function hudAct(h,e){ /* fichas do placar, botões de velocidade e minimapa */

@@ -148,7 +148,7 @@ function hireAide(n){if(aides.length>=2||gold[me]<8||aides.includes(n))return fa
 function convince(e,from){const ch=.3+gs(me)[2]/300-(strength(e)>strength(me)?.15:0),cand=owner.map((o,i)=>o==e&&adj[i].some(j=>owner[j]==me)?i:-1).filter(i=>i>=0).sort((a,b)=>troops[a]-troops[b]);
   if(!cand.length||Math.random()>ch){angry[e]=turn+4;note(`${S[e][4]} recusa mudar de lado e volta hostil`);
     return false}
-  const i=cand[0];owner[i]=me;loy[i]=55;moved.add(i);note(`${S[e][4]} muda de lado: ${S[i][1]} passa para você!`);
+  const i=cand[0];owner[i]=me;loy[i]=55;stats.conv=(stats.conv||0)+1;moved.add(i);note(`${S[e][4]} muda de lado: ${S[i][1]} passa para você!`);
     check();return true} // general capturado convencido: leva um território junto
 // ---------- cartas que evoluem e combos ----------
 const cardLv=id=>1+((cardUse[id]||0)>=2)+((cardUse[id]||0)>=5),RN=['','','II','III'],cname=id=>CARDS[id][0]+(cardLv(id)>1?' '+RN[cardLv(id)]:'');

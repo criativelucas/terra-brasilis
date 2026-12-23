@@ -120,7 +120,6 @@ function toast(t){const box=$('toasts'),d=document.createElement('div'),k=/TraiÃ
 sfx.card=()=>[523,659,784,1047].forEach((f,k)=>beep(f,.09,'triangle',k*.07));sfx.msg=()=>{beep(392,.12,'square');
   beep(392,.12,'square',.16);beep(523,.22,'square',.32)}; // carta nova: arpejo; mensageiro: toque de corneta
 sfx.stamp=()=>{beep(70,.2,'sine');noise(.12,240,1,'lowpass',.35)};sfx.coin=(k=0)=>beep(1320+k*90,.05,'triangle'); // selo de cera e moedas
-const toggleSnd=v=>{if(CFG[v]){CFG[v+'0']=CFG[v];CFG[v]=0}else CFG[v]=CFG[v+'0']||.7;saveCfg()}; // liga e desliga som ou mÃºsica, lembrando o volume
 sfx.hover=()=>{if(!CFG.vol)return;try{AC=AC||new AudioContext;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
   o.type='triangle';o.frequency.value=1700;
   g.gain.setValueAtTime(CFG.vol*.035,t);g.gain.exponentialRampToValueAtTime(.0005,t+.03);o.connect(g).connect(AC.destination);

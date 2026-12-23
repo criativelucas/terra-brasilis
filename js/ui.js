@@ -3,7 +3,7 @@ function ui(){
   fit();tutBox();document.body.classList.toggle('battle',!!B);document.body.classList.toggle('bcomp',!!B&&!bPan);document.body.classList.toggle('bleft',!!B&&B.ps==0);document.body.classList.toggle('bprep',!!B?.prep); // painel do lado do seu exército: o inimigo fica do outro lado
   document.body.classList.toggle('nogame',me<0);
   {const mm=$('mapMode'),mv=CFG.mv||'trp';mm.hidden=!!B||!!HQ||me<0||!!over; /* vista do mapa: cada modo mostra só o que importa */
-    mm.innerHTML=[['ter','flag','Territórios','Só as siglas: o mapa limpo para ver quem domina o quê'],['trp','swords','Tropas','Siglas, tropas e exércitos'],['eco','coin','Economia','Renda e recurso de cada '+TW1]].map(([k,ic,t,h])=>`<button data-mv="${k}" class="${mv==k?'on':''}" data-help="${h}" aria-pressed="${mv==k}">${I(ic)}<span>${t}</span></button>`).join('')}
+    mm.innerHTML=[['ter','flag','Territórios','Só as siglas: o mapa limpo para ver quem domina o quê'],['trp','swords','Tropas','Siglas, tropas e exércitos'],['eco','coin','Economia','Renda e recurso de cada '+TW1]].map(([k,ic,t,h])=>`<button data-mv="${k}" class="${mv==k?'on':''}" aria-label="${t}" data-help="${t} · ${h}" aria-pressed="${mv==k}">${I(ic)}<span>${t}</span></button>`).join('')}
   $('hqBar').hidden=!HQ;$('act').innerHTML='';$('act').hidden=true;$('hud').innerHTML='';
   if(HQ){hqBar();$('panel').innerHTML='';$('log').innerHTML='';return save()}
   if(B){const s=B.selU,pk=B.peek&&B.peek.hp>0?B.peek:null,dis=B.busy?'disabled':'',pf=B.ps?B.was:B.af,pkey=S[pf][5],ef=B.ps?B.af:B.was,
@@ -43,8 +43,7 @@ function ui(){
   else if(me<0)h+=`<p>Escolha no mapa ou na galeria o líder da sua partida. Cada ${TW1} tem vantagem própria.</p>`;
   const kpi=(n,t,hlp,cls='')=>`<div class="kpi ${cls}" data-help="${esc(hlp)}"><b>${n}</b><span>${t}</span></div>`;
   const fl=floatUI(),mini=fl&&sel<0&&me>=0&&!over&&!empOpen&&!marching;document.querySelector('aside').classList.toggle('mini',mini);
-  if(mini){const n=owner.filter(o=>o==me).length,dg=owner.reduce((a,o,j)=>a+danger(j),0); /* ficha recolhida: só o resumo do império */
-    h+=`<button data-a="empopen" class="empchip" data-help="Abre a visão geral do império">${img(me,S[me][4])}<span><b>Império de ${S[me][4]}</b><small>${n}/${N} ${TW} · +${income(me)} ouro${dg?` · <em>${dg} em perigo</em>`:''}</small></span><i>▸</i></button>`}
+  if(mini){} /* ficha recolhida: o resumo do império abre pelo brasão da barra */
   else if(sel<0&&me>=0&&!over){const mine=owner.map((o,j)=>o==me?j:-1).filter(j=>j>=0),dg=mine.filter(danger), /* nada escolhido: visão geral do império */
       front=[...new Set(mine.flatMap(j=>adj[j].filter(k=>owner[k]!=me)))].sort((p,q)=>troops[q]-troops[p]).slice(0,6),
       res=Object.entries(mine.reduce((m,j)=>{const r=resOf(j);if(r)m[r]=(m[r]||0)+1;return m},{})).sort((a,b)=>b[1]-a[1]);
@@ -75,24 +74,25 @@ function ui(){
       else if(!marching){const c=cost(i),g=gold[me],can=!moved.has(i)&&troops[i]>1; /* ações do estado: as mesmas do menu no mapa */
         const ab=(l,a,ok,tip,why,ex='')=>`<button data-a="${a}" ${ex} class="${ok?'':'off'}" aria-disabled="${!ok}" data-tip="${esc(ok?tip:'Indisponível: '+why)}" data-help="${esc(ok?tip:'Indisponível: '+why)}">${l}<small>${ok?tip.split(' · ')[0]:why.split(':')[0]}</small></button>`,fc=fcost(),
           nb=adj[i].some(j=>owner[j]!=me);
-        h+=`<div class="grp"><span class="lbl">Ações do ${TW1}</span><div class="acts4">${ab('Recrutar','rec',g>=c,`${c} ouro · tropas ${troops[i]} → ${troops[i]+1} (R)`,`falta${c-g>1?'m':''} ${c-g} ouro: custa ${c}, você tem ${g}`,'data-n="1"')}${ab('Fortificar','fort',g>=fc&&fort[i]<2,`${fc} ouro · forte nível ${fort[i]} → ${fort[i]+1}, +20% de defesa (F)`,fort[i]>1?'forte já no nível máximo':`falta${fc-g>1?'m':''} ${fc-g} ouro: custa ${fc}, você tem ${g}`)}${ab('Marchar','march',can,`até ${troops[i]-1} tropas · escolha um vizinho; a chance aparece em cada rota (M)`,moved.has(i)?'estas tropas já marcharam neste turno':'só resta a guarnição: precisa de 2 tropas ou mais')}${ab('Diplomacia','mdip',nb,`grátis · pactos, alianças e tributos com vizinhos`,'nenhum vizinho estrangeiro')}</div></div>`}}}
+        h+=`<div class="grp"><span class="lbl">Ações do ${TW1}</span><div class="acts4">${ab('Recrutar','rec',g>=c,`${c} ouro · tropas ${troops[i]} → ${troops[i]+1} (R)`,`falta${c-g>1?'m':''} ${c-g} ouro: custa ${c}, você tem ${g}`,'data-n="1"')}${ab('Fortificar','fort',g>=fc&&fort[i]<2,`${fc} ouro · forte nível ${fort[i]} → ${fort[i]+1}, +20% de defesa (F)`,fort[i]>1?'forte já no nível máximo':`falta${fc-g>1?'m':''} ${fc-g} ouro: custa ${fc}, você tem ${g}`)}${ab('Marchar','march',can,`até ${troops[i]-1} tropas · escolha um vizinho; a chance aparece em cada rota (M)`,moved.has(i)?'estas tropas já marcharam neste turno':'só resta a guarnição: precisa de 2 tropas ou mais')}${ab('Diplomacia','mdip',nb,`grátis · pactos, alianças e tributos com vizinhos`,'nenhum vizinho rival')}</div></div>`}}}
   if(me>=0&&!over&&fl){const idle=owner.reduce((a,o,j)=>a+(o==me&&!moved.has(j)&&troops[j]>1),0),armed=endArm>Date.now(),nw=Math.max(0,logs.length-logSeen), /* tela cheia: botões redondos à esquerda, Fim do turno redondo à direita */
-      mc=hand.length,rb=(a,ic,t,badge,hl,ex='',key='')=>`<button data-a="${a}" class="rb ${ex}" data-help="${esc(hl)}">${I(ic)}<small>${t}</small>${badge?`<i class="badge">${badge}</i>`:''}${key?`<kbd>${key}</kbd>`:''}</button>`;
-    hud=`<div class="dock">${rb('next','flag','Próximo',idle,`Próximo ${TW1} que ainda pode marchar (N)`,idle?'':'off','N')}${rb('undo','undo','Desfazer',0,undoS.length?'Desfaz a última ação (Z)':'Nada para desfazer neste turno',undoS.length?'':'off','Z')}${rb('hq','house','Quartel',0,'Quartel-General: doutrinas, generais, tesouro (Q)','','Q')}${rb('cards','star','Cartas',mc,'Cartas de estratégia para usar no mapa','')}${rb('log','scroll','Crônica',nw,logs[0]?'Último: '+logs[0]:'Crônica da partida')}</div>
-      <button data-a="end" class="endr${armed?' danger':''}" data-help="${armed?`Ainda ${idle} pode${idle>1?'m':''} marchar: clique de novo para encerrar`:'Encerra o turno (E)'}"><span><small>Turno ${turn}</small><b>${armed?'Confirmar?':'Fim do turno'}</b><em>${I('play')}</em></span></button><small class="endc" data-help="${esc(`${TW[0].toUpperCase()+TW.slice(1)} seus que ainda podem marchar neste turno`)}">${idle?`${idle} ${idle>1?'podem':'pode'} marchar`:'Todos marcharam'}</small>`} /* Fim do turno em losango dourado, como o Encerrar da batalha */
+      [cy,cm]=calOf(turn),rb=(a,ic,t,badge,hl,ex='',key='')=>`<button data-a="${a}" class="rb ${ex}" data-help="${esc(hl)}">${I(ic)}<small>${t}</small>${badge?`<i class="badge">${badge}</i>`:''}${key?`<kbd>${key}</kbd>`:''}</button>`;
+    hud=`<div class="dock">${rb('next','flag','Próximo',idle,`Próximo ${TW1} que ainda pode marchar (N)`,idle?'':'off','N')}${rb('hq','house','Quartel',0,'Quartel-General: doutrinas, generais, cartas, tesouro (Q)','','Q')}${rb('log','scroll','Crônica',nw,logs[0]?'Último: '+logs[0]:'Crônica da partida')}${undoS.length?rb('undo','undo','Desfazer',0,'Desfaz a última ação (Z)','','Z'):''}</div>
+      <div class="clk" data-help="${esc(`Turno ${turn}: ${calTxt(turn)}`)}"><span><b>Turno ${turn}${daily&&!daily.done?'/'+daily.lim:''}</b><small>${calMid(turn)}</small></span>${clock(cm)}</div>
+      <button data-a="end" class="endr${armed?' danger':''}" data-help="${armed?`Ainda ${idle} pode${idle>1?'m':''} marchar: clique de novo para encerrar`:'Encerra o turno (E)'}"><span><b>${armed?'Confirmar?':'Fim do turno'}</b><em>${I('play')}</em></span></button>`} /* relógio do ano e, embaixo, o fim do turno */
   else if(me>=0&&!over){const idle=owner.reduce((a,o,j)=>a+(o==me&&!moved.has(j)&&troops[j]>1),0),armed=endArm>Date.now();
     act+=`<div class="row"><button data-a="next" ${idle?'':'disabled'} data-help="Próximo ${TW1} que ainda pode marchar (N)" class="nw">Próximo ${TW1} (${idle})</button><button data-a="undo" class="${undoS.length?'':'off'}" aria-disabled="${!undoS.length}" data-help="${undoS.length?'Desfaz a última ação (Z)':'Nada para desfazer: recrutar, fortificar e mover entre seus '+TW+' podem ser desfeitos; ataques não'}">${I('undo')}Desfazer</button><button data-a="hq" data-help="Quartel-General: doutrinas, generais, tesouro e diplomacia (Q)">${I('house')}Quartel</button></div>
       <button data-a="end" class="end${armed?' danger':''}">${armed?`Encerrar mesmo assim? ${idle} ${idle>1?TW:TW1} ainda pode${idle>1?'m':''} marchar`:'Fim do turno'+I('play')}</button>`}
   if(ui.ls!==sel){ui.ls=sel;if(sel>=0&&!B&&!HQ)mapSee(sel);const pn=$('panel');pn.classList.remove('swap');
     void pn.offsetWidth;pn.classList.add('swap')} // troca suave ao escolher outro estado
   $('panel').innerHTML=h;$('act').innerHTML=act;$('act').hidden=!act;$('hud').innerHTML=hud;
-  $('bar').innerHTML=me<0?`<span>${TH.nome} · ${TH.ano}</span>`:`${fl?`<span class="crest" data-help="${esc(S[me][7]+': '+traitTxt(me))}">${img(me,S[me][4])}<span class="cn"><b>${S[me][4]}</b><small>${duo?`Jogador ${duo.p.indexOf(me)+1} · `:daily&&!daily.done?'Desafio do dia · ':''}${S[me][1]}</small></span></span>`:''}<span>${I(turn%4==3?'moon':'sun')}<small>Turno</small><b>${turn}${daily&&!daily.done?'/'+daily.lim:''}</b><i>${calMid(turn)}</i></span><span data-help="Ouro em caixa e a renda por turno">${I('coin')}<small>Ouro</small>${cnt('gold',gold[me])}<em>+${income(me)}</em></span><span data-help="Comando: gasto para jogar cartas; volta todo turno">${I('star')}<small>Comando</small><b>${cmdTxt()}</b></span>${SCN[scn].sub?.[me]?`<span>${gl('sub','Corte +'+SCN[scn].sub[me])}</span>`:''}<span>${I('flag')}<small>${TW[0].toUpperCase()+TW.slice(1)}</small>${cnt('terr',owner.filter(o=>o==me).length)}<i>de ${N}</i></span><button data-a="market" class="mini mkt" data-help="Preços dos recursos e o que seus territórios produzem">${I('r_caf')}Mercado</button>`;
+  {const own=me<0?[]:owner.map((o,j)=>o==me?j:-1).filter(j=>j>=0),dg=over?0:own.filter(danger).length;
+  $('bar').innerHTML=me<0?`<span>${TH.nome} · ${TH.ano}</span>`:`<button data-a="empopen" class="crest" data-help="${esc('Visão geral do império · '+S[me][7]+': '+traitTxt(me))}">${img(me,S[me][4])}<span class="cn"><b>${S[me][4]}</b><small>${duo?`Jogador ${duo.p.indexOf(me)+1} · `:daily&&!daily.done?'Desafio do dia · ':''}${S[me][1]}</small></span></button><button data-a="market" class="bst" aria-label="Ouro e mercado" data-help="Ouro em caixa e renda por turno. Clique para abrir o mercado">${I('coin')}${cnt('gold',gold[me])}<em>+${income(me)}</em></button><span class="bst" data-help="${esc(`${TW[0].toUpperCase()+TW.slice(1)} sob o seu domínio`)}">${I('flag')}${cnt('terr',own.length)}<i>/${N}</i></span>${dg?`<button data-a="empopen" class="bst hot" data-help="Um vizinho tem tropas para tomar estes ${TW}. Clique para ver.">${I('warn')}<b>${dg}</b><i>em perigo</i></button>`:''}${SCN[scn].sub?.[me]?`<span class="bst">${gl('sub','Corte +'+SCN[scn].sub[me])}</span>`:''}`}
   {const nw=Math.max(0,logs.length-logSeen);$('log').innerHTML=fl?'':logs.length?`<button data-a="log" class="mini" data-help="${esc('Último: '+logs[0])}">${I('scroll')}Crônica${nw?` <i class="badge">${nw}</i>`:''}</button>`:''} // crônica num botão; o número mostra o que é novo
   $('roster').innerHTML=S.map((s,i)=>{const n=owner.filter(o=>o==i).length;
     return`<button data-i="${i}" class="${i==me?'me ':''}${i==sel?'sel ':''}${n?'':'dead'}" title="${s[4]} (${s[1]})">${img(i,s[4])}<span>${s[0]} ${n}</span></button>`}).join('');
   if(marching&&sel>=0){const n=+($('n')?.value||troops[sel]-1);oddsC={};adj[sel].forEach(j=>{if(owner[j]!=me)oddsC[j]=odds(sel,j,n)})}else oddsC={};
-  $('roster').hidden=true;if(me>=0)hand.forEach(colAdd);draw();save();help();$('sndBtn').classList.toggle('muted',!CFG.vol);
-    $('musBtn').classList.toggle('muted',!CFG.mus);achCheck();
+  $('roster').hidden=true;if(me>=0)hand.forEach(colAdd);draw();save();help();achCheck();
   if(over&&!endShown){endShown=true;showEnd()}}
 let betArm=null; /* atacar quem tem pacto pede um segundo clique */
 function tryAct(i){if(owner[i]!=me&&pact[owner[i]]>turn&&!(betArm&&betArm.i==i&&betArm.until>Date.now())){betArm={i,until:Date.now()+4000};
@@ -121,7 +121,6 @@ const onPanel=e=>{const b=e.target.closest('button');if(!b||cam||aiShow)return;c
   if(a=='emp'){sel=-1;marching=false;return ui()}
   if(a=='see'&&sel>=0){mapSee(sel,true,1.8);return}
   if(a=='empopen'||a=='empclose'){empOpen=a=='empopen';return ui()}
-  if(a=='cards')return openHQ('car');
   if(a=='pick'){sel=+b.dataset.j;marching=false;mapSee(sel,true);return ui()}
   if(a=='thr'){const j=+b.dataset.j;hov=j;mapSee(j);draw();help(`<b>${S[j][1]}</b> · ${S[owner[j]][4]} · ${troops[j]} tropas`);
     clearTimeout(onPanel.ht);onPanel.ht=setTimeout(()=>{if(hov==j){hov=-1;draw()}},2600);return} // destaca o vizinho no mapa
@@ -276,8 +275,8 @@ function helpDefault(){if(HQ)return'Clique numa sala do quartel.';
   if(B){const s=B.selU;return B.busy?'Aguarde: o inimigo está agindo.':s?(s.moved?'Clique num alvo vermelho, ou na própria unidade para o menu.':'Mova para uma casa hachurada ou ataque um alvo vermelho. Clique de novo na unidade para o menu.'):'Escolha uma unidade sua. Clique num inimigo para ver até onde ele vai.'}
   if(me<0)return'Escolha um líder na tela de seleção.';if(over)return'Partida encerrada.';
   if(marching)return'Clique num vizinho para marchar. O número em cada rota é a chance de vitória. Esc cancela.';
-  return`Clique num ${TW1} seu para abrir os comandos. Quando terminar, Fim do turno.`}
-function help(t){if(helpEl)helpEl.innerHTML=t||helpDefault()}
+  return turn>2?'':`Clique num ${TW1} seu para abrir os comandos. Quando terminar, Fim do turno.`} // depois do segundo turno, só fala quando tem o que dizer
+function help(t){if(!helpEl)return;const h=t||helpDefault();helpEl.innerHTML=h;helpEl.parentElement.hidden=!h}
 // dica única: um balão perto do elemento; a barra de Ajuda fica só com o que fazer agora
 const tipx=document.createElement('div');tipx.id='tipx';tipx.hidden=true;tipx.setAttribute('role','tooltip');
   document.body.appendChild(tipx);let tipT=0,tipEl=null;
@@ -289,18 +288,20 @@ document.addEventListener('mouseover',e=>{if(matchMedia('(hover:none)').matches)
 document.addEventListener('focusin',e=>{const el=e.target.closest?.('[data-help]');tipShow(el&&el.dataset.help&&el.matches(':focus-visible')?el:null)});
 addEventListener('pointerdown',()=>tipShow(null),true);addEventListener('scroll',()=>tipShow(null),true);
 
+// relógio do ano: doze marcas, uma por mês; o ponteiro gira do mês do turno anterior até o atual
+let clkM=null;function clock(m){const a=m*30,from=clkM==null?a:clkM>m?(clkM-12)*30:clkM*30;clkM=m;const oct=r=>[...Array(8)].map((_,k)=>{const t=(k+.5)*Math.PI/4;return`${(40+r*Math.cos(t)).toFixed(1)},${(40+r*Math.sin(t)).toFixed(1)}`}).join(' ');
+  return`<svg viewBox="0 0 80 80" aria-hidden="true"><polygon points="${oct(40)}" fill="#15160f"/><polygon points="${oct(38)}" fill="#d8b252"/><polygon points="${oct(34.5)}" fill="#2a2a1c"/><polygon points="${oct(32.5)}" fill="#efe5c8"/>${[...Array(12)].map((_,k)=>`<path d="M40 ${k%3?12.5:11}V${k%3?16:19}" transform="rotate(${k*30} 40 40)" stroke="${k%3?'#8d835f':'#3a3826'}" stroke-width="${k%3?1.6:2.6}"/>`).join('')}<g class="hd" style="--a:${a}deg;--f:${from}deg"><path d="M40 13 44.4 36 40 47 35.6 36Z" fill="#a33a2c"/><path d="M40 13 40 47 35.6 36Z" fill="#c9543f"/></g><path d="M40 35.5 44.5 40 40 44.5 35.5 40Z" fill="#d8b252" stroke="#3a3826" stroke-width="1.2"/></svg>`}
 // ---------- placa de turno ----------
 function plaque(kind){const el=$('plaque');if(!el||me<0)return; /* placa de turno; com resumo, vira um aviso que some sozinho ou com um clique */
   const sm=kind=='me'&&summ;el.className=kind+(sm?' sum':'');
   el.innerHTML=kind=='ai'?'<div class="pl"><em>Vez do inimigo</em></div>':`<div class="pl"><em>Turno</em><b>${turn}</b><span>${I(turn%4==3?'moon':'sun')}${calTxt(turn)}</span></div>`+
-    (sm?`<div class="sumk"><div><b>+${summ.inc}</b><span>ouro</span></div><div class="${summ.lost.length?'hot':''}"><b>${summ.lost.length}</b><span>${summ.lost.length==1?TW1+' perdido':TW+' perdidos'}</span></div><div class="${summ.danger?'hot':''}"><b>${summ.danger}</b><span>em perigo</span></div></div>
-      <p>${summ.lost.length?'Perdeu '+summ.lost.map(i=>S[i][0]).join(', ')+'. ':''}${summ.atk?`${summ.atk} ataque${summ.atk>1?'s':''} contra você. `:''}${summ.danger?`Em perigo: um vizinho tem tropas para tomar o ${TW1}. `:''}<small>Clique para continuar</small></p>${summ.ev?.length?`<div class="rivs">${summ.ev.slice(0,5).map(([f,i,j,w,vs])=>`<button data-j="${j}" class="${vs?'hot':''}">${img(f)}<span>${S[i][0]} → ${S[j][0]}</span><em>${w?'tomou':'repelido'}</em></button>`).join('')}</div>`:''}`:'');
+    (sm?`<div class="sumx"><div class="sumk"><div><b>+${summ.inc}</b><span>ouro</span></div><div class="${summ.lost.length?'hot':''}"><b>${summ.lost.length}</b><span>${summ.lost.length==1?TW1+' perdido':TW+' perdidos'}</span></div><div class="${summ.danger?'hot':''}"><b>${summ.danger}</b><span>em perigo</span></div></div>
+      <p>${summ.lost.length?'Perdeu '+summ.lost.map(i=>S[i][0]).join(', ')+'. ':''}${summ.atk?`${summ.atk} ataque${summ.atk>1?'s':''} contra você. `:''}${summ.danger?`Em perigo: um vizinho tem tropas para tomar o ${TW1}. `:''}<small>Clique para continuar</small></p>${summ.ev?.length?`<div class="rivs">${summ.ev.slice(0,5).map(([f,i,j,w,vs])=>`<button data-j="${j}" class="${vs?'hot':''}">${img(f)}<span>${S[i][0]} → ${S[j][0]}</span><em>${w?'tomou':'repelido'}</em></button>`).join('')}</div>`:''}</div>`:'');
   el.hidden=false;el.style.animation='none';void el.offsetWidth;el.style.animation='';clearTimeout(plaque.t);
     plaque.t=setTimeout(()=>el.hidden=true,kind=='ai'?1300:sm?7000:2300)}
 $('plaque').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b){const j=+b.dataset.j;mapSee(j,true,1.8);hov=j;draw()}$('plaque').hidden=true});
-[['councilBtn','scroll','Conselho','Conselho: conselheiros sugerem ações para este turno (V)'],['armyBtn','swords','Exército','Visão geral de todos os seus territórios (X)'],['campBtn','flag','Campanha','Objetivos e andamento da campanha (C)'],['sndBtn','spk','Som','Liga e desliga os efeitos sonoros'],['musBtn','note','Música','Liga e desliga a música'],['menuBtn','menu','Menu','Pausa, opções e salvamentos (Esc)']]
+[['councilBtn','scroll','Conselho','Conselho: conselheiros sugerem ações para este turno (V)'],['armyBtn','swords','Exército','Visão geral de todos os seus territórios (X)'],['campBtn','flag','Campanha','Objetivos e andamento da campanha (C)'],['menuBtn','menu','Menu','Pausa, opções e salvamentos (Esc)']]
   .forEach(([id,ic,t,h])=>{$(id).innerHTML=I(ic)+'<span>'+t+'</span>';$(id).dataset.help=h;$(id).setAttribute('aria-label',t)});
-$('sndBtn').addEventListener('click',()=>{toggleSnd('vol');sfx.sel();ui()});$('musBtn').addEventListener('click',()=>{toggleSnd('mus');ui()});
 // toque: segurar o dedo mostra a informação (como passar o mouse) sem agir
 let lpT=null,lpOn=false;
 cv.addEventListener('touchstart',e=>{const t=e.touches[0];lpOn=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpOn=true;cv.dispatchEvent(new MouseEvent('mousemove',{clientX:t.clientX,clientY:t.clientY}))},450)},{passive:true});
@@ -315,7 +316,7 @@ function showMarket(){coach('mkt','Três ou mais estados com o mesmo recurso dã
     return`<div class="mcard ${mine>=3?'mono':mine?'own':''}"><span class="di">${I('r_'+k)}</span><b>${n}</b><span class="pr ${tr>.005?'up':tr<-.005?'dn':''}">${price[k].toFixed(2)}<i>${tr>.005?'▲':tr<-.005?'▼':'·'}</i></span>
       <div class="pb"><i style="width:${mine/tot*100}%"></i></div><small>${mine}/${tot} seus${mine>=3?' · monopólio':mine?` · faltam ${Math.max(0,3-mine)} para monopólio`:''}</small></div>`}).join('')+
   '</div><button data-s="close" class="end sec">Fechar</button>');$('card').classList.add('wide')}
-$('bar').addEventListener('click',e=>{if(e.target.closest('[data-a=market]')){sfx.sel();showMarket()}});
+$('bar').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a=='market'){sfx.sel();showMarket()}else if(a=='empopen'&&!cam&&!aiShow){sfx.sel();empOpen=sel>=0||!empOpen;sel=-1;marching=false;ui()}});
 
 // ---------- tela que cabe na janela: o mapa cresce até o espaço livre ----------
 const relTxt=f=>pact[f]>turn?(ally[f]>turn?'aliado':`pacto até o turno ${pact[f]}`):angry[f]>turn?'hostil':'sem acordo';

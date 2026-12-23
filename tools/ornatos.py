@@ -25,7 +25,7 @@ v = .34 * noise(S, S, 3, 4) + .3 * noise(S, S, 6, 22) + .22 * noise(S, S, 14, 70
 v = (v - v.mean()) / v.std()
 f = noise(S, S, 256, 256) - .5
 d = v * .03 + f * .035
-rgb = np.where(d[..., None] > 0, np.array([190, 222, 205.]), np.array([0, 8, 10.]))
+rgb = np.where(d[..., None] > 0, np.array([224, 216, 190.]), np.array([8, 7, 2.]))
 save('grao.webp', rgb, np.minimum(.2, np.abs(d) * 1.25), 45)
 
 # ---------- moldura de janela: linha externa gasta, linha interna fina, cantos com grega marajoara e leque de palmeira ----------
@@ -60,7 +60,7 @@ yy, xx = np.mgrid[0:W, 0:W]; e = np.minimum(np.minimum(xx, W - 1 - xx), np.minim
 n1 = noise(W, W, 78, 78); n2 = noise(W, W, 200, 200)
 thick = np.clip(6.2 - np.abs(e - 5) * 2.2, 0, 1) * np.clip((n1 * .7 + n2 * .5 - .3) * 5, .12, 1)   # linha grossa com falhas
 a = np.maximum(thick * .8, thin * (.62 + .38 * n1))
-col = np.array([142, 166, 154.]) + (n1[..., None] - .5) * 46
+col = np.array([176, 160, 116.]) + (n1[..., None] - .5) * 46
 save('moldura.webp', col, a)
 
 # ---------- fios gastos: ouro e claro ----------
@@ -90,11 +90,9 @@ def faixa(name, top, bot, w=1000, h=132, slant=34, alpha=.95, both=False):
     lit = np.clip(1 - np.abs(edge - 5) / 3.5, 0, 1) * np.clip((noise(w, h, 90, 6, False) - .5) * 3.2, 0, 1)     # filete claro gasto
     c = c * (1 - lit[..., None] * .5) + np.array([222, 214, 186.]) * lit[..., None] * .5
     save(name, c, a * alpha, 82)
-faixa('faixa-preta.webp', (44, 38, 33), (22, 19, 17))
-faixa('faixa-verde.webp', (22, 50, 52), (10, 29, 32))
+faixa('faixa-verde.webp', (46, 92, 62), (18, 46, 32))
 faixa('faixa-azul.webp', (38, 96, 140), (15, 44, 78))
 faixa('faixa-rubra.webp', (158, 46, 36), (84, 18, 18))
-faixa('faixa-ouro.webp', (232, 198, 112), (188, 140, 58))
 faixa('faixa-oliva.webp', (116, 112, 84), (74, 74, 56), both=True)
 
 # ---------- desenhos em SVG: ramo de café (vitória e títulos), esfera armilar (marca d'água), pena (linha escolhida) ----------
@@ -117,7 +115,7 @@ leque = ''.join(folha(190, 66, math.radians(-90 + d), 44 - abs(d) * .2, 5) for d
 svg('ramo.svg', 380, 96, f"<defs><linearGradient id='o' gradientUnits='userSpaceOnUse' x1='0' y1='10' x2='0' y2='90'><stop stop-color='#fbeaa6'/><stop offset='.5' stop-color='#dcb452'/><stop offset='1' stop-color='#a87a28'/></linearGradient></defs><path d='{leque}' fill='url(#o)'/><circle cx='190' cy='70' r='6.5' fill='#f6dd8c'/><g transform='translate(190 0)'>{ramo()}</g><g transform='translate(190 0) scale(-1 1)'>{ramo()}</g>")
 ell = lambda rx, ry, r=0, w=1.6: f"<ellipse cx='120' cy='120' rx='{rx}' ry='{ry}' transform='rotate({r} 120 120)' stroke-width='{w}'/>"
 tk = ''.join(f"M{N(120+104*math.cos(i*math.pi/36))} {N(120+104*math.sin(i*math.pi/36))}L{N(120+(98 if i%6 else 92)*math.cos(i*math.pi/36))} {N(120+(98 if i%6 else 92)*math.sin(i*math.pi/36))}" for i in range(72))
-svg('esfera.svg', 240, 240, f"<g fill='none' stroke='#9fbcae'>{ell(116,116,0,2)}{ell(104,104)}{ell(86,86,0,2)}{ell(86,30,-23)}{ell(86,22,-23)}{ell(30,86,-23)}{ell(62,86,-23)}{ell(86,12,24,2)}{ell(86,4,24)}<path d='{tk}' stroke-width='1.4'/><path d='M74 14L166 226M88 46a86 86 0 0 1 64 148' stroke-width='2'/></g><g fill='#9fbcae'><circle cx='120' cy='120' r='7'/><path d='M120 0l5 12-5 12-5-12zM120 216l5 12-5 12-5-12zM0 120l12-5 12 5-12 5zM216 120l12-5 12 5-12 5z'/></g>")
+svg('esfera.svg', 240, 240, f"<g fill='none' stroke='#b9ac84'>{ell(116,116,0,2)}{ell(104,104)}{ell(86,86,0,2)}{ell(86,30,-23)}{ell(86,22,-23)}{ell(30,86,-23)}{ell(62,86,-23)}{ell(86,12,24,2)}{ell(86,4,24)}<path d='{tk}' stroke-width='1.4'/><path d='M74 14L166 226M88 46a86 86 0 0 1 64 148' stroke-width='2'/></g><g fill='#9fbcae'><circle cx='120' cy='120' r='7'/><path d='M120 0l5 12-5 12-5-12zM120 216l5 12-5 12-5-12zM0 120l12-5 12 5-12 5zM216 120l12-5 12 5-12 5z'/></g>")
 svg('pena.svg', 40, 28, "<defs><linearGradient id='p' x1='0' y1='0' x2='1' y2='1'><stop stop-color='#fff3b8'/><stop offset='.5' stop-color='#f2c84a'/><stop offset='1' stop-color='#b9791f'/></linearGradient></defs><path d='M39 23.500L30 21.500C22 23 12 20 6 12 4.500 9 3 5 2 1 9 1.500 17 3.500 22.500 8.500 27 12.500 29.500 16 31.500 19.500Z' fill='url(#p)' stroke='#2a1c08' stroke-width='1.500' stroke-linejoin='round'/><path d='M3.500 2.500C11 11 20 17 31 21M10 8l1-5M15 12.500l3-6M9.500 9.500L6 11M15 14l-3 4M21 17l-2 4M21 16l3.500-5' fill='none' stroke='#8a5a1c' stroke-width='1' stroke-linecap='round'/>")
 for f in sorted(os.listdir(OUT)):
     print(f, os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB')

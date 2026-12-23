@@ -1,10 +1,12 @@
 # Folha gerada com 10 poses (2 linhas de 5, fundo magenta) -> folha de animação do jogo, com 15 quadros.
 # Poses esperadas: parado, respirando, andar 1-4, preparo do golpe, golpe, ferido, caído.
-# Uso: python3 tools/sprites10.py folha.jpg <tipo>    (tipo: inf cav ati art can jag lan ld)
+# Uso: python3 tools/sprites10.py folha.jpg <tipo>    (tipo: inf cav ati art can jag lan ld)  [hd]
 # Saída: assets/units/<tipo>.png (quadros de 78x72, pés na linha 70) e a entrada do tipo em assets/sprites.json.
+# e a folha em alta da cena de combate: assets/units/hd/<tipo>.webp (as 10 poses, 4 vezes maiores: 312x288).
 # O azul do uniforme continua azul: o jogo troca esse tom pela cor de cada facção. Precisa de Pillow.
-import sys, json
-from PIL import Image
+import sys, json, os
+import numpy as np
+from PIL import Image, ImageFilter
 sys.path.insert(0, 'tools')
 from sprites import mask_of, defringe, shift, tilt, FW, FH, BASE
 
@@ -48,13 +50,13 @@ def cells(im, m):
 
 
 # pixels da folha para cada pixel do jogo: medido pela largura do rosto, para toda tropa ter a cabeça do mesmo tamanho
-ESC = {'inf': .188, 'ati': .17, 'can': .166, 'ld': .184, 'cav': .218, 'lan': .218, 'art': .215, 'jag': .218}
+ESC = {'inf': .188, 'ati': .17, 'jag': .166, 'ld': .184, 'cav': .218, 'lan': .218, 'art': .215, 'can': .218}
 
 
 def meas(al, kind=''):
     """centro do tronco (parte de cima da figura) e pé de trás (canto esquerdo embaixo)"""
     p = al.load(); w, h = al.size
-    if kind in ('art', 'jag'):  # canhão e canoa: quem fica parado é a roda ou o casco
+    if kind in ('art', 'can'):  # canhão e canoa: quem fica parado é a roda ou o casco
         a, b = (.86, 1) if kind == 'art' else (.7, .9)
         lo = [x for y in range(int(h * a), int(h * b)) for x in range(w) if p[x, y]]
         return (max(lo) - 24 if kind == 'art' else (min(lo) + max(lo)) / 2), min(lo)
@@ -63,8 +65,26 @@ def meas(al, kind=''):
     return (sum(top) / len(top) if top else w / 2), (min(bot) if bot else 0)
 
 
-def build(src, kind):
-    im = Image.open(src).convert('RGB'); m = mask_of(im); bx = cells(im, m)
+def cut(im):
+    """tira o magenta com borda suave, sem franja rosada"""
+    c = np.asarray(im).astype(np.float32); r, g, b = c[..., 0], c[..., 1], c[..., 2]; m = np.minimum(r, b) - g
+    hard = (m > 80) & (r > 130) & (b > 130); near = np.asarray(Image.fromarray((hard * 255).astype('uint8')).filter(ImageFilter.MaxFilter(7))) > 0
+    a = np.where(hard, 0, np.where(near, 1 - np.clip((m - 20) / 90, 0, 1), 1)); fix = m > 10
+    r = np.where(fix, np.minimum(r, g + 10), r); b = np.where(fix, np.minimum(b, g + 10), b)
+    return Image.fromarray(np.dstack([r, g, b, a * 255]).clip(0, 255).astype('uint8'), 'RGBA')
+
+
+def hd(im, bx, dxs, kind, k=4):
+    """as mesmas 10 poses nos mesmos lugares, k vezes maiores"""
+    s = ESC[kind] * k; full = cut(im); st = Image.new('RGBA', (FW * k * 10, FH * k), (0, 0, 0, 0))
+    for i, (b, dx) in enumerate(zip(bx, dxs)):
+        f = full.crop(b); f = f.resize((round(f.width * s), round(f.height * s)), Image.LANCZOS)
+        fr = Image.new('RGBA', (FW * k, FH * k), (0, 0, 0, 0)); fr.paste(f, (dx * k, BASE * k - f.height)); st.paste(fr, (i * FW * k, 0))
+    os.makedirs('assets/units/hd', exist_ok=True); st.save(f'assets/units/hd/{kind}.webp', quality=88, method=6)
+
+
+def build(src, kind, so_hd=False):
+    im = Image.open(src).convert('RGB'); m = mask_of(im); bx = cells(im, m); dxs = []
     assert len(bx) == 10, len(bx)
     raw = [(im.crop(b), m.crop(b)) for b in bx]
     s = ESC[kind]
@@ -74,11 +94,13 @@ def build(src, kind):
         r2 = rgb.resize((nw, nh), Image.BOX); a2 = al.resize((nw, nh), Image.BOX).point(lambda v: 255 if v > 128 else 0)
         cx, back = meas(a2, kind)
         if i == 0: dx = round(FW / 2 - cx); idle_back = back + dx
-        elif i == 7 and kind not in ('art', 'jag'): dx = round(idle_back - back)          # golpe: o pé de trás fica onde estava, o corpo avança
+        elif i == 7 and kind not in ('art', 'can'): dx = round(idle_back - back)          # golpe: o pé de trás fica onde estava, o corpo avança
         elif i == 9: dx = round((FW - nw) / 2)              # caído: centrado
         else: dx = round(FW / 2 - cx)
         fr = Image.new('RGBA', (FW, FH), (0, 0, 0, 0)); p = r2.convert('RGBA'); p.putalpha(a2)
-        fr.alpha_composite(p, (dx, BASE - nh)); frs.append(fr)
+        fr.alpha_composite(p, (dx, BASE - nh)); frs.append(fr); dxs.append(dx)
+    hd(im, bx, dxs, kind)
+    if so_hd: return
     strip = Image.new('RGB', (FW * 10, FH), (255, 0, 255))
     for i, f in enumerate(frs): strip.paste(f.convert('RGB'), (i * FW, 0), f)
     q = strip.quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
@@ -91,8 +113,8 @@ def build(src, kind):
                 if a and min(r, b) - g > 26 and abs(r - b) < 70: px[x, y] = (58, 36, 30, 255)
         P.append(c)
     I0, I1, W1, W2, W3, W4, WU, ST, HU, FA = P
-    if kind == 'jag': I0 = shift(I1, 0, 1)  # parado: sempre ajoelhado, só sobe e desce com a água
-    mid = shift(HU, 0, 2) if kind in ('cav', 'lan', 'jag', 'art') else tilt(HU, 35, .95)  # canoa e cavalo não giram: afundam e caem
+    if kind == 'can': I0 = shift(I1, 0, 1)  # parado: sempre ajoelhado, só sobe e desce com a água
+    mid = shift(HU, 0, 2) if kind in ('cav', 'lan', 'can', 'art') else tilt(HU, 35, .95)  # canoa e cavalo não giram: afundam e caem
     seq = [I0, I1, W1, W2, W3, W4, WU, ST, shift(ST, 2, 0), HU, shift(HU, -2, 0), HU, mid, FA, FA]
     st = Image.new('RGBA', (FW * len(seq), FH), (0, 0, 0, 0))
     for i, f in enumerate(seq): st.alpha_composite(f, (i * FW, 0))
@@ -103,4 +125,4 @@ def build(src, kind):
 
 
 if __name__ == '__main__':
-    build(sys.argv[1], sys.argv[2])
+    build(sys.argv[1], sys.argv[2], 'hd' in sys.argv)  # terceiro argumento hd: só a folha em alta

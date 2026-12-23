@@ -7,7 +7,7 @@ onNote=toast;
 onFight=(a,d,st,won)=>{
   fx={s:st,until:Date.now()+700};const wf=won?a:d,lf=won?d:a,until=Date.now()+9000;mood[wf]={m:'smile',until};
     mood[lf]={m:'angry',until};
-  if((a==me)==won){sfx.win();stats.won++;if(a==me){stats.taken++;cele={i:st,start:Date.now(),dur:1900,n:70};
+  if((a==me)==won){sfx.win();stats.won++;totAdd('won');if(a==me){stats.taken++;cele={i:st,start:Date.now(),dur:1900,n:70};
     note(`${S[st][1]} conquistado!`);seal('Conquistado',S[st][1]);if(stats.taken==1)talk([[me,`${S[st][1]} é nossa. É só o começo.`]]);
     if(!tacOn&&Math.random()<.25)giveCard(pickR('c'),'Espólio de '+S[st][1])}}
   else{sfx.lose();stats.lost++;if(d==me&&won){note(`${S[a][4]} tomou ${S[st][1]}!`);
@@ -243,13 +243,12 @@ function endStats(){const H=[...hist,owner],chg=S.map((_,i)=>{let c=0;for(let k=
 function showEnd(){const win=victory;win?sfx.fanfare():sfx.lose();if(win){cele={i:me,start:Date.now(),dur:6000,n:180};
   mood[me]={m:'smile',until:Date.now()+6e4}}
   const dl=daily&&!daily.done?(()=>{const sc=dScore(),r=dSave(sc);daily.done=true;Math.random=RND0;return`<p class="c"><b>Desafio do dia:</b> ${sc} pontos${r?' · novo recorde!':''}</p>`})():'';
-  scr(`<h2 class="big${win?'':' lost'}">${win?(goal&&!owner.every(o=>o==me)?'Objetivo cumprido':'Brasil unificado'):'Fim da campanha'}</h2>
-    <div class="endg"><div class="endl">${win?`<img class="ending" src="${endCard()}" alt="">`:`<div class="row c">${heroOf(me)?`<img class="bhero lost" src="${leadOf(me)}" alt="${esc(S[me][4])}">`:`<img class="hero" src="${face[me]}" alt="">`}</div>`}
-      <p class="c endh">${win?(goal&&!owner.every(o=>o==me)?`${S[me][4]} vence a ${SCN[scn].n}.`:`${S[me][4]} reúne ${TKEY=='brasil'?'as 27 províncias':'todos os '+TW} sob uma só bandeira.`):`O domínio de ${S[me][4]} caiu.`}</p>
-      ${win?`<p class="c endtxt">${endText()}</p>`:''}<p class="c hint">${turn} turnos · ${stats.won} vitórias · ${stats.lost} derrotas · ${stats.taken} ${TW} tomados · ★ ${stats.stars||0}</p>${dl}</div>
-    <div class="endr2">${endStats()}<h3>Como o mapa mudou</h3>${histHTML()}</div></div>
-    <div class="row c endb"><button data-s="setup" class="end">Nova partida</button><button data-s="camps">Campanhas históricas</button><button data-s="enc-${me}">Ficha de ${S[me][4]}</button><button data-s="close">Ver o mapa</button></div>`);
-      $('card').classList.add('wide');histDraw()}
+  resScr(win,`<h2 class="big${win?'':' lost'}">${win?(goal&&!owner.every(o=>o==me)?'Objetivo cumprido':'Brasil unificado'):'Fim da campanha'}</h2>
+    <p class="c endh">${win?(goal&&!owner.every(o=>o==me)?`${S[me][4]} vence a ${SCN[scn].n}.`:`${S[me][4]} reúne ${TKEY=='brasil'?'as 27 províncias':'todos os '+TW} sob uma só bandeira.`):`O domínio de ${S[me][4]} caiu.`}</p>
+    ${win?`<p class="c endtxt">${endText()}</p>`:''}<p class="c hint">${turn} turnos · ${stats.won} vitórias · ${stats.lost} derrotas · ${stats.taken} ${TW} tomados · ★ ${stats.stars||0}</p>${dl}
+    <div class="endg"><div class="endl">${endStats()}</div><div class="endr2"><h3>Como o mapa mudou</h3>${histHTML()}</div></div>
+    <div class="row c endb"><button data-s="setup" class="end">Nova partida</button><button data-s="camps">Campanhas históricas</button><button data-s="enc-${me}">Ficha de ${S[me][4]}</button><button data-s="close">Ver o mapa</button></div>`,'rend');
+  histDraw()}
 
 const EVBG={'Contrabando de armas':'costa','Missa na matriz':'cidade','Revolta local':'cidade','Febre amarela':'cidade','Engenheiros militares':'cidade','Mascate na estrada':'cidade'}; // cena pintada de cada acontecimento; o resto usa o bioma do estado
 const sceneOf=i=>{const b=typeof BOF!='undefined'&&BOF[i];return b?b+(hash(i,turn)%2?'2':''):'cidade'};
@@ -298,6 +297,7 @@ const onScr=e=>{const k=e.target.closest('button')?.dataset.s;if(!k)return;sfx.s
   else if(k.startsWith('logf-'))showLog(0,k.slice(5));
   else if(k=='cards')showCards();
   else if(k=='achs')showAchs();
+  else if(k.startsWith('achg-'))showAchs(k.slice(5));
   else if(k=='bconv'){if(lastRes&&!lastRes.conv){lastRes.conv=1;bCap=null;convince(lastRes.e)?(dropPris(lastRes.e),sfx.win(),seal('Aliado',S[lastRes.e][4])):sfx.lose();
     showBRes(lastRes);ui()}}
   else if(k=='lang')setLang()
@@ -360,7 +360,7 @@ function sealNext(){const pl=$('plaque');if(sealQ.length&&(pl&&!pl.hidden||!$('s
 onDip=(k,f)=>seal(k=='ally'?'Aliança':'Pacto',S[f][4]);
 // ---------- moedas do começo do turno voam até o ouro ----------
 let incPend=0;onIncome=g=>incPend=g;
-function coinFly(g){const t=[...$('bar').children].find(s=>/Ouro|Gold/.test(s.textContent));if(!t||CFG.calm||g<=0)return;
+function coinFly(g){const t=$('bar').querySelector('[data-a=market]');if(!t||CFG.calm||g<=0)return;
   const r=t.getBoundingClientRect(),tx=r.left+24,ty=r.top+r.height/2,n=Math.min(12,2+(g/2|0));
   for(let k=0;k<n;k++){const c=document.createElement('i');c.className='coinf';c.innerHTML=I('coin');
     const sx=innerWidth/2+(Math.random()-.5)*260,sy=innerHeight/2+(Math.random()-.5)*140;c.style.left=sx+'px';
@@ -392,7 +392,7 @@ let daily=null;const RND0=Math.random;
 const mulb=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;
   return((t^t>>>14)>>>0)/4294967296};
 const dayKey=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const dBest=k=>{try{return JSON.parse(localStorage.getItem('tb-daily')||'{}')[k]||0}catch{return 0}},dScore=()=>nOwn(me)*10+stats.won*3;
+const dDays=()=>{try{return JSON.parse(localStorage.getItem('tb-daily')||'{}')}catch{return{}}},dBest=k=>dDays()[k]||0,dScore=()=>nOwn(me)*10+stats.won*3;
 const dSave=sc=>{const b=dBest(daily.d);if(sc<=b)return false;try{const o=JSON.parse(localStorage.getItem('tb-daily')||'{}');
   o[daily.d]=sc;localStorage.setItem('tb-daily',JSON.stringify(o))}catch{}return true};
 function startDaily(){coach('daily','Desafio do dia: 15 turnos. 10 pontos por território e 3 por vitória. Amanhã sai outro sorteio.');
@@ -408,16 +408,53 @@ function showDailyEnd(){const sc=dScore(),b=dBest(daily.d),rec=dSave(sc),st=dSta
     <div class="row c"><button data-s="close" class="end">Continuar jogando</button><button data-s="dshare">${I('scroll')}Copiar resultado</button><button data-s="title">Voltar ao título</button></div>`);
       if(rec)seal('Recorde',sc+' pontos');sfx.fanfare()}
 // ---------- conquistas: valem entre partidas, neste navegador ----------
-const ACH=[['v1','Primeira vitória','Vença uma batalha',()=>stats.won>=1],['v10','Veterano','Vença 10 batalhas',()=>stats.won>=10],
-  ['s3','Vitória perfeita','Três estrelas numa batalha',()=>(stats.perf||0)>=1],['s20','Constelação','Junte 20 estrelas numa partida',()=>(stats.stars||0)>=20],
-  ['reg','Senhor da região','Domine uma região inteira',()=>REG.some(([,st])=>st.every(i=>owner[i]==me))],['t10','Meio caminho','Tenha 10 territórios ao mesmo tempo',()=>nOwn(me)>=10],
-  ['dip','Diplomata','Firme 3 tratados numa partida',()=>(stats.dip||0)>=3],['rich','Tesouro cheio','Junte 60 de ouro em caixa',()=>gold[me]>=60],['uni','Unificador','Vença uma partida',()=>victory],
-  ['cerco','Muralha abaixo','Vença um cerco atacando',()=>(stats.sieges||0)>=1],['def3','Defensor','Vença 3 batalhas de defesa',()=>(stats.defs||0)>=3],['c10','Estrategista','Use 10 cartas numa partida',()=>(stats.cards||0)>=10],
-  ['col','Colecionador','Encontre 15 cartas diferentes',()=>Object.keys(colGot()).length>=15],['lend','Lenda','Tenha uma carta lendária na mão',()=>hand.some(h=>rarOf(h)=='l')],['duo','Mesa dividida','Jogue um turno inteiro no jogo a dois',()=>!!duo&&turn>1],
-  ['day','Desafio aceito','Complete um desafio do dia',()=>!!daily?.done],['camp','Historiador','Vença uma campanha histórica',()=>victory&&TKEY!='brasil'],['firm','Inabalável','Vença sem perder nenhum território',()=>victory&&lastLoss<0]];
+const TOTK='tb-tot';let TOT_=null;const tot=()=>{if(!TOT_)try{TOT_=JSON.parse(localStorage.getItem(TOTK)||'{}')}catch{TOT_={}}return TOT_}; // somas de todas as partidas
+const totAdd=(k,sub)=>{const t=tot();if(sub)(t[k]=t[k]||{})[sub]=1;else t[k]=(t[k]||0)+1;try{localStorage.setItem(TOTK,JSON.stringify(t))}catch{}};
+const mine=f=>owner.filter((o,i)=>o==me&&f(i)).length,alive_=o=>Object.values(o||{}).filter(v=>v>turn).length,nKey=o=>Object.keys(o||{}).length,NTH=Object.keys(THEATERS).length-1;
+const ACHG=[['bat','swords','Batalhas'],['ter','flag','Território'],['gov','coin','Governo'],['dip','scroll','Tratados e cartas'],['cam','crown','Campanhas']];
+/* id, grupo, ícone, nome, descrição, progresso nesta partida (ou no total), meta */
+const ACH=[
+  ['v1','bat','swords','Primeira vitória','Vença uma batalha',()=>stats.won,1],['v10','bat','swords','Veterano','Vença 10 batalhas numa partida',()=>stats.won,10],
+  ['w50','bat','swords','Mestre de armas','Vença 50 batalhas, somando todas as partidas',()=>tot().won,50],['w200','bat','crown','Lenda do campo','Vença 200 batalhas, somando todas as partidas',()=>tot().won,200],
+  ['s3','bat','star','Vitória perfeita','Três estrelas numa batalha',()=>stats.perf,1],['s5','bat','star','Mão firme','Três estrelas em 5 batalhas da mesma partida',()=>stats.perf,5],['s20','bat','star','Constelação','Junte 20 estrelas numa partida',()=>stats.stars,20],
+  ['zero','bat','shield','Todos de pé','Vença uma batalha sem perder nenhuma tropa',()=>stats.zero,1],['fast','bat','boot','Relâmpago','Vença uma batalha em até 3 rodadas',()=>stats.fast,1],['gol','bat','warn','Davi e Golias','Vença com 30% menos tropas que o rival',()=>stats.gol,1],
+  ['fl','bat','aim','Pelo lado','Acerte 10 ataques de flanco numa partida',()=>stats.fl,10],['re','bat','aim','Pelas costas','Acerte 10 ataques pela retaguarda numa partida',()=>stats.re,10],['cr','bat','aim','Golpe certeiro','Acerte 25 golpes críticos numa partida',()=>stats.cr,25],
+  ['cap','bat','flag','Bandeira tomada','Prenda um comandante inimigo',()=>stats.caps,1],['cap25','bat','flag','Caçador de generais','Prenda 25 comandantes, somando todas as partidas',()=>tot().cap,25],
+  ['cerco','bat','house','Muralha abaixo','Vença um cerco atacando',()=>stats.sieges,1],['cer5','bat','house','Quebra-muros','Vença 5 cercos atacando na mesma partida',()=>stats.sieges,5],
+  ['trav','bat','anchor','Ponte tomada','Vença uma travessia',()=>stats.k?.travessia,1],['embo','bat','eye','Olhos na mata','Vença uma emboscada',()=>stats.k?.emboscada,1],['noi','bat','moon','Ataque noturno','Vença uma batalha à noite',()=>stats.night,1],['chu','bat','anchor','Pólvora molhada','Vença uma batalha na chuva',()=>stats.rain,1],
+  ['def3','bat','shield','Defensor','Vença 3 batalhas de defesa',()=>stats.defs,3],['def10','bat','shield','Muralha viva','Vença 10 batalhas de defesa na mesma partida',()=>stats.defs,10],
+  ['elit','bat','star','Tropa de elite','Leve um regimento ao nível 3',()=>Math.max(0,...xp.filter((_,i)=>owner[i]==me).flat().map(lvl)),3],['big','bat','swords','Batalha gigante','Lute com 80 tropas somadas no campo',()=>stats.bigB?.n,80],
+  ['t5','ter','flag','Primeiros passos','Tenha 5 territórios ao mesmo tempo',()=>nOwn(me),5],['t10','ter','flag','Meio caminho','Tenha 10 territórios ao mesmo tempo',()=>nOwn(me),10],['t20','ter','flag','Quase tudo','Tenha 20 territórios ao mesmo tempo',()=>nOwn(me),20],
+  ['take','ter','boot','Conquistador','Tome 15 territórios numa partida',()=>stats.taken,15],['reg','ter','crown','Senhor da região','Domine uma região inteira',()=>Math.max(0,...REG.map(([,st])=>Math.floor(st.filter(i=>owner[i]==me).length/st.length*100))),100],
+  ['reg3','ter','crown','Três regiões','Domine 3 regiões inteiras ao mesmo tempo',()=>REG.filter(([,st])=>st.every(i=>owner[i]==me)).length,3],['volta','ter','house','De volta para casa','Retome a sua capital perdida',()=>!!stats.capLost&&owner[me]==me,1],
+  ['fort','ter','shield','Mestre de fortes','Some 8 níveis de forte nos seus territórios',()=>fort.reduce((a,n,i)=>a+(owner[i]==me?n:0),0),8],['port','ter','anchor','Rota do mar','Tenha 4 portos',()=>mine(i=>port[i]),4],
+  ['arm','ter','swords','Grande exército','Tenha 150 tropas no mapa',()=>strength(me),150],['bio','ter','sun','Do sertão à serra','Tenha territórios em 4 paisagens diferentes',()=>new Set(owner.map((o,i)=>o==me?BOF[i]:0).filter(Boolean)).size,4],
+  ['rich','gov','coin','Tesouro cheio','Junte 60 de ouro em caixa',()=>gold[me],60],['ric2','gov','coin','Cofre do império','Junte 200 de ouro em caixa',()=>gold[me],200],['inc','gov','coin','Renda alta','Receba 80 de ouro por turno',()=>income(me),80],
+  ['mon','gov','r_our','Monopólio','Controle 3 territórios do mesmo recurso',()=>Object.keys(RESN).some(r=>mono(me,r)),1],['mon3','gov','r_acu','Barão do comércio','Tenha 3 monopólios ao mesmo tempo',()=>Object.keys(RESN).filter(r=>mono(me,r)).length,3],
+  ['feira','gov','r_caf','Feira completa','Produza 6 recursos diferentes',()=>new Set(owner.map((o,i)=>o==me?resOf(i):'').filter(Boolean)).size,6],['doc','gov','book','Três doutrinas','Adote todas as doutrinas do quartel',()=>nKey(hq.doc),3],
+  ['tec','gov','aim','Academia militar','Leve um treino do quartel ao nível 3',()=>Math.max(...Object.values(hq.tech)),3],['tec4','gov','aim','Exército moderno','Leve os 4 treinos ao nível 3',()=>Object.values(hq.tech).reduce((a,b)=>a+b,0),12],
+  ['post','gov','quill','Governo formado','Preencha os 4 cargos do governo',()=>Object.values(posts).filter(i=>i>=0&&owner[i]==me).length,4],['aid','gov','quill','Estado-maior','Contrate 2 oficiais',()=>aides.length,2],['loy','gov','star','Generais fiéis','Tenha 5 generais com lealdade 80 ou mais',()=>mine(i=>i!=me&&loyOf(i)>=80),5],
+  ['dip','dip','scroll','Diplomata','Firme 3 tratados numa partida',()=>stats.dip,3],['dip8','dip','scroll','Chanceler','Firme 8 tratados numa partida',()=>stats.dip,8],['ali','dip','shield','Frente unida','Tenha 2 alianças ao mesmo tempo',()=>alive_(ally),2],
+  ['trib','dip','coin','Cobrador','Receba tributo de um rival',()=>alive_(trib),1],['conv','dip','note','Palavra que convence','Convença um general preso a mudar de lado',()=>stats.conv,1],
+  ['c10','dip','star','Estrategista','Use 10 cartas numa partida',()=>stats.cards,10],['c30','dip','star','Mente de general','Use 30 cartas numa partida',()=>stats.cards,30],['evo','dip','book','Carta de mestre','Use a mesma carta 5 vezes',()=>Math.max(0,...Object.values(cardUse)),5],
+  ['lend','dip','crown','Lenda','Tenha uma carta lendária na mão',()=>hand.some(h=>rarOf(h)=='l'),1],['naip','dip','flag','Mão completa','Tenha cartas dos 5 naipes ao mesmo tempo',()=>new Set(hand.map(suitOf)).size,5],
+  ['col','dip','book','Colecionador','Encontre 15 cartas diferentes',()=>nKey(colGot()),15],['colt','dip','book','Álbum completo','Encontre todas as cartas do jogo',()=>nKey(colGot()),nKey(CARDS)],
+  ['uni','cam','crown','Unificador','Vença uma partida',()=>victory,1],['uni5','cam','crown','Cinco coroas','Vença 5 partidas',()=>tot().win,5],['ld5','cam','flag','Muitos rostos','Vença com 5 líderes diferentes',()=>nKey(tot().ld),5],
+  ['camp','cam','quill','Historiador','Vença uma campanha histórica',()=>nKey(tot().th),1],['cam3','cam','quill','Livro de história','Vença 3 campanhas históricas diferentes',()=>nKey(tot().th),3],['camt','cam','book','Brasil inteiro','Vença todas as campanhas históricas',()=>nKey(tot().th),NTH],
+  ['firm','cam','shield','Inabalável','Vença sem perder nenhum território',()=>victory&&lastLoss<0,1],['hard','cam','warn','Contra tudo','Vença na dificuldade Difícil',()=>victory&&CFG.diff==2,1],['cur','cam','boot','Guerra curta','Vença uma partida em até 20 turnos',()=>victory&&turn<=20,1],
+  ['cerc','cam','eye','Cercado','Vença com um líder de começo difícil',()=>victory&&difOf(me)==3,1],['semc','cam','swords','Só na espada','Vença sem usar nenhuma carta',()=>victory&&!stats.cards,1],['long','cam','moon','Guerra longa','Chegue ao turno 50',()=>turn,50],
+  ['duo','cam','house','Mesa dividida','Jogue um turno inteiro no jogo a dois',()=>!!duo&&turn>1,1],['day','cam','sun','Desafio aceito','Complete um desafio do dia',()=>!!daily?.done||nKey(dDays())>0,1],['day7','cam','sun','Sete dias','Complete 7 desafios do dia',()=>nKey(dDays()),7]];
+const achP=a=>{try{return Math.min(a[6],Math.max(0,+a[5]()||0))}catch{return 0}}; // quanto já fez, até a meta
 const achGot=()=>{try{return JSON.parse(localStorage.getItem('tb-ach')||'{}')}catch{return{}}};
-function achCheck(){if(me<0||B)return;const g=achGot();let nw=0;ACH.forEach(([id,n,,ok])=>{if(!g[id]&&ok()){g[id]=dayKey();nw=1;note(`Conquista: ${n}`);seal('Conquista',n)}});
-  if(nw)try{localStorage.setItem('tb-ach',JSON.stringify(g))}catch{}}
+function achCheck(){if(me<0||B)return;const g=achGot(),nw=[];
+  if(victory&&!stats.vt){stats.vt=1;totAdd('win');totAdd('ld',S[me][4]);if(TKEY!='brasil')totAdd('th',TKEY)}
+  ACH.forEach(a=>{if(!g[a[0]]&&achP(a)>=a[6]){g[a[0]]=dayKey();nw.push(a[3]);note(`Conquista: ${a[3]}`)}});if(!nw.length)return;
+  if(nw.length>2)seal('Conquistas',`${nw.length} de uma vez`);else nw.forEach(n=>seal('Conquista',n));
+  try{localStorage.setItem('tb-ach',JSON.stringify(g))}catch{}}
+/* fim de batalha: anota os feitos (chamada por bFinish antes de o campo sumir) */
+function achBattle(R){const c=B.ct||{};for(const k of['fl','re','cr'])stats[k]=(stats[k]||0)+(c[k]||0);if(!R.win)return;
+  const h=sd=>B.units.filter(u=>u.side==sd).reduce((s,u)=>s+u.hp0,0);if(!R.l0)stats.zero=1;if(B.round<=3)stats.fast=1;if(h(B.ps)<=h(1-B.ps)*.7)stats.gol=1;
+  (stats.k=stats.k||{})[B.kind]=1;if(B.night)stats.night=1;if(B.wx=='rain')stats.rain=1;if(R.cap){stats.caps=(stats.caps||0)+1;totAdd('cap')}}
 const starsH=(n,anim)=>`<div class="stars3${anim&&!CFG.calm?'':' quiet'}" role="img" aria-label="${n} de 3 estrelas">${[0,1,2].map(k=>`<i class="${k<n?'on':''}" style="--d:${.25+k*.22}s"></i>`).join('')}</div>`;
 // ---------- cartas: fontes, coleção e revelação (como em Samurai Warriors Empires) ----------
 let COL=null,tacOn=0;const colGot=()=>{if(!COL)try{COL=JSON.parse(localStorage.getItem('tb-cards')||'{}')}catch{COL={}}return COL};
@@ -467,14 +504,12 @@ function leaderMoments(){if(me<0||over)return false;const n=nOwn(me),foes=new Se
     return false}
   if(foes.size>=3&&(stats.allv??-9)<turn-6){stats.allv=turn;talk([[me,`${foes.size} rivais nos atacaram de uma vez. Todos contra nós? Que venham!`]])}return false}
 // mural de conquistas: o que você já ganhou neste navegador
-const ACHI={v1:['swords',()=>stats.won,1],v10:['swords',()=>stats.won,10],s3:['star',()=>stats.perf||0,1],s20:['star',()=>stats.stars||0,20],
-  reg:['flag',()=>Math.max(0,...REG.map(([,st])=>Math.round(st.filter(i=>owner[i]==me).length/st.length*100))),100],t10:['flag',()=>nOwn(me),10],dip:['scroll',()=>stats.dip||0,3],rich:['coin',()=>gold[me],60],
-  uni:['crown',()=>victory?1:0,1],cerco:['shield',()=>stats.sieges||0,1],def3:['shield',()=>stats.defs||0,3],c10:['star',()=>stats.cards||0,10],col:['book',()=>Object.keys(colGot()).length,15],
-  lend:['crown',()=>hand.some(h=>rarOf(h)=='l')?1:0,1],duo:['house',()=>duo&&turn>1?1:0,1],day:['sun',()=>daily?.done?1:0,1],camp:['quill',()=>victory&&TKEY!='brasil'?1:0,1],firm:['shield',()=>victory&&lastLoss<0?1:0,1]}; // ícone e progresso de cada conquista
-function showAchs(){const g=achGot(),n=ACH.filter(a=>g[a[0]]).length,pr=id=>{const q=ACHI[id];if(!q||me<0)return null;try{return[Math.min(q[2],Math.max(0,+q[1]()||0)),q[2]]}catch{return null}};
-  /* cada conquista com o próprio ícone; as que faltam mostram o ícone apagado e quanto falta nesta partida */
-  scr(`<h2>Conquistas</h2><p class="c">${n} de ${ACH.length} conquistadas neste navegador</p><div class="achs">${ACH.map(([id,nm,d])=>{const p=g[id]?null:pr(id),ic=ACHI[id]?.[0]||'crown';
-    return`<div class="ach${g[id]?' on':''}" data-help="${esc(d+(g[id]?' · conquistada em '+g[id]:''))}"><span class="sq">${I(ic)}</span><b>${nm}</b><small>${d}</small>${g[id]?'<i class="stamp">Conquista</i>':p&&p[1]>1?`<span class="apb"><i style="width:${Math.round(p[0]/p[1]*100)}%"></i><u>${id=='reg'?p[0]+'%':p[0]+' de '+p[1]}</u></span>`:''}</div>`}).join('')}</div>
+function showAchs(k=showAchs.k||'bat'){showAchs.k=k;const g=achGot(),has=l=>l.filter(a=>g[a[0]]).length,n=has(ACH),of=q=>ACH.filter(a=>a[1]==q);
+  /* cinco abas; cada conquista com o próprio ícone, e as que faltam mostram quanto já foi feito */
+  scr(`<h2>Conquistas</h2><div class="achn"><span class="apb"><i style="width:${n/ACH.length*100}%"></i></span><b>${n} de ${ACH.length}</b></div>
+    <nav class="kn" aria-label="Tipos de conquista">${ACHG.map(([q,ic,t])=>`<button data-s="achg-${q}" class="${q==k?'on':''}" aria-pressed="${q==k}">${I(ic)}${t}<i>${has(of(q))}/${of(q).length}</i></button>`).join('')}</nav>
+    <div class="achs">${of(k).map(a=>{const[id,,ic,nm,d,,mx]=a,on=g[id],p=on||me<0?0:achP(a);
+    return`<div class="ach${on?' on':''}" data-help="${esc(d+(on?' · conquistada em '+on:''))}"><span class="sq">${I(ic)}</span><b>${nm}</b><small>${d}</small>${on?'<i class="stamp">Conquista</i>':mx>1&&me>=0?`<span class="apb"><i style="width:${p/mx*100}%"></i><u>${id=='reg'?p+'%':p+' de '+mx}</u></span>`:''}</div>`}).join('')}</div>
     <button data-s="${me<0?'title':'close'}" class="end sec">Voltar</button>`);diary('achs',1)}
 // ---------- diário de campanha: um só livro de couro com marcadores na lateral ----------
 const DIARY=[['camp','flag','Campanha',()=>showCampaign()],['army','swords','Exército',()=>showArmy()],['cou','house','Conselho',()=>showCouncil()],['dip','shield','Diplomacia',()=>showDip(window.dipF??-1)],

@@ -29,6 +29,11 @@ def big(src, dst, w=480, h=640):  # recorte grande: borda suave pela distância 
     Image.fromarray(np.dstack([r, g, b, a * 255]).clip(0, 255).astype('uint8'), 'RGBA').save(dst, quality=84, method=6)
 
 
+def trim(f):  # tira a margem vazia: a figura enche o quadro, com os pés na borda de baixo
+    im = Image.open(f).convert('RGBA'); b = im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
+    im.crop((b[0], b[1], b[2], im.height)).save(f, quality=84, method=6)
+
+
 def proc(src, dst):
     im = Image.open(src).convert('RGB').resize((W, H), Image.BOX); px = im.load()
     seen = [[False] * W for _ in range(H)]; q = deque()
@@ -52,6 +57,11 @@ def proc(src, dst):
 
 
 if __name__ == '__main__':
+    if sys.argv[1] == 'vitoria':  # líder comemorando: python3 tools/meiocorpo.py vitoria pasta  -> assets/win/<id>.webp
+        os.makedirs('assets/win', exist_ok=True)
+        for f in sorted(os.listdir(sys.argv[2])):
+            d = f'assets/win/{os.path.splitext(f)[0]}.webp'; big(os.path.join(sys.argv[2], f), d); trim(d)
+        sys.exit()
     d = sys.argv[1]; os.makedirs('assets/hero', exist_ok=True); os.makedirs('assets/lead', exist_ok=True); n = 0
     for f in sorted(os.listdir(d)):
         k, ext = os.path.splitext(f)
