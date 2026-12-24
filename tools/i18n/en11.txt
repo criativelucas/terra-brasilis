@@ -122,3 +122,4 @@ Tipos de conquista => Achievement types
 Monopólio => Monopoly
 de uma vez => at once
 nenhum vizinho rival => no rival neighbor
+Clique para pular => Click to skip

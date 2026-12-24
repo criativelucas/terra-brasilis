@@ -127,7 +127,8 @@ const banner=(t,col='#e2a83c')=>{if(B&&!B.auto)B.banner={t,col,start:Date.now()}
 const phase=(t,sub,mine)=>{if(B&&!B.auto){B.phase={t,sub,mine,start:Date.now()};B.banner=null;sfx.page()}}; // faixa de fase: atravessa a tela inteira
 const puff=(px,py,col,n,spd)=>{if(!CFG.q)return;for(let i=0;i<n;i++){const an=Math.random()*6.28,v=spd*(.4+Math.random()*.6); // partículas: poeira, respingo, faísca
   B.parts.push({x:px,y:py,e:cellE(Math.floor(px/CS),Math.floor(py/CS)),vx:Math.cos(an)*v,vy:Math.sin(an)*v-spd*.4,g:spd*1.4,t:Date.now(),life:320+Math.random()*320,col,s:3+Math.random()*3|0})}};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms)), clashLeft=()=>B&&B.clash?Math.max(0,B.clash.until-Date.now()):0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)), clashLeft=()=>B&&B.clash?Math.max(0,B.clash.until-Date.now()):0,
+  clashOver=async()=>{while(clashLeft())await sleep(Math.min(100,clashLeft()))}; // espera a cena acabar, mesmo se o jogador a encurtar
 const STEP=210; // ms por casa andada
 function walk(u,gx,gy,R){ // move na lógica já; o desenho percorre o caminho casa a casa
   const m=new Map(R.map(c=>[c[0]+','+c[1],c])),pts=[];let c=m.get(gx+','+gy);while(c){pts.unshift([c[0],c[1]]);
@@ -174,9 +175,9 @@ function hit(a,t,back){noSnap(); // aplica o dano na hora; a cena de combate é 
   shake(t,Math.round(d/Math.max(1,t.max)*85)+8+(ang=='retaguarda'?18:ang=='flanco'?8:0));if(t.hp<=0)B.units.forEach(v=>{if(v.hp>0&&v.side==t.side&&(t.ld||dist(v,t)<=2))shake(v,t.ld?40:15)});
   if(back)return d;
   a.done=true;const d1=t.hp>0&&!t.flee&&t.type!='art'&&dist(a,t)<=rgOf(t)?hit(t,a,true):0;
-  if(CFG.clash&&!quick()){const dur=CLASH*(d1>0?1:.64)/(B.busy?bFast:1);B.clash={a,t,ha0,ht0,d0:d,d1,crit,ang,shot:dist(a,t)>1,start:Date.now(),until:Date.now()+dur,dur}}}
+  if(CFG.clash&&!quick()){const dur=CLASH*(d1>0?1:CLONE)/(B.busy?bFast**.38:1);B.clash={a,t,ha0,ht0,d0:d,d1,crit,ang,shot:dist(a,t)>1,start:Date.now(),until:Date.now()+dur,dur}}}
 async function aiSide(sd,ms){
-  const b0=B,ldr=B.units.find(u=>u.side==sd&&u.ld),pk=S[sd?B.was:B.af][5],press=()=>B.round>=4||ldr.hp<ldr.max/2||(B.round>=2&&total(sd)<total(1-sd)),wait=()=>sleep(quick()?0:ms*SPD[CFG.speed]/bFast+clashLeft());
+  const b0=B,ldr=B.units.find(u=>u.side==sd&&u.ld),pk=S[sd?B.was:B.af][5],press=()=>B.round>=4||ldr.hp<ldr.max/2||(B.round>=2&&total(sd)<total(1-sd)),wait=async()=>{await clashOver();await sleep(!B||quick()?0:ms*SPD[CFG.speed]/bFast)};
   if(!B.pw[sd]&&sd!=B.ps&&pk!='gold'&&press()){usePower(sd);await sleep(quick()?60:1750/bFast);if(B!==b0)return}
   if(!B.rl[sd]&&sd!=B.ps&&(B.round>=3||ldr.hp<ldr.max/2||(B.round>=2&&total(sd)<total(1-sd)))){B.rl[sd]=B.round; // a IA usa o brado quando aperta
     B.pops.push({x:ldr.x,y:ldr.y,txt:'Brado!',until:Date.now()+1100});sfx.win();await sleep(quick()?0:500/bFast);
@@ -210,7 +211,7 @@ async function aiSide(sd,ms){
     if(B===b0)return aiSide(sd,ms)}}
 async function bEnd(auto){
   if(B.busy)return;B.prep=false;const b0=B;B.busy=true;B.selU=B.undo=null;B.auto=!!auto;ui();
-  await sleep(Math.max(clashLeft(),(B.lock||0)-Date.now(),0)+150);if(B!==b0)return;
+  await clashOver();if(B!==b0)return;await sleep(Math.max((B.lock||0)-Date.now(),0)+150);if(B!==b0)return;
   do{if(auto)await aiSide(B.ps,140);
     if(B!==b0)return;
     if(B.ps==1)prCheck();
@@ -277,6 +278,7 @@ function hudAct(h,e){ /* fichas do placar, botões de velocidade e minimapa */
   if(u.side==B.ps&&!u.done){B.selU=u;B.peek=null;sfx.sel();closeCmd()}else if(u.side!=B.ps&&seen(u)){B.selU=null;
     B.peek=u;sfx.sel()}ui()}
 function bClick(e){
+  if(clashSkip())return;
   const hh=hudAt(e);if(hh)return hudAct(hh,e);
   if(B.busy||clashLeft()||B.lock>Date.now())return;
   const[gx,gy]=bCell(e),b0=B;let R;
@@ -305,7 +307,7 @@ function bClick(e){
     /* movimento inválido: X vermelho e o motivo */
     B.bad={x:gx,y:gy,until:Date.now()+700,why};help(why);beep(180,.08,'square')}
   else{B.selU=null;B.peek=u&&B.peek!=u?u:null;if(u)sfx.sel()} // inimigo fora de alcance: espia o movimento dele
-  if(bOver()){B.busy=true;setTimeout(()=>B===b0&&bFinish(),700+clashLeft())}
+  if(bOver()){B.busy=true;clashOver().then(()=>setTimeout(()=>B===b0&&bFinish(),700))}
   else if(alive(B.ps).every(v=>v.done))return bEnd(); // todas as unidades agiram: a rodada passa sozinha para o inimigo
   ui()}
 const ICON=new Map, icon=(type,f,mine,ldr)=>{const k=[type,f,mine,ldr].join(); // sprite como imagem para os painéis

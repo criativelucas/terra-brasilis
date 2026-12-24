@@ -1,5 +1,7 @@
 // ---------- cena de combate: tela cheia, câmera que segue o golpe, cenário em camadas e tropas grandes em alta ----------
-const CLASH=3300,FA_=[.10,.34],FB_=[.56,.80]; // duração com revide (sem revide corre só a primeira parte); janelas do ataque e do revide, da saída ao impacto
+const CLASH=6600,CLSLOW=1.7,CLONE=.68,FA_=[.13,.37],FB_=[.6,.82]; // duração com revide; quanto golpe, fumaça e queda correm mais devagar que o relógio; fração usada sem revide; janelas do ataque e do revide, da saída ao impacto
+/* clique ou espaço durante a cena: fecha na hora, sem perder o resultado */
+function clashSkip(){if(!clashLeft())return false;const c=B.clash,n=Date.now();if(n-c.start>400&&(n-c.start)/c.dur<.95){c.s0=c.s1=1;c.start=n-c.dur*.95;c.until=n+c.dur*.05}return true}
 const hx2=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixc=(a,b,t)=>{const A=hx2(a),Bc=hx2(b);return`rgb(${A.map((v,i)=>Math.round(v+(Bc[i]-v)*t)).join(',')})`};
 const BGI={},BGL=new Set(['ama','ser','cer','sud','sul','mata','pampa','cidade','pantanal','costa','serra','rio','ama2','ser2','cer2','sud2','sul2','mata2','pampa2']), /* cenários pintados que existem em assets/bg */
   bgImg=k=>{if(!k||!BGL.has(k))return null;let im=BGI[k];if(!im){im=BGI[k]=new Image();im.src=`assets/bg/${k}.png`}return im.complete&&im.naturalWidth?im:null},
@@ -60,7 +62,7 @@ function hdSheet(u,f,mine){ /* folha em alta (10 poses de 312x288) com a farda n
   g.putImageData(d,0,0);const P=[];for(let i=0;i<10;i++){const[q,h]=mk(312,288);h.drawImage(c,-i*312,0);P.push(q)}HDS.set(key,P);return P} // uma tela por pose: fica na placa de vídeo e desenha rápido
 function clashWarm(){ /* durante o posicionamento: pinta as folhas e ensaia a cena por baixo do campo, para o primeiro golpe não engasgar */
   const b0=B,rep=sd=>[...new Map(B.units.filter(u=>u.side==sd).map(u=>[u.ld?'ld':u.type,u])).values()],A=rep(0),D=rep(1),L=[...A,...D],Q=[];if(!CFG.clash||!A.length||!D.length)return;
-  for(let i=0;i<Math.max(A.length,D.length);i++)for(const p of[.12,.3,.36])Q.push([A[i%A.length],D[i%D.length],p]);
+  for(let i=0;i<Math.max(A.length,D.length);i++)for(const p of[.15,.33,.39])Q.push([A[i%A.length],D[i%D.length],p]);
   {const seen_={};B.T.forEach((r,y)=>r.forEach((_,x_)=>{const k=bgKey({x:x_,y});if(!seen_[k]){seen_[k]=1;Q.push([A[0],{...D[0],x:x_,y},.2])}}))} // um ensaio por cenário deste campo
   let n=0;(function go(){if(B!==b0||n++>400)return;if(L.length){const u=L[0];if(hdSheet(u,u.side?B.was:B.af,u.side==B.ps))L.shift()}
     else if(Q.length&&!B.clash&&!B.cut&&!document.hidden){const[a,t,p]=Q.shift(),now=Date.now();B.clash={a,t,ha0:a.hp,ht0:t.hp,d0:1,d1:1,crit:p>.35,ang:'frente',shot:false,s0:1,s1:1,start:now-p*CLASH,until:now,dur:CLASH};x.save();x.setTransform(RS,0,0,RS,0,0);try{drawClash(now)}finally{x.restore();B.clash=null}drawBattle()}
@@ -92,16 +94,16 @@ function hurtPose(e,dead,mount,H){ /* quem apanha: recua, balança e volta; se c
   const t=e/520,b=t>1?Math.max(0,Math.sin((t-1)*Math.PI/.45))*(t<1.45?1:0):0;o.dx=-H*.5*E3(t);o.dy=t<1?-Math.sin(Math.PI*t)*H*(mount?.12:.34):-b*H*.05;
   if(t<1)o.rot=-(mount?.3:1.25)*t;else{o.fr=9;o.sy=1-.12*Math.exp(-(t-1)*9)}return o}
 function drawClash(now){
-  const c=B.clash,k0=c.d1>0?1:.64,raw=(now-c.start)/c.dur,p=raw*k0,TL=CLASH,cw=cvW(),ch=cvH(),calm=CFG.calm,ms=p*TL,EV=[[c.a,c.t,FA_,c.d0,1],[c.t,c.a,FB_,c.d1,0]].filter(e=>e[4]||c.d1>0);
+  const c=B.clash,k0=c.d1>0?1:CLONE,raw=(now-c.start)/c.dur,p=raw*k0,TL=CLASH/CLSLOW,cw=cvW(),ch=cvH(),calm=CFG.calm,ms=p*TL,EV=[[c.a,c.t,FA_,c.d0,1],[c.t,c.a,FB_,c.d1,0]].filter(e=>e[4]||c.d1>0);
   const L_=c.a.side==0?c.a:c.t,R_=L_==c.a?c.t:c.a,sg=u=>u==L_?-1:1,op=E3(raw/.05)*(1-C01((raw-.95)/.05)**2);
   // tempo da cena: congela um instante no impacto e recupera logo depois
-  let w=p;for(const[, ,F,,at]of EV){const h=F[1],d=calm?0:c.crit&&at?.034:.018,r=.12;if(p>h&&p<h+r)w=p<h+d?h+.0005:h+(p-h-d)*r/(r-d)}
+  let w=p;for(const[, ,F,,at]of EV){const h=F[1],d=calm?0:c.crit&&at?.036:.02,r=.12;if(p>h&&p<h+r)w=p<h+d?h+.0005:h+(p-h-d)*r/(r-d)}
   const T=now/1000,hb=Math.round(Math.max(116,Math.min(150,ch*.15))),U=Math.min(cw/1440,ch/860),VH_=ch-hb;
   const bg=bigBG(clashBG(c.t)),bw=Math.max(cw*1.26,VH_*1.16*bg.width/bg.height),bh=bw*bg.height/bg.width,by=VH_+8-bh,FY=by+bh*FEET,Hf=ch*.44,A=cw*.2,PY=FY-Hf*.34;
   const mount=u=>!u.ld&&(u.type=='cav'||u.type=='lan'),rng=u=>!u.ld&&['art','ati','jag','can'].includes(u.type)||c.shot, /* quem tem arma de fogo ou arco atira, mesmo de perto */gap=u=>A*2-Hf*(mount(u)?.86:.62);
   // câmera: abre larga, fecha em quem ataca, corre com ele e bate junto no alvo
-  const s1=sg(c.a),s2=-s1,sh=rng(c.a),sr=rng(c.t),K=[[0,0,1],[.09,s1*.10,1.12],[.2,s1*.11,sh?1.3:1.2],[.28,sh?s1*.09:s1*.02,sh?1.3:1.22],[FA_[1],s2*.11,c.crit?1.5:1.38],c.t.hp<=0?[.46,s2*.17,1.2]:[.46,s2*.09,1.3]];
-  if(c.d1>0)K.push([.55,s2*.10,1.18],[.66,s2*.11,sr?1.3:1.2],[.74,sr?s2*.09:s2*.02,1.22],[FB_[1],s1*.11,1.38],[.9,s1*(c.a.hp<=0?.16:.05),1.16],[1,0,1]);else K.push(c.t.hp<=0?[.55,s2*.17,1.24]:[.55,s2*.06,1.14],[.64,0,1.02]);
+  const s1=sg(c.a),s2=-s1,sh=rng(c.a),sr=rng(c.t),K=[[0,0,1],[.12,s1*.10,1.12],[.23,s1*.11,sh?1.3:1.2],[.31,sh?s1*.09:s1*.02,sh?1.3:1.22],[FA_[1],s2*.11,c.crit?1.5:1.38],c.t.hp<=0?[.5,s2*.17,1.2]:[.5,s2*.09,1.3]];
+  if(c.d1>0)K.push([.59,s2*.10,1.18],[.69,s2*.11,sr?1.3:1.2],[.76,sr?s2*.09:s2*.02,1.22],[FB_[1],s1*.11,1.38],[.92,s1*(c.a.hp<=0?.16:.05),1.16],[1,0,1]);else K.push(c.t.hp<=0?[.6,s2*.17,1.24]:[.6,s2*.06,1.14],[CLONE,0,1.02]);
   let cx=0,z=1;{let i=0;while(i<K.length-2&&w>K[i+1][0])i++;const a=K[i],b=K[i+1],e=SS((w-a[0])/(b[0]-a[0]));cx=a[1]+(b[1]-a[1])*e;z=a[2]+(b[2]-a[2])*e}
   if(calm){cx=0;z=1.06}else{cx+=Math.sin(T*.9)*.004;z+=Math.sin(T*.7)*.006}
   cx*=cw;{const lim=Math.max(0,(bw/2-cw/2/z)/1.3-6);cx=Math.max(-lim,Math.min(lim,cx))}
@@ -187,6 +189,7 @@ function drawClash(now){
       rows=[['Dano',c.x0??(c.x0=ex_(L_,R_,L_==c.a)),c.x1??(c.x1=ex_(R_,L_,R_==c.a))],['Crítico',L_==c.a?'20%':'—',R_==c.a?'20%':'—'],['Defesa',dv(L_),dv(R_)]];
     rows.forEach(([lb,a,b],k)=>{const yy=y0+hb*(.24+k*.27);tx(lb,cw/2,yy,'center','#c9c2a4',`400 ${Math.round(17*U)}px ${FT}`,0);tx(a??'—',cw/2-58*U,yy,'right','#fffaf0',`700 ${Math.round(22*U)}px ${FNU}`,0);tx(b??'—',cw/2+58*U,yy,'left','#fffaf0',`700 ${Math.round(22*U)}px ${FNU}`,0)});
     const g=x.createLinearGradient(0,0,cw,0);[[0,'#e0bd62'],[.5,'rgba(224,189,98,.35)'],[1,'#e0bd62']].forEach(([k,v])=>g.addColorStop(k,v));x.fillStyle=g;x.fillRect(hb*1.32,y0,cw-hb*2.64,2)}
+  tx('Clique para pular',cw-24*U,30*U,'right',`rgba(255,250,240,${.75*C01((raw-.1)/.08)})`,`400 ${Math.round(17*U)}px ${FT}`,0);
   if(c.ang&&c.ang!='frente'){const t=c.ang=='retaguarda'?'Pelas costas +30%':'Pelo flanco +15%',a=E3((raw-.06)/.08),y=44*U+(1-a)*-40,W=460*U,g=x.createLinearGradient(cw/2-W/2,0,cw/2+W/2,0);[[0,0],[.25,.8],[.75,.8],[1,0]].forEach(([k,v])=>g.addColorStop(k,`rgba(103,38,32,${v})`));x.globalAlpha=a;x.fillStyle=g;x.fillRect(cw/2-W/2,y-22*U,W,44*U);tx(t,cw/2,y,'center','#ffe2b8',F_(28,700),4);x.globalAlpha=1}
   x.restore();
   if(vh<ch-2&&vh>4){x.fillStyle='#e0bd62';x.fillRect(0,(ch-vh)/2-2,cw,3);x.fillRect(0,(ch+vh)/2-1,cw,3)}}

@@ -380,7 +380,7 @@ document.addEventListener('keydown',e=>{if(!B||!$('screen').hidden||!$('menu').h
   if(dv){e.preventDefault();c.tx+=dv[0]*CS*3;c.ty+=dv[1]*CS*3;camClamp(c)}
   else if(k=='+'||k=='=')camNotch(1);else if(k=='-')camNotch(-1);
   else if(k=='f'){bFast=bFast>=4?1:bFast*2;try{localStorage.setItem('tb-fast',bFast)}catch{};note(`Velocidade do turno inimigo: ×${bFast}`)}
-  else if(k==' '&&B.busy){e.preventDefault();B.skip=true;B.clash=null}else if(k=='m')miniOn=!miniOn
+  else if((k==' '||k=='enter')&&clashSkip())e.preventDefault();else if(k==' '&&B.busy){e.preventDefault();B.skip=true;B.clash=null}else if(k=='m')miniOn=!miniOn
   else if(k=='t'){B.threatOn=!B.threatOn;ui()}else if(k=='n'&&!B.busy&&!B.prep)$('bhud')?.querySelector('[data-a=bnext]')?.click();else if(k=='g'&&!B.busy&&!B.prep)$('panel').querySelector('[data-a=ball]')?.click()});
 $('mapMode').addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(!b)return;CFG.mv=b.dataset.mv;saveCfg();rKey='';sfx.sel();ui()});
 
